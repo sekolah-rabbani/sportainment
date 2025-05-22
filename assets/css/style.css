@@ -442,6 +442,7 @@ footer {
   position: absolute;
   top: 100px;
   left: 25px;
+<<<<<<< HEAD
 }
 
 /* Modern public-site redesign */
@@ -2173,4 +2174,6 @@ main .accordion .accordion-item {
   background-color: var(--card);
   border: 1px solid rgba(138, 43, 226, .2);
   border-top: 4px solid var(--card-accent, var(--secondary));
+=======
+>>>>>>> 23b423d (push from remote)
 }
