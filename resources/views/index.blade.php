@@ -4,7 +4,7 @@
 
 @section('content')
     <!-- Carousel Start -->
-    <div class="container-fluid p-0 mb-5">
+    <div class="container-fluid p-0 mb-5 modern-hero">
         <div id="header-carousel" class="carousel slide carousel-fade" data-bs-ride="carousel">
             <div class="carousel-indicators">
                 <button type="button" data-bs-target="#header-carousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
@@ -13,29 +13,35 @@
               </div>
             <div class="carousel-inner">
                 <div class="carousel-item active">
-                    <img class="w-100" src="assets/img/hero-1.png" alt="Image">
-                    <div class="carousel-caption d-flex flex-column align-items-center justify-content-center">
-                        <div class="p-3" style="max-width: 900px;">
-                            <h5 class="text-white text-uppercase animated bounceInDown">Welcome To</h5>
-                            <h1 class="display-1 text-white mb-md-4 animated zoomIn">Sportainment Rabbani</h1>
+                    <img class="w-100" src="{{asset ('assets/img/about-us.JPG')}}" alt="Pemain beraksi di lapangan Sportainment Rabbani">
+                    <div class="carousel-caption d-flex align-items-center">
+                        <div class="container">
+                            <div class="hero-copy animated zoomIn">
+                                <span class="hero-eyebrow"><i class="fa-solid fa-bolt me-2"></i>Sportainment Rabbani Arena</span>
+                                <h1>Amplify<br><em>The Cheers</em></h1>
+                                <p>Temukan ruang bermain, berlatih, dan bertanding bersama komunitas olahraga Bandung.</p>
+                                <a href="#category" class="btn hero-cta d-flex align-items-center justify-content-center">
+                                    Temukan Lapangan <i class="fa-solid fa-arrow-right ms-2"></i>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div class="carousel-item">
-                    <img class="w-100" src="assets/img/hero-1.png" alt="Image">
+                    <img class="w-100" src="{{asset ('assets/img/img-futsal-2.png')}}" alt="Pertandingan futsal di arena">
                     <div class="carousel-caption d-flex flex-column align-items-center justify-content-center">
                         <div class="p-3" style="max-width: 900px;">
-                            <h5 class="text-white text-uppercase animated bounceInDown">Top Scorer</h5>
-                            <h1 class="display-1 text-white mb-md-4 animated zoomIn">To The Final Match</h1>
+                            <h5 class="text-white text-uppercase animated bounceInDown">Main bareng, makin seru</h5>
+                            <h1 class="display-1 text-white mb-md-4 animated zoomIn">Waktunya Bertanding</h1>
                         </div>
                     </div>
                 </div>
                 <div class="carousel-item">
-                    <img class="w-100" src="assets/img/hero-1.png" alt="Image">
+                    <img class="w-100" src="{{asset ('assets/img/img-basketball-2.png')}}" alt="Pemain basket melakukan tembakan">
                     <div class="carousel-caption d-flex flex-column align-items-center justify-content-center">
                         <div class="p-3" style="max-width: 900px;">
-                            <h5 class="text-white text-uppercase animated bounceInDown">Champions Keep Playing</h5>
-                            <h1 class="display-1 text-white mb-md-4 animated zoomIn">Until They Get It Right</h1>
+                            <h5 class="text-white text-uppercase animated bounceInDown">Energi tanpa batas</h5>
+                            <h1 class="display-1 text-white mb-md-4 animated zoomIn">Raih Permainan Terbaikmu</h1>
                         </div>
                     </div>
                 </div>
@@ -300,7 +306,6 @@
      <!-- JavaScript Libraries -->
      <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
-     <script src="{{asset ('admin/plugins/fullcalendar/locales/id.js')}}"></script>
      <script>
         var cart = [];
         document.addEventListener('DOMContentLoaded', function() {
