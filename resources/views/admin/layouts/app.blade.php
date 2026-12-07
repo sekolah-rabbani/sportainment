@@ -25,6 +25,8 @@
     <link rel="stylesheet" href="plugins/daterangepicker/daterangepicker.css">
     <!-- summernote -->
     <link rel="stylesheet" href="plugins/summernote/summernote-bs4.min.css">
+    <!-- Sportainment public theme -->
+    <link rel="stylesheet" href="{{asset ('assets/css/style.css')}}">
 </head>
 
 
@@ -54,7 +56,7 @@
                         <img src="dist/img/user2-160x160.jpg" class="img-circle elevation-2" alt="User Image">
                         </span>
                         <div class="media-body ml-2 mt-1 d-none d-lg-block">
-                            <span class="mb-0 text-sm  font-weight-bold">{{'Hi, ' }}{{ auth()->user()->name }}</span>
+                            <span class="mb-0 text-sm  font-weight-bold">{{ 'Hi, ' }}{{ optional(auth()->user())->name ?? 'Admin' }}</span>
                         </div>
                     </div>
                 </a>

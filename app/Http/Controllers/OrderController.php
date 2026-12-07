@@ -74,7 +74,7 @@ class OrderController extends Controller
         ]);
 
         //kirim api ke sipa_t_sewa_master
-        $send_api = $this->api_master_booking($id_booking, $user->name, $user->no_hp, $fix_total,1,0);
+        $send_api = $this->send_api_booking_master($id_booking, $user->name, $user->no_hp, $fix_total,1,0);
 
 
         foreach ($order as $item) {
@@ -123,7 +123,7 @@ class OrderController extends Controller
         
     Note: Booking DP minimal 30% dari total sewa dan akan di masukkan ke jadwal apabila sudah melakukan pembayaran dengan mengirimkan foto bukti transfer.";
 
-        // kirim wa notif
+        //kirim wa notif
         $send_notif = $this->send_notif($user->no_hp, $message);
 
         if ($send_notif) {
@@ -185,83 +185,38 @@ class OrderController extends Controller
 
     }
 
-    // function send_api_booking_master($id,$nama_penyewa,$no_hp,$total_harga,$status_approval,$status_bayar){
-	//     $curl = curl_init();
-	//     $url = "http://103.135.214.11:81/qlp_system/api_sipa/simpan_booking.php";
+    function send_api_booking_master($id,$nama_penyewa,$no_hp,$total_harga,$status_approval,$status_bayar){
+	    $curl = curl_init();
+	    $url = "http://103.135.214.11:81/qlp_system/api_sipa/simpan_booking.php";
 
-	//     curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "POST");
-	//     curl_setopt($curl, CURLOPT_RETURNTRANSFER, TRUE);
-	//     // curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($load_data) );
-	// 	curl_setopt($curl, CURLOPT_POSTFIELDS, "id=".$id."&nama_penyewa=".$nama_penyewa."&no_hp=".$no_hp."&total_harga=".$total_harga."&status_approval=".$status_approval."&status_bayar=".$status_bayar);
-	//     curl_setopt($curl, CURLOPT_URL, $url);
-	//     curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 0);
-	//     curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, 0);
-	//     $result = curl_exec($curl);
-	//     curl_close($curl);
+	    curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "POST");
+	    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+	    // curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($load_data) );
+		curl_setopt($curl, CURLOPT_POSTFIELDS, "id=".$id."&nama_penyewa=".$nama_penyewa."&no_hp=".$no_hp."&total_harga=".$total_harga."&status_approval=".$status_approval."&status_bayar=".$status_bayar);
+	    curl_setopt($curl, CURLOPT_URL, $url);
+	    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 0);
+	    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, 0);
+	    $result = curl_exec($curl);
+	    curl_close($curl);
 
-    //     // echo "<script>
-    //     // alert('$id,$nama_penyewa,$no_hp,$total_harga,$status_approval,$status_bayar');
-    //     // </script>";
-	//     echo "<pre>";
-
-	//     return ($result);
-	// }
-
-    function api_master_booking ($id,$nama_penyewa,$no_hp,$total_harga,$status_approval,$status_bayar) {
-        $curl = curl_init();
-        $url = 'http://103.135.214.11:81/qlp_system/api_sipa/simpan_booking.php';
-
-		curl_setopt_array($curl, array(
-            CURLOPT_URL => $url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_POST => 1,
-            CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
-            CURLOPT_POSTFIELDS => array(
-                'id' => $id,
-                'nama_penyewa' => $nama_penyewa,
-                'no_hp' => $no_hp,
-                'total_harga' => $total_harga,
-                'status_approval' => $status_approval,
-                'status_bayar' => $status_bayar),
-            CURLOPT_HTTPHEADER => array(
-                'Content-Type: text/plain'
-            ),
-		));
-
-		$response = curl_exec($curl);
-
-        // echo "<script>
-        // alert('$id,$nama_penyewa,$no_hp,$total_harga,$status_approval,$status_bayar');
-        // </script>";
-		curl_close($curl);
-    }
+	    // echo "<pre>";
+	    // return ($result);
+	}
 
     function send_data_booking_detail($id, $total_harga, $jam_mulai, $jam_selesai, $tgl_mulai, $tgl_selesai, $id_lapangan){
-        // echo "<script>
-        // alert('$id, $total_harga, $jam_mulai, $jam_selesai, $tgl_mulai, $tgl_selesai, $id_lapangan');
-        // </script>";
 	    $curl = curl_init();
-        $url = 'http://103.135.214.11:81/qlp_system/api_sipa/simpan_booking_detail.php';
 
 		curl_setopt_array($curl, array(
-		  CURLOPT_URL => $url,
-		  CURLOPT_RETURNTRANSFER => true,
+		  CURLOPT_URL => 'http://103.135.214.11:81/qlp_system/api_sipa/simpan_booking_detail.php',
+		  CURLOPT_RETURNTRANSFER => 1,
 		  CURLOPT_ENCODING => '',
 		  CURLOPT_MAXREDIRS => 10,
 		  CURLOPT_TIMEOUT => 0,
 		  CURLOPT_FOLLOWLOCATION => true,
 		  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-          CURLOPT_POST => 1,
 		  CURLOPT_CUSTOMREQUEST => 'POST',
-		  CURLOPT_SSL_VERIFYPEER => 0,
-		  CURLOPT_SSL_VERIFYHOST => 0,
+		  // CURLOPT_SSL_VERIFYPEER => false,
+		  // CURLOPT_SSL_VERIFYHOST => false,
 		  CURLOPT_POSTFIELDS => array(
 		  	'id' => $id,
 		  	'total_harga' => $total_harga,
@@ -269,17 +224,15 @@ class OrderController extends Controller
 			'jam_selesai' => $jam_selesai,
 			'tgl_mulai' => $tgl_mulai,
 			'tgl_selesai' => $tgl_selesai,
-			'id_lapangan' => $id_lapangan),
-            CURLOPT_HTTPHEADER => array(
-                'Content-Type: text/plain'
-            ),
+			'id_lapangan' => $id_lapangan)
+
 		));
-        
 
 		$response = curl_exec($curl);
 
-
+		// echo $response;
 		curl_close($curl);
+	    // return ($response);
 	}
 
 

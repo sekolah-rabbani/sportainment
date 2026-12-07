@@ -1,5 +1,5 @@
  <!-- Navbar Start -->
- <nav class="navbar navbar-expand-lg bg-white navbar-light shadow-sm py-3 py-lg-0 px-3 px-lg-0">
+ <nav class="navbar navbar-expand-lg navbar-light shadow-sm py-3 py-lg-0 px-3 px-lg-0 modern-navbar sticky-top">
     <a href="/" class="navbar-brand ms-lg-5">
        <img src="{{asset ('assets/img/logo-sportainment.png')}}" alt="Logo" class="img-fluid" width="130px">
     </a>
@@ -8,11 +8,11 @@
     </button>
     <div class="collapse navbar-collapse" style="margin-right: 2rem" id="navbarCollapse">
         <div class="navbar-nav ms-auto py-0">
-            <a href="/" class="nav-item nav-link active">Home</a>
-            <a onclick="clickAbout()" class="nav-item nav-link">About</a>
-            <a onclick="clickCategory()" class="nav-item nav-link">Category</a>
+            <a href="/" class="nav-item nav-link active">Beranda</a>
+            <a onclick="clickAbout()" class="nav-item nav-link">Tentang</a>
+            <a onclick="clickCategory()" class="nav-item nav-link">Lapangan</a>
             {{-- <a onclick="clickBooking()" class="nav-item nav-link">Booking</a> --}}
-            <a onclick="clickContact()" class="nav-item nav-link">Contact</a>
+            <a onclick="clickContact()" class="nav-item nav-link">Kontak</a>
             @if (Auth::check())
                 <div class="nav-item dropdown">
                     <a href="#" class="nav-link bg-secondary text-white px-3 dropdown-toggle" data-bs-toggle="dropdown"><i class="fa fa-user"></i>{{' Hi, '}}{{ auth()->user()->name}}</a>
@@ -31,7 +31,10 @@
                     </div>
                 </div>
             @else
-                <a href="{{ route('login') }}" class="nav-item nav-link nav-contact bg-secondary text-white px-4 ms-lg-3"><i class="fa fa-user"></i> Sign In</a>
+                <a href="{{ route('login') }}"
+                class="nav-item nav-link nav-contact px-4 ms-lg-3 d-flex justify-content-center align-items-center">
+                    <i class="fa fa-user me-1"></i> Masuk
+                </a>
             @endif
         </div>
     </div>
