@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Placeholder avatar pengguna">
+  <rect width="400" height="400" fill="#171717"/>
+  <g fill="none" stroke="#e7ff4f" stroke-width="6">
+    <rect x="24" y="24" width="352" height="352"/>
+  </g>
+  <circle cx="200" cy="160" r="58" fill="none" stroke="#e7ff4f" stroke-width="8"/>
+  <path d="M96 330c0-58 46-104 104-104s104 46 104 104" fill="none" stroke="#e7ff4f" stroke-width="8"/>
+  <g fill="#ff654f" font-family="Archivo Black, Arial Black, sans-serif" text-anchor="middle" font-size="20">
+    <text x="200" y="372">AVATAR</text>
+  </g>
+</svg>

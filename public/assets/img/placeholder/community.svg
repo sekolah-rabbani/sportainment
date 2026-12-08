@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Placeholder foto komunitas">
+  <defs>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#262626" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="800" fill="#171717"/>
+  <rect width="1200" height="800" fill="url(#grid)"/>
+  <g fill="none" stroke="#e7ff4f" stroke-width="6">
+    <rect x="55" y="55" width="1090" height="690"/>
+  </g>
+  <g fill="#e7ff4f" font-family="Archivo Black, Arial Black, sans-serif" text-anchor="middle">
+    <text x="600" y="370" font-size="88" letter-spacing="-4">COMMUNITY</text>
+    <text x="600" y="450" font-size="32" letter-spacing="8" fill="#ff654f">PLACEHOLDER</text>
+  </g>
+  <g fill="#6b6b66" font-family="DM Sans, Arial, sans-serif" text-anchor="middle" font-size="22">
+    <text x="600" y="530">Ganti dengan foto komunitas asli</text>
+    <text x="600" y="566">1200 × 800 px</text>
+  </g>
+  <g stroke="#3155ff" stroke-width="4" fill="none">
+    <path d="M55 745h1090"/>
+  </g>
+</svg>

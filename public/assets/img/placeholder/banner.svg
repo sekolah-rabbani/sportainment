@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 400" role="img" aria-label="Placeholder banner halaman">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#242424" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="400" fill="#171717"/>
+  <rect width="1600" height="400" fill="url(#grid)"/>
+  <g fill="none" stroke="#e7ff4f" stroke-width="6">
+    <rect x="50" y="40" width="1500" height="320"/>
+  </g>
+  <g fill="#e7ff4f" font-family="Archivo Black, Arial Black, sans-serif" text-anchor="middle">
+    <text x="800" y="200" font-size="76" letter-spacing="-3">PAGE BANNER</text>
+    <text x="800" y="270" font-size="26" letter-spacing="8" fill="#ff654f">PLACEHOLDER</text>
+  </g>
+  <g fill="#6b6b66" font-family="DM Sans, Arial, sans-serif" text-anchor="middle" font-size="18">
+    <text x="800" y="320">1600 × 400 px</text>
+  </g>
+</svg>
