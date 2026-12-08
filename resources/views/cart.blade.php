@@ -1,211 +1,260 @@
 @extends('layouts.app')
 
-@section('content')
-    <div class="container-fluid ">
-        <img src="assets/img/img-order-page.png" alt="img-banner-profile" class="responsive" width="1640" height="320">
-    </div>
-    <div class="container">
-        <div class="card shadow my-3">
-            <div class="card-body row justify-content-center">
-                <div class="col-sm-11" style="font-size:13px;">
-                    <h5 class="card-title mt-3">Information Details</h5>
+@section('title', 'Checkout — Sportainment Rabbani')
+@section('meta_description', 'Periksa kembali sesi yang kamu pilih, terapkan kode diskon, lalu kirim pesanan booking Sportainment Rabbani.')
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="row mt-3">
-                                <div class="col-md-4 label fw-semibold">Full Name</div>
-                                <div class="col-md-8">{{auth()->user()->name}}</div>
-                            </div>
-                            <div class="row mt-3">
-                                <div class="col-md-4 label fw-semibold">Email</div>
-                                <div class="col-md-8">{{auth()->user()->email}}</div>
-                            </div>
-                            <div class="row mt-3">
-                                <div class="col-md-4 label fw-semibold">Phone</div>
-                                <div class="col-md-8">
-                                    @if(auth()->user()->no_hp)
-                                        {{auth()->user()->no_hp}}
-                                    @else
-                                    -
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
+@php
+    $user = auth()->user();
+    $total = collect($data)->sum('price');
+@endphp
+
+@section('content')
+
+<section class="page-hero">
+    <p class="eyebrow"><i></i> ALMOST THERE</p>
+    <h1>CHECK YOUR<br><em>BOOKING.</em></h1>
+    <p>
+        Periksa kembali sesi yang kamu pilih, terapkan kode diskon bila ada,
+        lalu kirim pesanan. Slot belum terkunci sampai pesanan dikonfirmasi.
+    </p>
+</section>
+
+<section class="detail-section">
+    <div class="cart-layout">
+
+        {{-- ============ LEFT ============ --}}
+        <div class="detail-main">
+
+            {{-- Pemesan --}}
+            <div class="panel">
+                <h2 class="panel-title">Data pemesan</h2>
+                <dl class="mb-0">
+                    <div class="detail-row">
+                        <dt>Nama lengkap</dt>
+                        <dd>{{ $user->name }}</dd>
                     </div>
+                    <div class="detail-row">
+                        <dt>Email</dt>
+                        <dd>{{ $user->email }}</dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>No. HP / WhatsApp</dt>
+                        <dd>
+                            @if ($user->no_hp)
+                                {{ $user->no_hp }}
+                            @else
+                                <span class="badge badge-danger">BELUM DIISI</span>
+                            @endif
+                        </dd>
+                    </div>
+                </dl>
+
+                @if (! $user->no_hp)
+                    <p class="text-muted mt-2" style="font-size:11px;line-height:1.7">
+                        Nomor WhatsApp wajib diisi sebelum booking agar konfirmasi pembayaran
+                        bisa dikirim.
+                    </p>
+                    <a href="{{ route('profile') }}" class="btn btn-orange btn-sm mt-2">
+                        LENGKAPI PROFIL <span aria-hidden="true">↗</span>
+                    </a>
+                @endif
+            </div>
+
+            {{-- Item --}}
+            <div class="panel">
+                <div class="row-between mb-3">
+                    <h2 class="panel-title mb-0">Sesi dipilih</h2>
+                    <span class="badge badge-pending">{{ count($data) }} SESI</span>
                 </div>
 
-                <hr class="mt-4 mb-0">
-
-                <div class="card-body mt-3">
-                    <div class="table-responsive">
-                        <table class="table cart">
+                @if (count($data))
+                    <div class="table-wrap">
+                        <table class="data-table">
                             <thead>
                                 <tr>
                                     <th>Lapangan</th>
                                     <th>Tanggal</th>
                                     <th>Sesi</th>
                                     <th>Harga</th>
-                                    <th class="col-sm-2">Action</th>
+                                    <th></th>
                                 </tr>
                             </thead>
-                            <tbody class="cart_list">
-                                <?php $total = 0; ?>
-                                @foreach($data as $idx => $item)
-                                    <tr id="{{$item['id_booking']}}">
-                                        <td id="nama_lapang">{{$item['nama_lapang']}}</td>
-                                        <td>{{date('d-m-Y', strtotime($item['tanggal'])) }}</td>
-                                        <td class="text-sm">Sesi {{$item['id_sesi']}} <br>{{$item['jam_mulai'] }} - {{$item['jam_selesai'] }}</td>
-                                        <td>Rp {{number_format($item['price'])}}</td>
-                                        <td><button class="btn btn-sm btn-danger text-xs" onclick="remove_cart('{{$idx}}','{{$item['id_booking']}}')" ><i class="fas fa-trash" aria-hidden="true"></i> Remove</button></td>
+                            <tbody id="cartBody">
+                                @foreach ($data as $idx => $item)
+                                    <tr id="row-{{ $item['id_booking'] }}">
+                                        <td><b>{{ $item['nama_lapang'] }}</b></td>
+                                        <td>{{ \Carbon\Carbon::parse($item['tanggal'])->format('d M Y') }}</td>
+                                        <td>
+                                            Sesi {{ $item['id_sesi'] }}
+                                            <br><small class="text-muted">{{ $item['jam_mulai'] }}–{{ $item['jam_selesai'] }}</small>
+                                        </td>
+                                        <td><b>Rp {{ number_format($item['price'], 0, ',', '.') }}</b></td>
+                                        <td>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline"
+                                                    onclick="remove_cart('{{ $idx }}', '{{ $item['id_booking'] }}')">
+                                                HAPUS
+                                            </button>
+                                        </td>
                                     </tr>
-                                    <?php $total += $item['price']; ?>
                                 @endforeach
-                                <tr>
-                                    <td colspan="3"><h6>Total Harga</h6></td>
-                                    <td id="total_harga" colspan="2"><h6>Rp {{number_format($total)}} </h6></td>
-                                </tr>
-                                
-                                <tr>
-                                    <td colspan="3">
-                                        <div class="form-group row">
-                                            <div class="col-xl-5 col-md-7 col-7">
-                                                <input type="text" class="form-control form-control-sm diskon" id="diskon" name="diskon" placeholder="Kode Diskon" >
-                                            </div>
-                                            <div class="col-sm-3 col-3">
-                                                <button onclick="check_diskon()" class="btn btn-primary text-xs" >Apply</button>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td colspan="2" id="rpdiskon">Rp 0 </td>
-                                </tr>
-                                <tr>
-                                    <td colspan="3">
-                                        <h6>Grand Total</h6>
-                                    </td>
-                                    <td colspan="2">
-                                        <h6 id="rptotal">Rp {{number_format($total)}}</h6>
-                                    </td>
-                                </tr>
-                                
-                                <tr>
-                                    <td colspan="5" class="text-end">
-                                        @if (auth()->user()->no_hp == null)
-                                            <a href="{{route('profile')}}" class="btn btn-primary btn-sm" target="_blank"><i class="fas fa-money-bill-wave" aria-hidden="true" ></i> Booking</a>
-                                        @else
-                                        <form action="{{route('booking.store')}}" method="POST">
-                                            @csrf
-                                            <input type="hidden" name="data" id="data" value="{{json_encode($data)}}">
-                                            <input type="hidden" name="fix_total" id="fix_total" value="{{$total}}">
-                                            <input type="hidden" name="fix_diskon" id="fix_diskon" value="0">
-                                            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-money-bill-wave" aria-hidden="true"></i> Booking</button>
-                                        </form>
-                                        @endif
-                                    </td>
-                                </tr>
                             </tbody>
                         </table>
                     </div>
-                </div>
+                @else
+                    <div class="empty-state">
+                        <h3>Belum ada sesi</h3>
+                        <p>Pilih lapangan dan sesi terlebih dahulu sebelum checkout.</p>
+                        <a href="{{ route('home') }}#activities" class="btn btn-dark">
+                            PILIH AKTIVITAS <span aria-hidden="true">↗</span>
+                        </a>
+                    </div>
+                @endif
             </div>
-        </div> 
+        </div>
+
+        {{-- ============ SUMMARY ============ --}}
+        <aside class="panel cart-summary">
+            <h2 class="panel-title">Ringkasan biaya</h2>
+
+            <div class="summary-row">
+                <span>Total harga</span>
+                <b id="total_harga">Rp {{ number_format($total, 0, ',', '.') }}</b>
+            </div>
+
+            <div class="discount-row">
+                <input type="text" id="diskon" name="diskon" placeholder="Kode diskon" autocomplete="off">
+                <button type="button" class="btn btn-sm btn-lime" onclick="check_diskon()">PAKAI</button>
+            </div>
+
+            <div class="summary-row">
+                <span>Diskon</span>
+                <b id="rpdiskon">Rp 0</b>
+            </div>
+
+            <div class="summary-row total">
+                <span>Grand total</span>
+                <b id="rptotal">Rp {{ number_format($total, 0, ',', '.') }}</b>
+            </div>
+
+            @if ($user->no_hp && count($data))
+                <form action="{{ route('booking.store') }}" method="POST" id="bookingForm">
+                    @csrf
+                    <input type="hidden" name="data" id="data" value="{{ json_encode($data) }}">
+                    <input type="hidden" name="fix_total" id="fix_total" value="{{ $total }}">
+                    <input type="hidden" name="fix_diskon" id="fix_diskon" value="0">
+                    <button type="submit" class="btn btn-dark btn-block mt-3">
+                        KIRIM PESANAN <span aria-hidden="true">↗</span>
+                    </button>
+                </form>
+            @elseif (count($data))
+                <a href="{{ route('profile') }}" class="btn btn-orange btn-block mt-3">
+                    LENGKAPI PROFIL DULU <span aria-hidden="true">↗</span>
+                </a>
+            @endif
+
+            <p class="text-muted mt-2" style="font-size:10px;line-height:1.7">
+                DP minimal 30% dari total sewa. Slot masuk jadwal setelah pembayaran
+                dikonfirmasi oleh tim kami.
+            </p>
+        </aside>
     </div>
+</section>
 
-    <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-    <script>
-        let arr_data = @json($data);
-        // console.log(arr_data);
-
-        function remove_cart(idx, id_booking){
-            if(confirm('Are you sure want to remove this item?')){
-                $('#'+id_booking).remove();
-                arr_data = arr_data.filter(data => data.id_booking !== id_booking);
-            }
-
-            let total_harga = 0;
-            arr_data.forEach(data => {
-                total_harga += data.price;
-            });
-
-            $('#rptotal').html('Rp '+addCommas(total_harga));
-            $('#fix_total').val(total_harga);
-            $('#total_harga').html('Rp '+addCommas(total_harga));
-            $('#fix_diskon').val(0);
-            $('#rpdiskon').html('Rp 0');
-            $('#diskon').val('');
-            $('#data').val(JSON.stringify(arr_data));
-
-        
-        }
-
-        function addCommas(nStr)
-        {
-            nStr += '';
-            x = nStr.split('.');
-            x1 = x[0];
-            x2 = x.length > 1 ? '.' + x[1] : '';
-            var rgx = /(\d+)(\d{3})/;
-            while (rgx.test(x1)) {
-                x1 = x1.replace(rgx, '$1' + ',' + '$2');
-            }
-            return x1 + x2;
-        }
-
-        function check_diskon(){
-            var diskon = $('#diskon').val();
-            // alert(diskon);
-            var total = $('#fix_total').val();
-            var diskon0 = 0;
-            
-            $.ajax({
-                url: '/diskon',
-                type: 'GET',
-                data: {
-                    diskon: diskon
-                },
-                success: function(response){
-                    if(response == 'Kode diskon tidak ditemukan'){
-                        alert('Kode diskon tidak ditemukan');
-                        $('#rpdiskon').html('Rp '+ diskon0);
-                        $('#fix_diskon').val(diskon0);
-                        grand_total =addCommas(total);
-                        $('#rptotal').html('Rp '+ grand_total);
-                        return;
-                    }else{
-                        diskon = addCommas(response.persentase * total / 100);
-                        $('#rpdiskon').html( 'Rp '+ diskon);
-                        $('#fix_diskon').val(parseInt(diskon.replace(/\,/g,'')));
-                        grand_total = addCommas(total - response.persentase * total / 100);
-                        $('#rptotal').html('Rp '+grand_total);
-                    }
-                }
-            });
-        }
-
-
-        function checkout(){
-            var grand_total = total_harga;
-            // var grand_total = $('#rptotal').text().replace("Rp ", "");
-            // grand_total = grand_total.replace(/\,/g,'');
-            // grand_total = parseInt(grand_total);
-            var diskon = $('#rpdiskon').text().replace("Rp ", "");
-            diskon = diskon.replace(",", "");
-            diskon = parseInt(diskon);
-
-            // console.log(data);
-
-            $.ajax({
-                url: '/booking',
-                type: 'POST',
-                data: {
-                    data: {!! json_encode($data) !!},
-                    grand_total: grand_total,
-                    diskon: diskon,
-                    _token: '{{ csrf_token() }}'
-                },
-                success: function(response){
-                   
-                }
-            });
-        }
-    </script>
 @endsection
+
+@push('scripts')
+<script>
+    var arr_data = @json($data);
+
+    function addCommas(nStr) {
+        nStr += '';
+        var x = nStr.split('.');
+        var x1 = x[0];
+        var x2 = x.length > 1 ? '.' + x[1] : '';
+        var rgx = /(\d+)(\d{3})/;
+        while (rgx.test(x1)) {
+            x1 = x1.replace(rgx, '$1' + '.' + '$2');
+        }
+        return x1 + x2;
+    }
+
+    function rupiah(n) {
+        return 'Rp ' + addCommas(Number(n || 0));
+    }
+
+    function recalc() {
+        var total = arr_data.reduce(function (sum, item) { return sum + Number(item.price); }, 0);
+
+        document.getElementById('total_harga').textContent = rupiah(total);
+        document.getElementById('rptotal').textContent = rupiah(total);
+        document.getElementById('rpdiskon').textContent = 'Rp 0';
+        document.getElementById('fix_total').value = total;
+        document.getElementById('fix_diskon').value = 0;
+        document.getElementById('data').value = JSON.stringify(arr_data);
+        document.getElementById('diskon').value = '';
+    }
+
+    function remove_cart(idx, id_booking) {
+        if (!confirm('Hapus sesi ini dari pesanan?')) return;
+
+        var row = document.getElementById('row-' + id_booking);
+        if (row) row.remove();
+
+        arr_data = arr_data.filter(function (item) {
+            return item.id_booking !== id_booking;
+        });
+
+        recalc();
+
+        if (!arr_data.length) {
+            window.location.reload();
+        }
+    }
+
+    function check_diskon() {
+        var kode = document.getElementById('diskon').value.trim();
+        var total = Number(document.getElementById('fix_total').value);
+
+        if (!kode) {
+            alert('Masukkan kode diskon terlebih dahulu.');
+            return;
+        }
+
+        fetch('/diskon?diskon=' + encodeURIComponent(kode), {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (res) { return res.text(); })
+            .then(function (raw) {
+                var response = null;
+
+                try {
+                    response = JSON.parse(raw);
+                } catch (e) {
+                    response = null;
+                }
+
+                if (!response || !response.persentase) {
+                    alert('Kode diskon tidak ditemukan.');
+                    document.getElementById('rpdiskon').textContent = 'Rp 0';
+                    document.getElementById('fix_diskon').value = 0;
+                    document.getElementById('rptotal').textContent = rupiah(total);
+                    return;
+                }
+
+                var potongan = Math.round(response.persentase * total / 100);
+
+                if (response.maks_potongan && potongan > Number(response.maks_potongan)) {
+                    potongan = Number(response.maks_potongan);
+                }
+
+                document.getElementById('rpdiskon').textContent = rupiah(potongan);
+                document.getElementById('fix_diskon').value = potongan;
+                document.getElementById('rptotal').textContent = rupiah(total - potongan);
+            })
+            .catch(function () {
+                alert('Gagal memeriksa kode diskon. Coba lagi.');
+            });
+    }
+</script>
+@endpush
