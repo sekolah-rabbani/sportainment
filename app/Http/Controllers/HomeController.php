@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Artikel;
 use App\Models\JenisLapangan;
 use App\Models\Lapangan;
-use App\Models\OrderDetail;
 use App\Models\Sesi;
 use Illuminate\Http\Request;
 
@@ -14,12 +13,9 @@ class HomeController extends Controller
     public function index()
     {
         $artikel_show = Artikel::all();
-        $list_lapangan = Lapangan::all();
-        $sesi = Sesi::all();
-        $jenis_lapangan = JenisLapangan::all();
-        // $jadwal = OrderDetail::where('tgl_mulai', '2024-04-28')->get();
-        // dd($jadwal);
-        // dd($order_detail);
+        $list_lapangan = Lapangan::orderBy('id')->get();
+        $sesi = Sesi::orderBy('sesi')->get();
+        $jenis_lapangan = JenisLapangan::rentableActivities();
 
         return view('index', compact('artikel_show', 'list_lapangan', 'sesi', 'jenis_lapangan'));
     }

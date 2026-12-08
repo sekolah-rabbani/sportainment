@@ -8,6 +8,7 @@ use App\Http\Controllers\GoogleController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LapanganController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,9 @@ require __DIR__.'/auth.php';
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
+Route::get('/jadwal', [ScheduleController::class, 'index'])->name('jadwal');
+Route::get('/api/jadwal', [ScheduleController::class, 'data'])->name('jadwal.data');
+
 Route::get('/cart', [HomeController::class, 'cart'])->name('cart');
 Route::post('cart', [HomeController::class, 'checkout'])->name('checkout');
 Route::post('cart/remove/{id}', [HomeController::class, 'remove_cart'])->name('remove_cart');
@@ -35,14 +39,16 @@ Route::get('diskon', [DiskonController::class, 'show'])->name('diskon.show');
 
 Route::get('/lapangan/{id}', [LapanganController::class, 'show'])->name('lapangan.detail');
 
-Route::get('/order', [OrderController::class, 'index'])->name('order.index');
-Route::get('/jadwal/{tgl}', [OrderController::class, 'get_jadwal_per_hari'])->name('jadwal');
+Route::get('/order', [OrderController::class, 'index'])->name('order.index')->middleware('auth');
+Route::get('/jadwal-harian/{tgl}', [OrderController::class, 'get_jadwal_per_hari'])->name('jadwal.harian');
 Route::get('/order/detail/{id}', [OrderController::class, 'detail'])->name('order.detail');
-Route::post('/booking', [OrderController::class, 'store'])->name('booking.store');
+Route::post('/booking', [OrderController::class, 'store'])->name('booking.store')->middleware('auth');
 
-Route::get('profile', [UserController::class, 'profile'])->name('profile');
-Route::get('profile/{id}', [UserController::class, 'profile_by_id'])->name('profile.id');
-Route::put('profile/{id}', [UserController::class, 'profile_update'])->name('profile.update');
+Route::middleware('auth')->group(function () {
+    Route::get('profile', [UserController::class, 'profile'])->name('profile');
+    Route::get('profile/{id}', [UserController::class, 'profile_by_id'])->name('profile.id');
+    Route::put('profile/{id}', [UserController::class, 'profile_update'])->name('profile.update');
+});
 
 // login google
 Route::controller(GoogleController::class)->group(function () {
