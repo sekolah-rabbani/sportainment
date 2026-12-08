@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Facades\Socialite;
@@ -34,14 +33,17 @@ class GoogleController extends Controller
                     'google_id' => $user->id,
                     'password' => Hash::make('password'),
                     'is_admin' => 0,
-                    'is_verified' => 0
+                    'is_verified' => 0,
                 ]);
 
                 Auth::login($newUser);
+
                 return redirect('/');
             }
         } catch (\Exception $th) {
-            dd($th->getMessage());
+            report($th);
+
+            return redirect('login')->with('error', $th->getMessage());
         }
     }
 }

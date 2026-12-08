@@ -3,12 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Artikel;
-use App\Models\Diskon;
 use App\Models\JenisLapangan;
 use App\Models\Lapangan;
 use App\Models\OrderDetail;
 use App\Models\Sesi;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
@@ -20,17 +18,17 @@ class HomeController extends Controller
         $sesi = Sesi::all();
         $jenis_lapangan = JenisLapangan::all();
         // $jadwal = OrderDetail::where('tgl_mulai', '2024-04-28')->get();
-        // dd($jadwal);        
-        // dd($order_detail);        
-
+        // dd($jadwal);
+        // dd($order_detail);
 
         return view('index', compact('artikel_show', 'list_lapangan', 'sesi', 'jenis_lapangan'));
     }
 
-    public function generate_id_booking() {
+    public function generate_id_booking()
+    {
         $today = date('Ymd');
-        
-        $id = 'SRA' . $today . mt_rand(100, 999);
+
+        $id = 'SRA'.$today.mt_rand(100, 999);
 
         return $id;
 
@@ -65,9 +63,10 @@ class HomeController extends Controller
     //     return redirect()->back()->with('success', 'Lapangan berhasil ditambahkan');
     // }
 
-    public function removeFromCart(Request $request) {
+    public function removeFromCart(Request $request)
+    {
         $id_lapang = $request->id_lapang;
-        $cart = session()->get('cart');
+        $cart = session()->get('cart', []);
 
         if (isset($cart[$id_lapang])) {
             unset($cart[$id_lapang]);
@@ -75,39 +74,35 @@ class HomeController extends Controller
         }
 
         return redirect()->back();
-       
     }
 
-    public function checkout (Request $request) {
-
-        
+    public function checkout(Request $request)
+    {
         $data = $request->cart;
- 
-        // return $data;
+
         $data = json_decode($data, true);
-        
+
         return view('cart', compact('data'));
-        
     }
 
-    public function cart (Request $request) {
-        
+    public function cart(Request $request)
+    {
         return view('cart');
-        
     }
 
-    public function remove_cart(Request $request, $id) {
-        $cart = session()->get('cart');
+    public function remove_cart(Request $request, $id)
+    {
+        $cart = session()->get('cart', []);
         unset($cart[$id]);
         session()->put('cart', $cart);
 
         return redirect()->back();
     }
 
-    public function all_sesi() {
+    public function all_sesi()
+    {
         $sesi = Sesi::all();
+
         return $sesi;
     }
-
-    
 }

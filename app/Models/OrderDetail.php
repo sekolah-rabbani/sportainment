@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Database\Factories\OrderDetailFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class OrderDetail extends Model
 {
+    /** @use HasFactory<OrderDetailFactory> */
     use HasFactory;
+
     protected $table = 't_sewa_detail';
 
     protected $fillable = [
@@ -19,10 +22,10 @@ class OrderDetail extends Model
         'jam_mulai',
         'jam_selesai',
         'total_harga_sewa',
-        'status_approval'
+        'status_approval',
     ];
-    public $incrementing = false;
 
+    public $incrementing = false;
 
     public function order()
     {
@@ -48,7 +51,7 @@ class OrderDetail extends Model
 
     public static function get_detail_order_by_id($id)
     {
-        $data = static::with([ 'lapangan', 'sesi', 'order'])
+        $data = static::with(['lapangan', 'sesi', 'order'])
             ->where('id_booking', $id)
             ->get();
 
@@ -63,6 +66,4 @@ class OrderDetail extends Model
 
         return $data;
     }
-
-
 }

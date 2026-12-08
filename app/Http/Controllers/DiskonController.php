@@ -9,8 +9,6 @@ class DiskonController extends Controller
 {
     /**
      * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
      */
     public function index()
     {
@@ -19,8 +17,6 @@ class DiskonController extends Controller
 
     /**
      * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
      */
     public function create()
     {
@@ -29,20 +25,17 @@ class DiskonController extends Controller
 
     /**
      * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
      */
     public function store(Request $request)
     {
         $diskon = Diskon::where('kode_diskon', $request->diskon)
-        ->select('kode_diskon', 'persentase', 'maks_potongan', 'limit')
-        ->first();
+            ->select('kode_diskon', 'persentase', 'maks_potongan', 'limit')
+            ->first();
 
         // dd($diskon);
-        if(!$diskon) {
+        if (! $diskon) {
             return redirect()->back()->with('error', 'Kode diskon tidak ditemukan');
-        } 
+        }
 
         session()->put('diskon', [
             'kode_diskon' => $diskon->kode_diskon,
@@ -59,30 +52,24 @@ class DiskonController extends Controller
 
     /**
      * Display the specified resource.
-     *
-     * @param  \App\Models\Diskon  $diskon
-     * @return \Illuminate\Http\Response
      */
-    public function show()
+    public function show(Request $request)
     {
-        $diskon = $_GET['diskon'];
+        $diskon = $request->query('diskon');
 
         $checkdiskon = Diskon::where('kode_diskon', $diskon)
-        ->select('kode_diskon', 'persentase', 'maks_potongan', 'limit')
-        ->first();
+            ->select('kode_diskon', 'persentase', 'maks_potongan', 'limit')
+            ->first();
 
-        // dd($diskon);
-        if(!$checkdiskon) {
+        if (! $checkdiskon) {
             return 'Kode diskon tidak ditemukan';
         }
+
         return $checkdiskon;
     }
 
     /**
      * Show the form for editing the specified resource.
-     *
-     * @param  \App\Models\Diskon  $diskon
-     * @return \Illuminate\Http\Response
      */
     public function edit(Diskon $diskon)
     {
@@ -91,10 +78,6 @@ class DiskonController extends Controller
 
     /**
      * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Diskon  $diskon
-     * @return \Illuminate\Http\Response
      */
     public function update(Request $request, Diskon $diskon)
     {
@@ -103,9 +86,6 @@ class DiskonController extends Controller
 
     /**
      * Remove the specified resource from storage.
-     *
-     * @param  \App\Models\Diskon  $diskon
-     * @return \Illuminate\Http\Response
      */
     public function destroy(Diskon $diskon)
     {

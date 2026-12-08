@@ -11,8 +11,6 @@ class LapanganController extends Controller
 {
     /**
      * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
      */
     public function index()
     {
@@ -21,8 +19,6 @@ class LapanganController extends Controller
 
     /**
      * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
      */
     public function create()
     {
@@ -31,9 +27,6 @@ class LapanganController extends Controller
 
     /**
      * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
      */
     public function store(Request $request)
     {
@@ -42,24 +35,18 @@ class LapanganController extends Controller
 
     /**
      * Display the specified resource.
-     *
-     * @param  \App\Models\Lapangan  $lapangan
-     * @return \Illuminate\Http\Response
      */
-    public function show(Lapangan $lapangan, $id)
+    public function show($id)
     {
         $lapangan = JenisLapangan::where('id_lapang', $id)->first();
         $list_lapangan = Lapangan::where('id_jenis_lapang', $id)->get();
         $sesi = Sesi::all();
-        // dd($list_lapangan);
+
         return view('lapangan.detail', compact('lapangan', 'list_lapangan', 'sesi'));
     }
 
     /**
      * Show the form for editing the specified resource.
-     *
-     * @param  \App\Models\Lapangan  $lapangan
-     * @return \Illuminate\Http\Response
      */
     public function edit(Lapangan $lapangan)
     {
@@ -68,10 +55,6 @@ class LapanganController extends Controller
 
     /**
      * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Lapangan  $lapangan
-     * @return \Illuminate\Http\Response
      */
     public function update(Request $request, Lapangan $lapangan)
     {
@@ -80,9 +63,6 @@ class LapanganController extends Controller
 
     /**
      * Remove the specified resource from storage.
-     *
-     * @param  \App\Models\Lapangan  $lapangan
-     * @return \Illuminate\Http\Response
      */
     public function destroy(Lapangan $lapangan)
     {

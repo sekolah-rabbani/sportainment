@@ -17,29 +17,26 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
+| routes are loaded by the bootstrap/app.php file and all of them will
+| be assigned to the "web" middleware group. Now create something great!
 |
 */
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/booking/{id_lapang}/{id_sesi}', [HomeController::class, 'addToCart'])->name('addToCart');
 
 Route::get('/cart', [HomeController::class, 'cart'])->name('cart');
 Route::post('cart', [HomeController::class, 'checkout'])->name('checkout');
 Route::post('cart/remove/{id}', [HomeController::class, 'remove_cart'])->name('remove_cart');
 Route::get('/sesi', [HomeController::class, 'all_sesi'])->name('sesi');
 
-
 Route::get('diskon', [DiskonController::class, 'show'])->name('diskon.show');
 
 Route::get('/lapangan/{id}', [LapanganController::class, 'show'])->name('lapangan.detail');
 
-
 Route::get('/order', [OrderController::class, 'index'])->name('order.index');
-Route::get('/jadwal/{tgl}' , [OrderController::class, 'get_jadwal_per_hari'])->name('jadwal');
+Route::get('/jadwal/{tgl}', [OrderController::class, 'get_jadwal_per_hari'])->name('jadwal');
 Route::get('/order/detail/{id}', [OrderController::class, 'detail'])->name('order.detail');
 Route::post('/booking', [OrderController::class, 'store'])->name('booking.store');
 
@@ -47,8 +44,7 @@ Route::get('profile', [UserController::class, 'profile'])->name('profile');
 Route::get('profile/{id}', [UserController::class, 'profile_by_id'])->name('profile.id');
 Route::put('profile/{id}', [UserController::class, 'profile_update'])->name('profile.update');
 
-
-//login google
+// login google
 Route::controller(GoogleController::class)->group(function () {
     Route::get('/auth/google', 'redirectToGoogle')->name('auth.google');
     Route::get('/auth/google/callback', 'handleGoogleCallback');

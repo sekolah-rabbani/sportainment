@@ -2,14 +2,19 @@
 
 namespace App\Models;
 
+use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
+    /** @use HasFactory<OrderFactory> */
     use HasFactory;
+
     protected $guarded = ['id'];
+
     protected $primaryKey = 'id';
+
     protected $table = 't_sewa';
 
     protected $fillable = [
@@ -26,10 +31,11 @@ class Order extends Model
         'status_approval',
         'approved_by',
         'updated_by',
-
     ];
 
     public $incrementing = false;
+
+    protected $keyType = 'string';
 
     public function orderDetail()
     {
@@ -51,14 +57,14 @@ class Order extends Model
         return $this->belongsTo(Sesi::class, 'id_sesi');
     }
 
-    public static function get_all ()
+    public static function get_all()
     {
         $data = Order::all();
 
         return $data;
     }
 
-    public static function get_by_id ($id)
+    public static function get_by_id($id)
     {
         $data = Order::where('id_user', $id)->get();
         // dd($data);
@@ -66,7 +72,7 @@ class Order extends Model
         return $data;
     }
 
-    public static function get_by_id_detail ($id)
+    public static function get_by_id_detail($id)
     {
         $data = static::with(['orderDetail', 'lapangan', 'sesi'])
             ->where('id', $id)
@@ -75,12 +81,12 @@ class Order extends Model
         return $data[0];
     }
 
-    public static function get_order_with_detail () {
+    public static function get_order_with_detail()
+    {
         $data = static::with('orderDetail')
-                ->where('status_approval', 1)
-                ->get();
+            ->where('status_approval', 1)
+            ->get();
 
         return $data;
     }
-    
 }

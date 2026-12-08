@@ -22,25 +22,24 @@ class UserController extends Controller
                 'password' => 'required',
             ]);
 
+            $user = User::where('email', $request->email)->first();
 
-            $user  = User::where('email', $request->email)->first();
-
-            if ($user->is_admin == '1') {
+            if ($user && $user->is_admin == '1') {
                 Auth::login($user);
+
                 return redirect()->intended('admin/dashboard');
-            } else {
-                if (Hash::check($request->password, $user->password)) {
-                    $request->session()->regenerate();
+            }
+
+            if ($user && Hash::check($request->password, $user->password)) {
+                $request->session()->regenerate();
                 Auth::login($user);
+
                 return redirect()->intended('/');
-                }
-            } 
+            }
 
-
-            return redirect("login")->withSuccess('Login details are not valid');
+            return redirect('login')->with('success', 'Login details are not valid');
         } catch (\Exception $th) {
-            // dd($th);
-            return redirect("login")->withError($th->getMessage());
+            return redirect('login')->with('error', $th->getMessage());
         }
     }
 
@@ -63,20 +62,19 @@ class UserController extends Controller
         $check = $this->create($data);
 
         if ($check) {
-            $message = "Kode verifikasi anda adalah " . $check->verification_code;
+            $message = 'Kode verifikasi anda adalah '.$check->verification_code;
             $no_wha = $check->no_hp;
             $this->send_verification($no_wha, $message);
         }
-        // dd($check);
-        
 
-        return redirect("verification")->withSuccess('You have registered successfully. Please verify your number.');
+        return redirect('verification')->with('success', 'You have registered successfully. Please verify your number.');
     }
 
     public function create(array $data)
     {
         try {
             $verification_code = rand(100000, 999999);
+
             return User::create([
                 'name' => $data['name'],
                 'no_hp' => $data['no_hp'],
@@ -84,10 +82,10 @@ class UserController extends Controller
                 'password' => Hash::make($data['password']),
                 'is_admin' => '0',
                 'verification_code' => $verification_code,
-                'is_verified' => '0'
+                'is_verified' => '0',
             ]);
         } catch (\Exception $th) {
-            return redirect("register")->withError($th->getMessage());
+            return redirect('register')->with('error', $th->getMessage());
         }
     }
 
@@ -97,14 +95,15 @@ class UserController extends Controller
             return view('index');
         }
 
-        return redirect("login")->withSuccess('You are not allowed to access');
+        return redirect('login')->with('success', 'You are not allowed to access');
     }
 
     public function logout()
     {
         session()->flush();
         Auth::logout();
-        return Redirect('login');
+
+        return redirect('login');
     }
 
     public function verification()
@@ -114,13 +113,13 @@ class UserController extends Controller
 
     public function send_verification($no_wha, $message)
     {
-        $dataSending = array();
-        $dataSending["api_key"] = "VDSVRW87NW812KD7";
-        $dataSending["number_key"] = "EP9028RqdDXPhPix";
-        $dataSending["phone_no"] = $no_wha;
-        $dataSending["message"] = $message;
+        $dataSending = [];
+        $dataSending['api_key'] = 'VDSVRW87NW812KD7';
+        $dataSending['number_key'] = 'EP9028RqdDXPhPix';
+        $dataSending['phone_no'] = $no_wha;
+        $dataSending['message'] = $message;
         $curl = curl_init();
-        curl_setopt_array($curl, array(
+        curl_setopt_array($curl, [
             CURLOPT_URL => 'https://api.watzap.id/v1/send_message',
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
@@ -130,10 +129,10 @@ class UserController extends Controller
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'POST',
             CURLOPT_POSTFIELDS => json_encode($dataSending),
-            CURLOPT_HTTPHEADER => array(
-                'Content-Type: application/json'
-            ),
-        ));
+            CURLOPT_HTTPHEADER => [
+                'Content-Type: application/json',
+            ],
+        ]);
         $response = curl_exec($curl);
         curl_close($curl);
 
@@ -152,19 +151,20 @@ class UserController extends Controller
 
             if ($user) {
                 $user->update(['is_verified' => '1']);
-                return redirect("login")->withSuccess('You have verified successfully.');
+
+                return redirect('login')->with('success', 'You have verified successfully.');
             }
 
-            return redirect("verification")->withError('Verification code is not valid.');
+            return redirect('verification')->with('error', 'Verification code is not valid.');
         } catch (\Exception $th) {
-            return redirect("verification")->withError($th->getMessage());
+            return redirect('verification')->with('error', $th->getMessage());
         }
-       
     }
 
     public function profile()
     {
         $user = Auth::user();
+
         // dd($user);
         return view('profile.index', compact('user'));
     }
@@ -172,6 +172,7 @@ class UserController extends Controller
     public function profile_by_id($id)
     {
         $user = User::find($id);
+
         // dd($user);
         return view('profile.edit', compact('user'));
     }
@@ -187,6 +188,6 @@ class UserController extends Controller
         $user = User::find($id);
         $user->update($request->all());
 
-        return redirect("profile")->withSuccess('Profile updated successfully.');
+        return redirect('profile')->with('success', 'Profile updated successfully.');
     }
 }
