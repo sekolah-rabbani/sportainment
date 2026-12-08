@@ -1,20 +1,34 @@
-@extends ('layouts.app')
+@extends('layouts.app')
+
+@section('title', 'Verifikasi No HP — Sportainment Rabbani')
+@section('meta_description', 'Masukkan kode verifikasi yang dikirim via WhatsApp untuk mengaktifkan akun Sportainment Rabbani.')
 
 @section('content')
-    <div class="container">
-        <form class="login-box" role="form" action="{{route('verify.post')}}" method="post">
-        @csrf
-            <h4 >Verifikasi No HP</h4>
-            <div class="sign-avatar">
-                <img src="assets/img/secure.png" alt="" width="50px">
+
+<div class="auth-wrap">
+    <div class="auth-card">
+        <p class="eyebrow dark"><i></i> ONE MORE STEP</p>
+        <h1>VERIFIKASI<br><em>NOMOR HP.</em></h1>
+        <p>Masukkan kode yang sudah kami kirimkan lewat WhatsApp untuk mengaktifkan akunmu.</p>
+
+        <form action="{{ route('verify.post') }}" method="POST">
+            @csrf
+
+            <div class="field">
+                <label for="verification_code">KODE VERIFIKASI</label>
+                <input type="text" id="verification_code" name="verification_code"
+                       inputmode="numeric" autocomplete="one-time-code" required autofocus>
             </div>
-            <p> Silahkan masukkan kode yang sudah dikirimkan via whatsapp </p>
-            <div class="form-group">
-                <input type="text" id="verification_code" name="verification_code" class="form-control" autofocus tabindex="1" placeholder="kode" />
-            </div>
-            <div class="d-grid gap-2 mt-3">
-                <button type="submit" name="login" class="btn btn-primary">Kirim Kode</button>
-            </div>
+
+            <button type="submit" class="btn btn-dark btn-block">
+                KIRIM KODE <span aria-hidden="true">↗</span>
+            </button>
         </form>
+
+        <div class="auth-alt">
+            Belum menerima kode? Hubungi tim kami via WhatsApp.
+        </div>
     </div>
+</div>
+
 @endsection
