@@ -1,61 +1,60 @@
 @extends('layouts.app')
 
+@section('title', 'Edit Profil — Sportainment Rabbani')
+@section('meta_description', 'Perbarui data profil Sportainment Rabbani Anda.')
+
 @section('content')
-    <div class="container-fluid ">
-        <img src="{{asset ('assets/img/img-order-page.png')}}" alt="img-banner-profile" class="responsive" height="320">
-    </div>
-    <div class="container">
-        <div class="row mt-4">
-            <div class="col-md-3">
-                <div class="card">
-                    <div class="card-body">
-                        <nav class="nav flex-column nav-menu">
-                            <a class="nav-link border fw-normal" href="/profile">PROFILE</a>
-                            <a class="nav-link border fw-normal" href="/order">ORDERS</a>
-                        </nav>
+
+<section class="page-hero">
+    <p class="eyebrow"><i></i> KEEP IT UPDATED</p>
+    <h1>EDIT<br><em>PROFIL.</em></h1>
+    <p>Pastikan nama dan nomor WhatsApp selalu aktif agar konfirmasi booking tidak terhambat.</p>
+</section>
+
+<section class="detail-section">
+    <div class="account-layout">
+        @include('partials.account-nav')
+
+        <div class="detail-main">
+            <div class="panel">
+                <h2 class="panel-title">Data profil</h2>
+
+                <form action="{{ route('profile.update', $user->id) }}" method="POST">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="field">
+                        <label for="name">NAMA LENGKAP</label>
+                        <input type="text" id="name" name="name" value="{{ old('name', $user->name) }}" required>
                     </div>
-                </div>
-            </div>
-            <div class="col-md-9">
-                <div class="card">
-                    <div class="card-body mb-3 row">
-                        <form role="form" action="{{route('profile.update', $user->id)}}" method="post">
-                            @csrf
-                            @method('PUT')
-                            <div class="col-md">
-                                <div class="row">
-                                    <div class="col-md-4 label fw-semibold">Nama Lengkap</div>
-                                    <div class="col-md-8">
-                                        <input type="text" id="name" name="name" class="form-control" value="{{$user->name}}" required>
-                                    </div>
-                                </div>
-                                <div class="row mt-3">
-                                    <div class="col-md-4 label fw-semibold">Email</div>
-                                    <div class="col-md-8">
-                                        <input type="email" id="email" name="email" class="form-control" value="{{$user->email}}" required>
-                                    </div>
-                                </div>
-                                <div class="row mt-3">
-                                    <div class="col-md-4 label fw-semibold">No Hp</div>
-                                    <div class="col-md-8">
-                                        <input type="text" id="no_hp" name="no_hp" class="form-control" value="{{$user->no_hp}}" required>
-                                    </div>
-                                </div>
-                                <div class="row mt-3">
-                                    <div class="col-md-4 label fw-semibold">Asal Instansi</div>
-                                    <div class="col-md-8">
-                                        <input type="text" id="asal_instansi" name="asal_instansi" class="form-control" value="{{$user->asal_instansi}}" required>
-                                    </div>
-                                </div>
-                                <div class="d-grid gap-2 mt-3">
-                                    <button type="submit" class="btn btn-primary">Update Profile</button>
-                                    <a href="{{route('profile')}}" class="btn btn-secondary">Cancel</a>
-                                </div>
-                            </div>
-                        </form>                     
+
+                    <div class="field">
+                        <label for="email">EMAIL</label>
+                        <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}" required>
                     </div>
-                </div>
+
+                    <div class="field">
+                        <label for="no_hp">NO. HP / WHATSAPP</label>
+                        <input type="text" id="no_hp" name="no_hp" value="{{ old('no_hp', $user->no_hp) }}"
+                               inputmode="numeric" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="asal_instansi">ASAL INSTANSI</label>
+                        <input type="text" id="asal_instansi" name="asal_instansi"
+                               value="{{ old('asal_instansi', $user->asal_instansi) }}">
+                    </div>
+
+                    <div class="row-between mt-3">
+                        <button type="submit" class="btn btn-dark">
+                            SIMPAN PERUBAHAN <span aria-hidden="true">↗</span>
+                        </button>
+                        <a href="{{ route('profile') }}" class="btn btn-outline">BATAL</a>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
+</section>
+
 @endsection

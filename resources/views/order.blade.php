@@ -1,224 +1,194 @@
 @extends('layouts.app')
 
+@section('title', 'Pesanan Saya — Sportainment Rabbani')
+@section('meta_description', 'Lihat riwayat dan status pesanan booking Sportainment Rabbani Anda.')
+
 @section('content')
-    <div class="container-fluid ">
-        <img src="assets/img/img-order-page.png" alt="img-banner-profile" class="responsive" >
-    </div>
-    <div class="container">
-        <div class="row mt-4">
-            <div class="col-md-3">
-                <div class="card">
-                    <div class="card-body">
-                        <nav class="nav flex-column nav-menu">
-                            <a class="nav-link border fw-normal" href="/profile">PROFILE</a>
-                            <a class="nav-link border fw-normal" href="/order">ORDERS</a>
-                        </nav>
-                    </div>
+
+<section class="page-hero">
+    <p class="eyebrow"><i></i> YOUR BOOKINGS</p>
+    <h1>PESANAN<br><em>SAYA.</em></h1>
+    <p>Pantau status pembayaran dan detail setiap pesanan yang pernah kamu buat.</p>
+</section>
+
+<section class="detail-section">
+    <div class="account-layout">
+        @include('partials.account-nav')
+
+        <div class="detail-main">
+            <div class="panel">
+                <div class="row-between mb-3">
+                    <h2 class="panel-title mb-0">Riwayat pesanan</h2>
+                    <span class="badge badge-pending">{{ $order->count() }} PESANAN</span>
                 </div>
-            </div>
-            <div class="col-md-9">
-                <div class="card">
-                    <div class="table-responsive">
-                        <table id="t_order" class="table">
+
+                @if ($order->count())
+                    <div class="table-wrap">
+                        <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th scope="col">No</th>
-                                    <th scope="col">ID ORDER</th>
-                                    <th scope="col">Status</th>
-                                    <th scope="col">Total</th>
-                                    <th scope="col">Diskon</th>
-                                    <th scope="col">Total Bayar</th>
-                                    <th scope="col">Aksi</th>
+                                    <th>ID Order</th>
+                                    <th>Status</th>
+                                    <th>Total</th>
+                                    <th>Diskon</th>
+                                    <th>Total bayar</th>
+                                    <th></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($order as $item)
-                                <tr>
-                                    <td>{{$loop->iteration}}</td>
-                                    <td> {{$item->id}} </td>
-                                    <td>
-                                        @if($item->status_bayar == 0)
-                                            <span class="bg-warning">Menunggu Konfirmasi</span>
-                                        @elseif($item->status_bayar == 1)
-                                            <span class="bg-success text-white">Pembayaran Diterima</span>
-                                        @endif
-                                    </td>
-                                    <td>Rp. {{number_format($item->total_harga)}}</td>
-                                    <td>Rp. {{number_format($item->diskon)}}</td>
-                                    <td>Rp. {{number_format($item->total_harga - $item->diskon)}}</td>
-                                    <td>
-                                        <button type="button" class="btn btn-primary" onclick="detail_order('{{$item->id}}')" data-toggle="modal" data-target=".bd-example-modal-lg">
-                                            Detail
-                                        </button>
-                                    </td>
-                                </tr>
+                                @foreach ($order as $item)
+                                    <tr>
+                                        <td><b>{{ $item->id }}</b></td>
+                                        <td>
+                                            @if ($item->status_bayar == 0)
+                                                <span class="badge badge-pending">Menunggu konfirmasi</span>
+                                            @elseif ($item->status_bayar == 1)
+                                                <span class="badge badge-success">Pembayaran diterima</span>
+                                            @else
+                                                <span class="badge badge-booked">Status {{ $item->status_bayar }}</span>
+                                            @endif
+                                        </td>
+                                        <td>Rp {{ number_format($item->total_harga, 0, ',', '.') }}</td>
+                                        <td>Rp {{ number_format($item->diskon, 0, ',', '.') }}</td>
+                                        <td><b>Rp {{ number_format($item->total_harga - $item->diskon, 0, ',', '.') }}</b></td>
+                                        <td>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline"
+                                                    data-order-id="{{ $item->id }}"
+                                                    onclick="detail_order('{{ $item->id }}')">
+                                                DETAIL
+                                            </button>
+                                        </td>
+                                    </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+                @else
+                    <div class="empty-state">
+                        <h3>Belum ada pesanan</h3>
+                        <p>Kamu belum pernah melakukan booking. Yuk pilih aktivitas favoritmu.</p>
+                        <a href="{{ route('home') }}#activities" class="btn btn-dark">
+                            PILIH AKTIVITAS <span aria-hidden="true">↗</span>
+                        </a>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Detail pesanan (inline, tanpa modal) --}}
+            <div class="panel" id="orderDetailPanel" hidden>
+                <div class="row-between mb-3">
+                    <h2 class="panel-title mb-0">Detail pesanan</h2>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="close_detail()">TUTUP</button>
+                </div>
+
+                <dl class="mb-0">
+                    <div class="detail-row">
+                        <dt>ID Order</dt>
+                        <dd id="detailOrderId">—</dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>Nama</dt>
+                        <dd>{{ auth()->user()->name }}</dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>Email</dt>
+                        <dd>{{ auth()->user()->email }}</dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>No. HP</dt>
+                        <dd>{{ auth()->user()->no_hp ?: '—' }}</dd>
+                    </div>
+                </dl>
+
+                <div class="table-wrap mt-3">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Lapangan</th>
+                                <th>Tanggal</th>
+                                <th>Sesi</th>
+                                <th>Harga</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listDetailOrder"></tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
+</section>
 
-    
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
-
-    <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-    <script>
-        $(document).ready(function() {
-            $('#t_order').DataTable( {
-                responsive: true,
-            });
-        });
-
-        function detail_order (id) {
-            $('.bd-example-modal-lg').modal('show');
-;
-
-            $.ajax({
-                url: '/order/detail/'+id,
-                type: 'GET',
-                success: function(response){
-                    var order_detail = response
-                    // console.log(response);
-                    
-
-                    $('.detail_order_id').text(id);
-                   
-                    $('#listDetailOrder').html('');
-                    var total = 0;
-                    var diskon = 0;
-                    order_detail.forEach((item, index) => {
-                       total += parseInt(item.total_harga_sewa);
-                       diskon = item.order.diskon
-                        $('#listDetailOrder').append(`
-                            <tr>
-                                <td>${index+1}</td>
-                                <td>${item.lapangan.nama}</td>
-                                <td>${item.tgl_mulai}</td>
-                                <td>Sesi ${item.id_sesi} : Jam ${item.sesi.jam_mulai} - ${item.sesi.jam_selesai}  </td>
-                                <td style="text-align: right;">Rp ${addCommas(item.total_harga_sewa) }</td>
-                            </tr>
-                            
-                        `);
-                    });
-
-                    $('#listDetailOrder').append(`
-
-                        <tr>
-                            <td colspan="4" class="text-end">Total harga</td>
-                            <td style="text-align: right;" >Rp ${addCommas(total)} </td>
-                        </tr>
-                        <tr>
-                            <td colspan="4" class="text-end">Diskon</td>
-                            <td style="text-align: right;">Rp ${addCommas(diskon)} </td>
-                        </tr>
-                        <tr>
-                            <td colspan="4" class="text-end">Grand Total</td>
-                            <td style="text-align: right;">Rp ${addCommas(total - diskon)} </td>
-                        </tr>
-                    `);
-                }
-            })
-        }
-
-        function close_modal () {
-            $('.bd-example-modal-lg').modal('hide');
-        }
-
-        function addCommas(nStr)
-        {
-            nStr += '';
-            x = nStr.split('.');
-            x1 = x[0];
-            x2 = x.length > 1 ? '.' + x[1] : '';
-            var rgx = /(\d+)(\d{3})/;
-            while (rgx.test(x1)) {
-                x1 = x1.replace(rgx, '$1' + ',' + '$2');
-            }
-            return x1 + x2;
-        }
-    </script>
-
-    <style>
-        .dataTables_wrapper {
-            padding: 12px;
-        }
-    </style>
-
-    <!-- Modal -->
-        <div class="modal fade bd-example-modal-lg" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="exampleModalLabel">Detail Order</h5>
-                    <button type="button" class="close" onclick="close_modal()" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="card shadow mb-4">
-                        <div class="card-body">
-                            <div id="invoice"></div>
-                            <div class="row">                          
-                                <div class="col-md-6">
-                                    <div class="row mb-2">
-                                        <label class="col-sm-4 fw-bold">Order ID</label>
-                                        <label class="col-sm-8 detail_order_id"></label>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <label class="col-sm-4 fw-bold">Disc Code</label>
-                                        <label class="col-sm-8 detail_disc_code"></label>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <label class="col-sm-4 fw-bold">Pay Status</label>
-                                        <label class="col-sm-8 detail_status"><span class="bg-warning text-white" style="padding:2px 5px 2px 5px;"></span><br></label>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <label class="col-sm-4 fw-bold">Order Add</label>
-                                        <label class="col-sm-8 detail_order_add"></label>
-                                    </div>
-                        
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="row mb-2">
-                                        <label class="col-sm-4 fw-bold">Full Name</label>
-                                        <label class="col-sm-8 detail_name"> {{auth()->user()->name}} </label>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <label class="col-sm-4 fw-bold">Email Address</label>
-                                        <label class="col-sm-8 detail_email">{{auth()->user()->email}}</label>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <label class="col-sm-4 fw-bold">Phone</label>
-                                        <label class="col-sm-8 detail_phone">{{auth()->user()->no_hp}}</label>
-                                    </div>
-                                   
-                                </div>
-                            </div>
-    
-                            <div class="table-responsive mt-5">
-                                <table class="table table-bordered" width="100%" cellspacing="0">
-                                    <thead>
-                                        <tr>
-                                            <th>No</th>
-                                            <th>Arena</th>
-                                            <th>Tanggal</th>
-                                            <th>Sesi</th>
-                                            <th>Harga</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="listDetailOrder">
-                                    
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-     </div>
 @endsection
+
+@push('scripts')
+<script>
+    function addCommas(nStr) {
+        nStr += '';
+        var x = nStr.split('.');
+        var x1 = x[0];
+        var x2 = x.length > 1 ? '.' + x[1] : '';
+        var rgx = /(\d+)(\d{3})/;
+        while (rgx.test(x1)) {
+            x1 = x1.replace(rgx, '$1' + '.' + '$2');
+        }
+        return x1 + x2;
+    }
+
+    function rupiah(n) {
+        return 'Rp ' + addCommas(Number(n || 0));
+    }
+
+    function detail_order(id) {
+        var panel = document.getElementById('orderDetailPanel');
+        var body = document.getElementById('listDetailOrder');
+
+        document.getElementById('detailOrderId').textContent = id;
+        body.innerHTML = '<tr><td colspan="5">Memuat detail…</td></tr>';
+        panel.hidden = false;
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        fetch('/order/detail/' + encodeURIComponent(id), {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (res) { return res.json(); })
+            .then(function (rows) {
+                if (!rows || !rows.length) {
+                    body.innerHTML = '<tr><td colspan="5">Pesanan ini tidak memiliki rincian sesi (data lama). Hubungi tim kami bila perlu.</td></tr>';
+                    return;
+                }
+
+                var total = 0;
+                var diskon = 0;
+                var html = '';
+
+                rows.forEach(function (item, index) {
+                    total += Number(item.total_harga_sewa || 0);
+                    diskon = Number((item.order && item.order.diskon) || 0);
+
+                    html += '<tr>' +
+                        '<td>' + (index + 1) + '</td>' +
+                        '<td><b>' + (item.lapangan ? item.lapangan.nama : '—') + '</b></td>' +
+                        '<td>' + item.tgl_mulai + '</td>' +
+                        '<td>Sesi ' + item.id_sesi + ' • ' + (item.sesi ? item.sesi.jam_mulai + '–' + item.sesi.jam_selesai : '—') + '</td>' +
+                        '<td>' + rupiah(item.total_harga_sewa) + '</td>' +
+                        '</tr>';
+                });
+
+                html += '<tr><td colspan="4"><b>Total harga</b></td><td><b>' + rupiah(total) + '</b></td></tr>';
+                html += '<tr><td colspan="4"><b>Diskon</b></td><td><b>' + rupiah(diskon) + '</b></td></tr>';
+                html += '<tr><td colspan="4"><b>Grand total</b></td><td><b>' + rupiah(total - diskon) + '</b></td></tr>';
+
+                body.innerHTML = html;
+            })
+            .catch(function () {
+                body.innerHTML = '<tr><td colspan="5">Gagal memuat detail pesanan.</td></tr>';
+            });
+    }
+
+    function close_detail() {
+        document.getElementById('orderDetailPanel').hidden = true;
+    }
+</script>
+@endpush

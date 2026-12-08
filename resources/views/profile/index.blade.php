@@ -1,59 +1,73 @@
 @extends('layouts.app')
 
-@section('content')
-    <div class="container-fluid ">
-        <img src="assets/img/img-order-page.png" alt="img-banner-profile" class="responsive" height="320">
-    </div>
-    <div class="container mt-3">
-        @if ($user->no_hp == null)
-        <div class="alert alert-danger alert-block" >
-            Mohon isi nomor handphone yang terhubung dengan Whatsapp anda terlebih dahulu.
-        </div>
-        @endif
-        <div class="row mt-4">
-            <div class="col-md-3">
-                <div class="card">
-                    <div class="card-body">
-                        <nav class="nav flex-column nav-menu">
-                            <a class="nav-link border fw-normal" href="/profile">PROFILE</a>
-                            <a class="nav-link border fw-normal" href="/order">ORDERS</a>
-                        </nav>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-9">
-                <div class="card">
-                    <div class="card-body mb-3 row">
-                        <div class="col-lg">
-                            <div>
-                                <a href="{{route('profile.id', $user->id)}}" class="btn btn-primary" style="float: right;">Edit Profile</a>
-                            </div>
-                            <h5 class="card-title mt-3">Profile Details</h5>
-                            <div class="row mt-3">
-                                <div class="col-md-4 label fw-semibold">Nama Lengkap</div>
-                                <div class="col-md-8">{{$user->name}}</div>
-                            </div>
-                            <div class="row mt-3">
-                                <div class="col-md-4 label fw-semibold">Email</div>
-                                <div class="col-md-8">{{$user->email}}</div>
-                            </div>
-                            <div class="row mt-3">
-                                <div class="col-md-4 label fw-semibold">No Hp</div>
-                                <div class="col-md-8">{{$user->no_hp}}</div>
-                            </div>
-                            <div class="row mt-3">
-                                <div class="col-md-4 label fw-semibold">Asal Instansi</div>
-                                <div class="col-md-8">{{$user->asal_instansi}}</div>
-                            </div>
-                        </div>                        
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+@section('title', 'Profil Saya — Sportainment Rabbani')
+@section('meta_description', 'Kelola data profil Sportainment Rabbani Anda.')
 
-     
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+@section('content')
+
+<section class="page-hero">
+    <p class="eyebrow"><i></i> YOUR ACCOUNT</p>
+    <h1>PROFIL<br><em>SAYA.</em></h1>
+    <p>Kelola data diri dan nomor WhatsApp yang dipakai untuk konfirmasi booking.</p>
+</section>
+
+<section class="detail-section">
+    <div class="account-layout">
+        @include('partials.account-nav')
+
+        <div class="detail-main">
+            @if (! $user->no_hp)
+                <div class="alert alert-danger" style="margin:0">
+                    <span>Nomor WhatsApp belum diisi. Lengkapi dulu agar booking bisa dikonfirmasi.</span>
+                </div>
+            @endif
+
+            <div class="panel">
+                <div class="row-between mb-3">
+                    <h2 class="panel-title mb-0">Data profil</h2>
+                    <a href="{{ route('profile.id', $user->id) }}" class="btn btn-sm btn-dark">
+                        EDIT PROFIL <span aria-hidden="true">↗</span>
+                    </a>
+                </div>
+
+                <dl class="mb-0">
+                    <div class="detail-row">
+                        <dt>Nama lengkap</dt>
+                        <dd>{{ $user->name }}</dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>Email</dt>
+                        <dd>{{ $user->email }}</dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>No. HP / WhatsApp</dt>
+                        <dd>
+                            @if ($user->no_hp)
+                                {{ $user->no_hp }}
+                            @else
+                                <span class="badge badge-danger">BELUM DIISI</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="detail-row">
+                        <dt>Asal instansi</dt>
+                        <dd>{{ $user->asal_instansi ?: '—' }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="panel">
+                <h2 class="panel-title">Butuh bantuan?</h2>
+                <p style="font-size:12px;line-height:1.8;color:var(--muted)">
+                    Jika ada data yang perlu diubah tetapi tidak bisa lewat halaman ini,
+                    hubungi tim Sportainment Rabbani melalui WhatsApp resmi.
+                </p>
+                <a href="{{ route('order.index') }}" class="btn btn-outline btn-sm mt-2">
+                    LIHAT PESANAN SAYA <span aria-hidden="true">↗</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
 
 @endsection
