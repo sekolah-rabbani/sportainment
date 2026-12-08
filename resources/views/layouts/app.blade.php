@@ -1,94 +1,62 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sportainment Rabbani</title>
+    <meta name="description" content="@yield('meta_description', 'Sportainment Rabbani — satu tempat untuk berbagai pengalaman olahraga di Bandung.')">
+    <title>@yield('title', 'Sportainment Rabbani — Play Beyond Limits')</title>
 
-    <!-- Favicon -->
-    <link href="{{asset ('assets/img/logo-sportainment-bg.png')}}" rel="icon">
+    <link rel="icon" href="{{ asset('assets/img/logo-sportainment-bg.png') }}">
 
-    <!-- Google Web Fonts -->
-    <link rel="preconnect" href="https://fonts.gstatic.com">
-    <link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet"> 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Icon Font Stylesheet -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet"  type='text/css'>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="{{asset ('assets/lib/flaticon/font/flaticon.css')}}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
 
-    <!-- Libraries Stylesheet -->
-    <link href="{{asset ('assets/lib/owlcarousel/assets/owl.carousel.min.css')}}" rel="stylesheet">
-    <link href="{{asset ('assets/lib/animate/animate.min.css')}}" rel="stylesheet">
+    <link href="{{ asset('assets/css/app.css') }}" rel="stylesheet">
 
-    <!-- Customized Bootstrap Stylesheet -->
-    <link href="{{asset ('assets/css/bootstrap.min.css')}}" rel="stylesheet">
-
-    <!-- Template Stylesheet -->
-    <link href="{{asset ('/assets/css/style.css')}}" type="text/css" rel="stylesheet">
-    
-
-    {{-- calendar --}}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.5/main.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css"  />
-
+    @stack('styles')
 </head>
-
-
 <body>
-    <div>
-        <nav>
-            @if (Route::currentRouteName() == 'login' || Route::currentRouteName() == 'register' || Route::currentRouteName() == 'verification' )
-                @include('layouts.navbars.no_menu')
-            @else 
-                @include('layouts.navbars.navbar')
-            @endif
-        </nav>
 
-        <main>
-            @if ($message = Session::get('success'))
-            <div class="alert alert-success alert-block">	
-                <strong>{{ $message }}</strong>
-            </div>
-            @endif
-      
-          @if ($message = Session::get('error'))
-            <div class="alert alert-danger alert-block">	
-              <strong>{{ $message }}</strong>
-            </div>
-          @endif
-      
-          @if ($message = Session::get('warning'))
-            <div class="alert alert-warning alert-block">	
-              <strong>{{ $message }}</strong>
-          </div>
-          @endif
-      
-          @if ($message = Session::get('info'))
-            <div class="alert alert-info alert-block">	
-              <strong>{{ $message }}</strong>
-            </div>
-          @endif
-      
-          @if ($errors->any())
-            <div class="alert alert-danger">	
-              Please check the form below for errors
-          </div>
-          @endif
-            @yield('content')
-        </main>
-          
-        <script src="{{asset ('assets/js/main.js')}}"></script>
-        <script src="{{ asset('assets/lib/wow/wow.min.js') }}"></script>
-        <!-- Calendar dependencies -->
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.30.1/moment-with-locales.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.5/main.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.5/locales-all.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-easing/1.4.1/jquery.easing.min.js" integrity="sha512-0QbL0ph8Tc8g5bLhfVzSqxe9GERORsKhIn1IrpxDAgUsbBGz/V7iSav2zzW325XGd1OMLdL4UiqRJj702IeqnQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/waypoints/4.0.0/noframework.waypoints.min.js" integrity="sha512-wSIyQnPXWUgUNlSYdZKmOt99+I9FPAW7kJHIzUM5VhSDmROIwVmB4s+i/9p1YliZIAcKqdEgUOhOwO8u4piaaQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js" integrity="sha512-bPs7Ae6pVvhOSiIcyUClR7/q2OAsRiovw4vAkX+zJbw3ShAeeqezq50RIIcIURq7Oa20rW2n2q+fyXBNcU9lrw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-        <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<div class="announcement">
+    <span>YOUR NEXT GAME STARTS HERE</span>
+    <span>•</span>
+    <span>UJUNGBERUNG, BANDUNG</span>
+</div>
 
-    </div>
+@include('layouts.partials.header')
+
+<main>
+    @if (session('success'))
+        <div class="alert alert-success" role="status">{{ session('success') }}</div>
+    @endif
+    @if (session('error'))
+        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
+    @endif
+    @if (session('warning'))
+        <div class="alert alert-warning" role="alert">{{ session('warning') }}</div>
+    @endif
+    @if (session('info'))
+        <div class="alert alert-info" role="status">{{ session('info') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="alert alert-danger" role="alert">
+            <span>Periksa kembali isian Anda:</span>
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    @yield('content')
+</main>
+
+@include('layouts.partials.footer')
+
+@stack('scripts')
 </body>
 </html>
