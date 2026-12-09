@@ -211,7 +211,7 @@
 {{-- ============ AQWA ============ --}}
 <section class="aqwa-section" id="aqwa">
     <div class="aqwa-photo">
-        <img src="{{ asset('assets/img/placeholder/aqwa-gym.svg') }}" alt="Area latihan AQWA Gym & Fitness Center" loading="lazy">
+        <img src="https://aqwa.sportainmentrabbani.id/assets/img/hero-gym.webp" alt="Area latihan AQWA Gym & Fitness Center" loading="lazy">
         <span class="aqwa-tag">A SPORTAINMENT EXPERIENCE</span>
     </div>
     <div class="aqwa-copy">
