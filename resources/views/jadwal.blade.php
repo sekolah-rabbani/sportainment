@@ -5,7 +5,7 @@
 
 @section('content')
 
-<section class="page-hero">
+<section class="schedule-page-hero">
     <p class="eyebrow"><i></i> CHECK BEFORE YOU PLAY</p>
     <h1>SEE THE<br><em>WHOLE PLAY.</em></h1>
     <p>
@@ -14,14 +14,16 @@
     </p>
 </section>
 
-<section class="schedule-section">
+<section class="schedule-page-body">
+    <a class="schedule-back" href="{{ route('home') }}">← BACK TO SPORTAINMENT</a>
+
     <div class="schedule-shell">
         <div class="schedule-top">
             <div>
                 <span class="schedule-kicker">ONE CALENDAR. EVERY GAME.</span>
                 <h3>Plan your play.</h3>
             </div>
-            <a class="demo-label" href="{{ route('home') }}">← BACK TO SPORTAINMENT</a>
+            <span class="demo-label">DATA ILUSTRASI</span>
         </div>
 
         @include('partials.calendar')
