@@ -25,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Redirect already-authenticated users away from guest-only pages.
         $middleware->redirectUsersTo('/');
+
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\EnsureAdmin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
