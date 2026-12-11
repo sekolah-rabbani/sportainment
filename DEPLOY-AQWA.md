@@ -41,6 +41,7 @@ ditambahkan ke project ini. Untuk deploy dasar Laravel 13, lihat `DEPLOY.md`.
 | `app/Support/SharedImage.php` | `otherProjectRoots()` baca `aqwa.sibling_paths`; fallback URL tidak lagi kehilangan prefix `storage/` |
 | `app/Http/Controllers/Admin/LapanganController.php` | `mkdir` guard untuk `public/assets/img/lapangan` |
 | `app/Http/Controllers/Admin/ArtikelController.php` | `mkdir` guard untuk `public/assets/img/artikel` |
+| `app/Services/Aqwa/AqwaMemberDocumentPdfService.php` | `mkdir` guard untuk `storage/fonts` — sebelumnya PDF gagal total di server baru (`fwrite(): Argument #1 must be of type resource, false given`) |
 | `.env.example` | Tambah `APP_TIMEZONE`, `APP_LOCALE=id`, `AQWA_PUBLIC_URL`, sibling path |
 
 ---
@@ -364,6 +365,7 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 |---|---|---|
 | `Class "Dompdf\..." not found` | `composer install` belum jalan | `composer install --no-dev` |
 | PDF kosong / font salah | `storage/fonts` tidak writable | `chmod -R ug+rwX storage` |
+| `fwrite(): Argument #1 must be of type resource, false given` | `storage/fonts` belum ada | Sudah ditangani otomatis; kalau masih muncul, `mkdir -p storage/fonts && chmod 775 storage/fonts` |
 | PDF pakai font fallback | Font Cambria tidak ada | Salin `public/assets/fonts/` dari aqwa |
 | Tanggal mundur 7 jam | `APP_TIMEZONE` belum diisi | Set `APP_TIMEZONE=Asia/Jakarta` |
 | Nama bulan Inggris | `APP_LOCALE` belum diisi | Set `APP_LOCALE=id` |

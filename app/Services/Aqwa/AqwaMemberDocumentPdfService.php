@@ -22,6 +22,13 @@ class AqwaMemberDocumentPdfService
 
     public function pdf(AqwaUser $user, AqwaMemberDocument $document): \Barryvdh\DomPDF\PDF
     {
+        // dompdf menulis cache font ke storage/fonts; folder ini tidak ikut git.
+        $fontDir = storage_path('fonts');
+
+        if (! is_dir($fontDir)) {
+            mkdir($fontDir, 0755, true);
+        }
+
         return Pdf::loadView('admin.aqwa.documents.member-statement', $this->viewData($user, $document))
             ->setPaper('a4', 'portrait')
             ->setOption('isRemoteEnabled', true)
