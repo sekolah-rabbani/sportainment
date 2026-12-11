@@ -1,0 +1,545 @@
+/* ==========================================================================
+   AQWA ADMIN — tema turunan Sportainment Admin
+   Warna aksen AQWA: navy + kuning (sesuai brand AQWA Gym).
+   ========================================================================== */
+
+:root {
+  --aq-navy: #111030;
+  --aq-navy-soft: #1b1a4a;
+  --aq-yellow: #fdcf0a;
+  --aq-yellow-soft: #fff3c4;
+  --aq-green: #1c6b3a;
+  --aq-red: #8a1c1c;
+}
+
+/* ---------- Sidebar AQWA ---------- */
+.aq-sidebar {
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(253, 207, 10, .16), transparent 22rem),
+    linear-gradient(180deg, #111030 0%, #171640 55%, #1b1a4a 100%);
+}
+
+.aq-sidebar .adm-brand span small {
+  color: var(--aq-yellow);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+
+.aq-sidebar .adm-nav-label {
+  color: rgba(255, 255, 255, .42);
+}
+
+.aq-sidebar .adm-nav a {
+  color: rgba(255, 255, 255, .74);
+}
+
+.aq-sidebar .adm-nav a:hover {
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+}
+
+.aq-sidebar .adm-nav a.active {
+  background: var(--aq-yellow);
+  color: var(--aq-navy);
+  font-weight: 800;
+  box-shadow: 0 10px 26px rgba(253, 207, 10, .28);
+}
+
+.aq-sidebar .adm-nav a.active i {
+  color: var(--aq-navy);
+}
+
+.aq-sidebar .badge-count {
+  background: var(--aq-yellow);
+  color: var(--aq-navy);
+}
+
+.aq-sidebar .adm-nav a.active .badge-count {
+  background: var(--aq-navy);
+  color: var(--aq-yellow);
+}
+
+.aq-sidebar .adm-sidebar-foot {
+  color: rgba(255, 255, 255, .5);
+  border-top-color: rgba(255, 255, 255, .1);
+}
+
+/* ---------- Topbar switch ---------- */
+.aq-switch {
+  border-color: rgba(253, 207, 10, .5) !important;
+  color: var(--aq-navy) !important;
+  background: var(--aq-yellow-soft) !important;
+  font-weight: 700;
+}
+
+.aq-switch:hover {
+  background: var(--aq-yellow) !important;
+}
+
+/* Link switch di sidebar Sportainment */
+.adm-nav a.aq-switch-link {
+  margin-top: 4px;
+  background: rgba(253, 207, 10, .12);
+  color: var(--aq-yellow);
+  border: 1px solid rgba(253, 207, 10, .28);
+}
+
+.adm-nav a.aq-switch-link:hover {
+  background: var(--aq-yellow);
+  color: var(--aq-navy);
+}
+
+/* ---------- Kartu statistik AQWA ---------- */
+.aq-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.aq-stat {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.aq-stat::after {
+  content: "";
+  position: absolute;
+  right: -28px;
+  top: -28px;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: rgba(91, 104, 232, .1);
+}
+
+.aq-stat.is-dark {
+  background: linear-gradient(150deg, #111030, #1b1a4a 60%, #26235f);
+  border-color: transparent;
+  color: #fff;
+}
+
+.aq-stat.is-dark::after {
+  background: rgba(253, 207, 10, .18);
+}
+
+.aq-stat.is-yellow {
+  background: linear-gradient(150deg, #fdcf0a, #ffe066);
+  border-color: transparent;
+  color: var(--aq-navy);
+}
+
+.aq-stat.is-yellow::after {
+  background: rgba(17, 16, 48, .1);
+}
+
+.aq-stat-label {
+  position: relative;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.aq-stat.is-dark .aq-stat-label { color: rgba(255, 255, 255, .6); }
+.aq-stat.is-yellow .aq-stat-label { color: rgba(17, 16, 48, .62); }
+
+.aq-stat-value {
+  position: relative;
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -.02em;
+}
+
+.aq-stat-sub {
+  position: relative;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.aq-stat.is-dark .aq-stat-sub { color: rgba(255, 255, 255, .55); }
+.aq-stat.is-yellow .aq-stat-sub { color: rgba(17, 16, 48, .6); }
+
+/* ---------- Badge status AQWA ---------- */
+.aq-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.aq-badge-ok { background: rgba(41, 185, 140, .14); color: #17795a; }
+.aq-badge-warn { background: rgba(245, 165, 36, .16); color: #a86a00; }
+.aq-badge-danger { background: rgba(229, 72, 77, .14); color: #a8232a; }
+.aq-badge-muted { background: rgba(100, 113, 132, .14); color: #4a5666; }
+.aq-badge-navy { background: rgba(17, 16, 48, .1); color: var(--aq-navy); }
+.aq-badge-yellow { background: var(--aq-yellow-soft); color: #7a5f00; }
+
+/* ---------- Panel presensi ---------- */
+.aq-scan-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .aq-scan-panel { grid-template-columns: 1fr; }
+}
+
+.aq-scanner {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #0b0b16;
+  aspect-ratio: 4 / 3;
+}
+
+.aq-scanner video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.aq-scanner-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(253, 207, 10, .9);
+  border-radius: 16px;
+  box-shadow: 0 0 0 9999px rgba(6, 6, 16, .45);
+  pointer-events: none;
+}
+
+.aq-scanner-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .85);
+  padding: 0 14px;
+}
+
+.aq-scanner-idle {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  color: rgba(255, 255, 255, .7);
+}
+
+.aq-scanner-idle i {
+  font-size: 34px;
+  color: var(--aq-yellow);
+}
+
+/* ---------- Kartu member hasil lookup ---------- */
+.aq-member-card {
+  padding: 20px;
+  border-radius: var(--radius);
+  background: linear-gradient(150deg, #111030, #1b1a4a 60%, #26235f);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+
+.aq-member-card-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.aq-avatar {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--aq-yellow);
+  color: var(--aq-navy);
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.aq-member-card h3 {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+
+.aq-member-card .aq-member-meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, .62);
+}
+
+.aq-member-rows {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aq-member-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+
+.aq-member-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.aq-member-row span { color: rgba(255, 255, 255, .58); }
+.aq-member-row strong { font-weight: 700; text-align: right; }
+
+.aq-member-actions {
+  margin-top: 18px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.aq-member-actions form {
+  flex: 1 1 auto;
+  min-width: 140px;
+}
+
+.aq-member-actions .adm-btn {
+  justify-content: center;
+}
+
+.aq-member-actions > .adm-btn {
+  flex: 0 0 auto;
+}
+
+/* ---------- Sesi hari ini ---------- */
+.aq-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aq-session {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .6);
+}
+
+.aq-session.is-open {
+  border-color: rgba(41, 185, 140, .4);
+  background: rgba(41, 185, 140, .07);
+}
+
+.aq-session-no {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--aq-navy);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.aq-session.is-open .aq-session-no { background: var(--ok); }
+
+.aq-session-body { flex: 1 1 auto; min-width: 0; }
+.aq-session-body strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.aq-session-body small { font-size: 11.5px; color: var(--muted); }
+
+/* ---------- Tabel AQWA ---------- */
+.aq-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .6);
+}
+
+.aq-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.aq-table thead th {
+  text-align: left;
+  padding: 11px 14px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: rgba(255, 255, 255, .7);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.aq-table tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.aq-table tbody tr:last-child td { border-bottom: 0; }
+.aq-table tbody tr:hover { background: rgba(91, 104, 232, .05); }
+.aq-table .num { font-variant-numeric: tabular-nums; }
+.aq-table .strong { font-weight: 700; }
+
+/* ---------- Filter bar ---------- */
+.aq-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.aq-filters input,
+.aq-filters select {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.aq-filters input[type="search"] { min-width: 220px; }
+
+/* ---------- Kartu grid ---------- */
+.aq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.aq-tile {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.aq-tile h4 {
+  font-size: 14px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.aq-tile p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.aq-tile-foot {
+  margin-top: 12px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Empty state ---------- */
+.aq-empty {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.aq-empty i {
+  font-size: 30px;
+  color: var(--line-strong);
+  margin-bottom: 10px;
+  display: block;
+}
+
+.aq-empty h4 {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.aq-empty p { font-size: 12.5px; }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 720px) {
+  .aq-switch span { display: none; }
+  .aq-stat-value { font-size: 22px; }
+
+  /* Cegah overflow horizontal di layar kecil */
+  .aq-body { overflow-x: hidden; }
+  .adm-content { padding-left: 14px; padding-right: 14px; }
+  .aq-stats { grid-template-columns: 1fr; }
+  .aq-chart { overflow-x: auto; }
+  .aq-table-wrap { max-width: 100%; }
+  .aq-filters input[type="search"] { min-width: 0; width: 100%; }
+  .aq-filters input,
+  .aq-filters select { flex: 1 1 140px; min-width: 0; }
+  .aq-member-card { padding: 16px; }
+  .aq-member-row { flex-wrap: wrap; }
+  .aq-member-row strong { text-align: left; }
+  .aq-scanner { aspect-ratio: 3 / 4; }
+  .aq-grid { grid-template-columns: 1fr; }
+
+  /* Topbar: sembunyikan tombol sekunder agar tidak meluber */
+  .adm-topbar-actions { gap: 6px; flex-wrap: nowrap; min-width: 0; }
+  .adm-topbar-actions .aq-switch { padding: 0 9px; }
+  .adm-topbar-actions .adm-user span:last-child { display: none; }
+  .adm-topbar-actions > a[target="_blank"] { display: none; }
+
+  /* Grid dua kolom di dashboard/laporan jadi satu kolom */
+  .adm-grid-2,
+  .aq-detail-grid { grid-template-columns: 1fr !important; }
+
+  /* Item grid harus boleh menyusut, kalau tidak kontennya memaksa lebar */
+  .adm-grid-2 > *,
+  .aq-detail-grid > * { min-width: 0; }
+
+  /* Kartu & tabel tidak boleh melebar melebihi layar */
+  .adm-card { min-width: 0; }
+  .adm-card-head { flex-wrap: wrap; gap: 8px; }
+  .aq-chart-col { flex: 0 0 20px; }
+  .aq-chart-label { transform: none; font-size: 8px; }
+  .aq-chart { overflow-x: auto; padding-bottom: 4px; }
+  .aq-chart-col { flex: 0 0 18px; }
+  .aq-chart-bar { max-width: 14px; }
+}

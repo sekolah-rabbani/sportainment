@@ -1,0 +1,215 @@
+@extends('admin.aqwa.layouts.app')
+
+@section('title', 'Membership — ' . ($membership->user?->name ?? 'Detail'))
+@section('crumb', 'Membership')
+@section('heading', 'Detail Membership')
+
+@section('content')
+
+<div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start" class="aq-detail-grid">
+
+  <div>
+    <div class="adm-card" style="margin-bottom:16px">
+      <div class="adm-card-head">
+        <h3>{{ $membership->user?->name ?? '—' }}</h3>
+        <a class="adm-btn adm-btn-ghost adm-btn-sm" href="{{ route('admin.aqwa.membership.index') }}">
+          <i class="fa-solid fa-arrow-left"></i> Kembali
+        </a>
+      </div>
+
+      <div class="aq-member-rows" style="margin-top:0">
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Kode member</span>
+          <strong>{{ $membership->member_code }}</strong>
+        </div>
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Paket</span>
+          <strong>{{ $membership->plan?->name ?? '—' }}</strong>
+        </div>
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Masa aktif</span>
+          <strong>{{ $membership->starts_at->format('d M Y') }} – {{ $membership->ends_at->format('d M Y') }}</strong>
+        </div>
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Durasi</span>
+          <strong>{{ $membership->total_days }} hari</strong>
+        </div>
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Sisa hari</span>
+          <strong>{{ $membership->days_left }} hari</strong>
+        </div>
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Status</span>
+          <strong>
+            <span class="aq-badge {{ $membership->is_active ? 'aq-badge-ok' : 'aq-badge-muted' }}">
+              {{ $membership->status_label }}
+            </span>
+          </strong>
+        </div>
+        @if ($membership->order)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Pesanan</span>
+            <strong>
+              <a href="{{ route('admin.aqwa.order.show', $membership->order->id) }}" style="text-decoration:underline">
+                {{ $membership->order->reference }}
+              </a>
+            </strong>
+          </div>
+        @endif
+      </div>
+    </div>
+
+    {{-- RIWAYAT PRESENSI --}}
+    <div class="adm-card" style="margin-bottom:16px">
+      <div class="adm-card-head">
+        <h3>Riwayat presensi</h3>
+        <small>20 terakhir</small>
+      </div>
+
+      @if ($riwayat->count())
+        <div class="aq-table-wrap">
+          <table class="aq-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+                <th>Durasi</th>
+                <th>Sumber</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach ($riwayat as $row)
+                <tr>
+                  <td class="strong">{{ $row->date->translatedFormat('d M Y') }}</td>
+                  <td class="num">{{ $row->checked_in_at?->format('H:i') ?? '—' }}</td>
+                  <td class="num">{{ $row->checked_out_at?->format('H:i') ?? '—' }}</td>
+                  <td class="num">{{ $row->duration ?? '—' }}</td>
+                  <td><span class="aq-badge aq-badge-muted">{{ $row->source_label }}</span></td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      @else
+        <div class="aq-empty">
+          <i class="fa-solid fa-calendar-xmark"></i>
+          <h4>Belum ada presensi</h4>
+          <p>Member ini belum pernah check-in.</p>
+        </div>
+      @endif
+    </div>
+
+    {{-- SEMUA MEMBERSHIP --}}
+    <div class="adm-card">
+      <div class="adm-card-head">
+        <h3>Semua membership</h3>
+        <small>{{ $semuaMembership->count() }} data</small>
+      </div>
+
+      <div class="aq-table-wrap">
+        <table class="aq-table">
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Paket</th>
+              <th>Mulai</th>
+              <th>Berakhir</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach ($semuaMembership as $m)
+              <tr>
+                <td class="num">{{ $m->member_code }}</td>
+                <td>{{ $m->plan?->name ?? '—' }}</td>
+                <td class="num">{{ $m->starts_at->format('d M Y') }}</td>
+                <td class="num">{{ $m->ends_at->format('d M Y') }}</td>
+                <td>
+                  <span class="aq-badge {{ $m->is_active ? 'aq-badge-ok' : 'aq-badge-muted' }}">
+                    {{ $m->status_label }}
+                  </span>
+                </td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    {{-- PERPANJANG --}}
+    <div class="adm-card" style="margin-bottom:16px">
+      <div class="adm-card-head"><h3>Perpanjang</h3></div>
+
+      <form method="POST" action="{{ route('admin.aqwa.membership.extend', $membership->id) }}">
+        @csrf
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+              Paket
+            </label>
+            <select name="plan_id" required
+                    style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+              @foreach ($plans as $plan)
+                <option value="{{ $plan->id }}">{{ $plan->name }} — {{ $plan->duration_label }}</option>
+              @endforeach
+            </select>
+          </div>
+
+          <div>
+            <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+              Mulai dari
+            </label>
+            <select name="mode" required
+                    style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+              <option value="stack">Setelah membership lama habis</option>
+              <option value="now">Mulai hari ini</option>
+            </select>
+          </div>
+
+          <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" style="justify-content:center">
+            <i class="fa-solid fa-plus"></i> Perpanjang
+          </button>
+        </div>
+      </form>
+    </div>
+
+    {{-- UBAH STATUS --}}
+    <div class="adm-card">
+      <div class="adm-card-head"><h3>Ubah status</h3></div>
+
+      <form method="POST" action="{{ route('admin.aqwa.membership.status', $membership->id) }}"
+            data-confirm="Ubah status membership ini?">
+        @csrf
+        @method('PUT')
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <select name="status" required
+                  style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+            <option value="active" @selected($membership->status === 'active')>Aktif</option>
+            <option value="pending" @selected($membership->status === 'pending')>Menunggu</option>
+            <option value="expired" @selected($membership->status === 'expired')>Kadaluwarsa</option>
+            <option value="cancelled" @selected($membership->status === 'cancelled')>Dibatalkan</option>
+          </select>
+
+          <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="justify-content:center">
+            Simpan status
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+@endsection
+
+@push('styles')
+<style>
+  @media (max-width: 980px) {
+    .aq-detail-grid { grid-template-columns: 1fr !important; }
+  }
+</style>
+@endpush

@@ -1,0 +1,307 @@
+@extends('admin.aqwa.layouts.app')
+
+@section('title', 'Pesanan ' . $order->reference)
+@section('crumb', 'Pesanan')
+@section('heading', 'Detail Pesanan')
+
+@section('content')
+
+<div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start" class="aq-detail-grid">
+
+  <div>
+    <div class="adm-card" style="margin-bottom:16px">
+      <div class="adm-card-head">
+        <h3>{{ $order->reference }}</h3>
+        <a class="adm-btn adm-btn-ghost adm-btn-sm" href="{{ route('admin.aqwa.order.index') }}">
+          <i class="fa-solid fa-arrow-left"></i> Kembali
+        </a>
+      </div>
+
+      <div class="aq-member-rows" style="margin-top:0">
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Status</span>
+          <strong>
+            <span class="aq-badge {{ $order->status === 'paid' ? 'aq-badge-ok' : ($order->status === 'unpaid' ? 'aq-badge-warn' : 'aq-badge-danger') }}">
+              {{ $order->status_label }}
+            </span>
+          </strong>
+        </div>
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Member</span>
+          <strong>
+            @if ($order->user)
+              <a href="{{ route('admin.aqwa.member.show', $order->user->id) }}" style="text-decoration:underline">
+                {{ $order->user->name }}
+              </a>
+            @else
+              —
+            @endif
+          </strong>
+        </div>
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Paket</span>
+          <strong>{{ $order->plan?->name ?? '—' }}</strong>
+        </div>
+        @if ($order->visit_date)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Tanggal kunjungan</span>
+            <strong>{{ $order->visit_date->translatedFormat('d F Y') }}</strong>
+          </div>
+        @endif
+        @if ($order->checkin_code)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Kode check-in</span>
+            <strong>{{ $order->checkin_code }}</strong>
+          </div>
+        @endif
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Metode bayar</span>
+          <strong>{{ $order->payment_type_label }}</strong>
+        </div>
+        @if ($order->voucher_code)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Voucher</span>
+            <strong>{{ $order->voucher_code }}</strong>
+          </div>
+        @endif
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Dibuat</span>
+          <strong>{{ $order->created_at?->translatedFormat('d F Y H:i') }}</strong>
+        </div>
+        @if ($order->claimed_paid_at)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Klaim bayar</span>
+            <strong>{{ $order->claimed_paid_at->translatedFormat('d F Y H:i') }}</strong>
+          </div>
+        @endif
+        @if ($order->paid_at)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Dibayar</span>
+            <strong>{{ $order->paid_at->translatedFormat('d F Y H:i') }}</strong>
+          </div>
+        @endif
+        @if ($order->verified_by_name)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Diverifikasi oleh</span>
+            <strong>{{ $order->verified_by_name }}</strong>
+          </div>
+        @endif
+        @if ($order->admin_note)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Catatan admin</span>
+            <strong style="font-weight:600;font-size:12px">{{ $order->admin_note }}</strong>
+          </div>
+        @endif
+      </div>
+    </div>
+
+    {{-- RINCIAN BIAYA --}}
+    <div class="adm-card" style="margin-bottom:16px">
+      <div class="adm-card-head"><h3>Rincian biaya</h3></div>
+
+      <div class="aq-member-rows" style="margin-top:0">
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted)">Harga dasar</span>
+          <strong>Rp {{ number_format($order->base_amount ?? $order->amount, 0, ',', '.') }}</strong>
+        </div>
+        @if ($order->discount > 0)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Diskon</span>
+            <strong style="color:var(--ok)">− Rp {{ number_format($order->discount, 0, ',', '.') }}</strong>
+          </div>
+        @endif
+        @if ($order->unique_code)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Kode unik</span>
+            <strong>{{ $order->unique_code }}</strong>
+          </div>
+        @endif
+        @if ($order->fee > 0)
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Biaya admin</span>
+            <strong>Rp {{ number_format($order->fee, 0, ',', '.') }}</strong>
+          </div>
+        @endif
+        <div class="aq-member-row" style="border-color:var(--line)">
+          <span style="color:var(--muted);font-weight:800">Total</span>
+          <strong style="font-size:16px">Rp {{ number_format($order->total, 0, ',', '.') }}</strong>
+        </div>
+      </div>
+    </div>
+
+    {{-- MEMBERSHIP HASIL --}}
+    @if ($order->memberships->count())
+      <div class="adm-card" style="margin-bottom:16px">
+        <div class="adm-card-head"><h3>Membership dari pesanan ini</h3></div>
+
+        <div class="aq-table-wrap">
+          <table class="aq-table">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Mulai</th>
+                <th>Berakhir</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach ($order->memberships as $m)
+                <tr>
+                  <td class="num">{{ $m->member_code }}</td>
+                  <td class="num">{{ $m->starts_at->format('d M Y') }}</td>
+                  <td class="num">{{ $m->ends_at->format('d M Y') }}</td>
+                  <td>
+                    <span class="aq-badge {{ $m->is_active ? 'aq-badge-ok' : 'aq-badge-muted' }}">
+                      {{ $m->status_label }}
+                    </span>
+                  </td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      </div>
+    @endif
+
+    {{-- DOKUMEN --}}
+    @php
+      $orderDocs = \App\Models\Aqwa\AqwaMemberDocument::where('order_id', $order->id)->orderBy('sequence')->get();
+    @endphp
+
+    @if ($orderDocs->count())
+      <div class="adm-card">
+        <div class="adm-card-head">
+          <h3>Dokumen transaksi</h3>
+          <small>{{ $orderDocs->count() }} lampiran</small>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          @foreach ($orderDocs as $doc)
+            <div style="padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.6)">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:var(--aq-navy);color:#fff;font-size:11.5px;font-weight:800">
+                  {{ $doc->document_number }}
+                </span>
+                <div style="flex:1 1 auto;min-width:0">
+                  <strong style="display:block;font-size:13px;font-weight:800">{{ $doc->plan_name ?? 'Transaksi' }}</strong>
+                  <small style="font-size:11.5px;color:var(--muted)">
+                    {{ $doc->type_label }} &middot; {{ $doc->period_label }}
+                  </small>
+                </div>
+              </div>
+
+              <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted)">
+                <span>ID: <strong style="color:var(--ink)">{{ $doc->member_code_label }}</strong></span>
+                <span>Titimangsa: <strong style="color:var(--ink)">{{ $doc->issued_date?->translatedFormat('d F Y') ?? '—' }}</strong></span>
+              </div>
+
+              <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+                <a class="adm-btn adm-btn-primary adm-btn-sm" href="{{ route('admin.aqwa.document.download', $doc->id) }}">
+                  <i class="fa-solid fa-download"></i> Unduh PDF
+                </a>
+                <a class="adm-btn adm-btn-ghost adm-btn-sm" href="{{ route('admin.aqwa.document.preview', $doc->id) }}" target="_blank" rel="noopener">
+                  <i class="fa-solid fa-eye"></i> Pratinjau
+                </a>
+              </div>
+            </div>
+          @endforeach
+        </div>
+      </div>
+    @endif
+  </div>
+
+  <div>
+    @if ($order->status === 'unpaid')
+      <div class="adm-card" style="margin-bottom:16px">
+        <div class="adm-card-head"><h3>Verifikasi pembayaran</h3></div>
+
+        <form method="POST" action="{{ route('admin.aqwa.order.verify', $order->id) }}"
+              data-confirm="Verifikasi pembayaran pesanan ini?">
+          @csrf
+
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+                Nominal diterima
+              </label>
+              <input type="number" name="paid_amount" min="0" step="1"
+                     value="{{ old('paid_amount', $order->total) }}"
+                     style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+              <p style="font-size:11px;color:var(--muted);margin-top:5px">
+                Total tagihan: <strong>Rp {{ number_format($order->total, 0, ',', '.') }}</strong>.
+                Boleh berbeda (mis. transfer tanpa kode unik) — akan dicatat sebagai selisih.
+              </p>
+            </div>
+
+            <div>
+              <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+                Tanggal transaksi masuk
+              </label>
+              <input type="date" name="payment_date"
+                     value="{{ old('payment_date', now('Asia/Jakarta')->toDateString()) }}"
+                     max="{{ now('Asia/Jakarta')->toDateString() }}"
+                     style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+              <p style="font-size:11px;color:var(--muted);margin-top:5px">
+                Patokan tanggal mulai membership. Bisa beda dari tanggal verifikasi.
+              </p>
+            </div>
+
+            <div>
+              <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+                Catatan (opsional)
+              </label>
+              <textarea name="note" rows="2" placeholder="Mis. diterima tunai oleh resepsionis"
+                        style="width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px;resize:vertical"></textarea>
+            </div>
+
+            <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" style="justify-content:center">
+              <i class="fa-solid fa-circle-check"></i> Verifikasi &amp; aktifkan
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="adm-card">
+        <div class="adm-card-head"><h3>Tolak pesanan</h3></div>
+
+        <form method="POST" action="{{ route('admin.aqwa.order.reject', $order->id) }}"
+              data-confirm="Tolak pesanan ini?">
+          @csrf
+
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+                Alasan penolakan
+              </label>
+              <textarea name="note" rows="3" required placeholder="Mis. bukti transfer tidak valid"
+                        style="width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px;resize:vertical"></textarea>
+            </div>
+
+            <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="justify-content:center;color:var(--danger)">
+              <i class="fa-solid fa-circle-xmark"></i> Tolak
+            </button>
+          </div>
+        </form>
+      </div>
+    @else
+      <div class="adm-card">
+        <div class="adm-card-head"><h3>Status</h3></div>
+        <div class="aq-empty" style="padding:24px">
+          <i class="fa-solid fa-circle-check" style="color:var(--ok)"></i>
+          <h4>Pesanan {{ $order->status_label }}</h4>
+          <p>Tidak ada tindakan yang diperlukan.</p>
+        </div>
+      </div>
+    @endif
+  </div>
+</div>
+
+@endsection
+
+@push('styles')
+<style>
+  @media (max-width: 980px) {
+    .aq-detail-grid { grid-template-columns: 1fr !important; }
+  }
+</style>
+@endpush
