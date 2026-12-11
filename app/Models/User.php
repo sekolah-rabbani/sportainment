@@ -34,6 +34,16 @@ class User extends Authenticatable
 
     protected $table = 'users';
 
+    public function isAdmin(): bool
+    {
+        return (int) $this->is_admin === 1;
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class, 'id_user');
+    }
+
     /**
      * The attributes that should be hidden for serialization.
      *

@@ -19,4 +19,9 @@ class Sesi extends Model
     {
         return Sesi::whereIn('sesi', [$sesi])->get();
     }
+
+    public function orderDetail()
+    {
+        return $this->hasMany(OrderDetail::class, 'id_sesi');
+    }
 }
