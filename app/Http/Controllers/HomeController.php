@@ -14,7 +14,7 @@ class HomeController extends Controller
     {
         $artikel_show = Artikel::all();
         $list_lapangan = Lapangan::orderBy('id')->get();
-        $sesi = Sesi::orderBy('sesi')->get();
+        $sesi = Sesi::query()->where('status', 1)->orderByRaw('CAST(sesi AS UNSIGNED)')->get();
         $jenis_lapangan = JenisLapangan::rentableActivities();
 
         return view('index', compact('artikel_show', 'list_lapangan', 'sesi', 'jenis_lapangan'));

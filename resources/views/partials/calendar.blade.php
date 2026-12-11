@@ -26,9 +26,12 @@
 
 <div class="schedule-legend">
     <span><i class="legend-dot available"></i> Tersedia</span>
+    <span><i class="legend-dot pending"></i> Menunggu konfirmasi</span>
     <span><i class="legend-dot booked"></i> Sudah dipesan</span>
     <span><i class="legend-dot past"></i> Sudah lewat</span>
     <span><i class="legend-dot maintenance"></i> Maintenance</span>
+    <span><i class="legend-dot internal"></i> Acara internal</span>
+    <span><i class="legend-dot sekolah"></i> Kerja sama sekolah</span>
     <span><i class="legend-dot closed"></i> Tutup</span>
 </div>
 

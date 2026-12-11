@@ -8,28 +8,19 @@
 :root {
   --ink: #101927;
   --ink-soft: #17263b;
-  --paper: #eef3f8;
   --orange: #ff684d;
   --lime: #d7ff55;
   --violet: #5b68e8;
   --mint: #5de0bd;
   --muted: #647184;
 
-  --line: rgba(255, 255, 255, .34);
-  --glass: rgba(255, 255, 255, .62);
-  --glass-strong: rgba(255, 255, 255, .78);
-  --glass-dark: rgba(12, 24, 42, .68);
-
   --glass-shadow: 0 18px 55px rgba(24, 43, 72, .13), inset 0 1px 0 rgba(255, 255, 255, .7);
   --shadow-sm: 0 6px 18px rgba(24, 43, 72, .08), inset 0 1px 0 rgba(255, 255, 255, .8);
-  --shadow: 0 12px 32px rgba(24, 43, 72, .1), inset 0 1px 0 rgba(255, 255, 255, .8);
-  --shadow-lg: 0 22px 65px rgba(24, 43, 72, .12), inset 0 1px 0 rgba(255, 255, 255, .92);
 
   --font-display: 'Archivo Black', 'Arial Black', sans-serif;
   --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
 
   --pad-x: 7%;
-  --radius: 16px;
 }
 
 /* ---------- 2. RESET ---------- */
@@ -839,9 +830,12 @@ figure { margin: 0; }
   flex: 0 0 auto;
 }
 .legend-dot.available { background: #29b98c; }
+.legend-dot.pending { background: #d4a91f; }
 .legend-dot.booked { background: #9ba7b6; }
 .legend-dot.past { background: #cbd2dc; }
 .legend-dot.maintenance { background: var(--orange); }
+.legend-dot.internal { background: #7864dc; }
+.legend-dot.sekolah { background: #4969ec; }
 .legend-dot.closed { background: #cbd2dc; }
 
 .calendar-summary {
@@ -991,6 +985,13 @@ button.calendar-event:hover {
 .event-lime { background: rgba(235, 250, 192, .94); border-left-color: #94b82c; }
 
 /* status overrides */
+.status-pending {
+  background: rgba(255, 244, 194, .92) !important;
+  border-left-color: #d4a91f !important;
+  border-style: dashed;
+  color: #6b5a12;
+  box-shadow: none;
+}
 .status-booked {
   background: rgba(222, 228, 236, .82) !important;
   border-left-color: #9ba7b6 !important;
@@ -1002,6 +1003,31 @@ button.calendar-event:hover {
   background: rgba(255, 194, 176, .94) !important;
   border-left-color: #e75c43 !important;
   color: #753d34;
+  box-shadow: none;
+}
+.status-internal {
+  background: rgba(225, 218, 255, .94) !important;
+  border-left-color: #7864dc !important;
+  color: #4a3a9e;
+  box-shadow: none;
+}
+.status-sekolah {
+  background: rgba(211, 224, 255, .94) !important;
+  border-left-color: #4969ec !important;
+  color: #2c3f7a;
+  box-shadow: none;
+}
+.status-event {
+  background: rgba(249, 220, 239, .94) !important;
+  border-left-color: #cb5b9d !important;
+  color: #8a2f63;
+  box-shadow: none;
+}
+.status-hold {
+  background: rgba(255, 244, 194, .9) !important;
+  border-left-color: #d4a91f !important;
+  border-style: dashed;
+  color: #6b5a12;
   box-shadow: none;
 }
 .status-closed {
@@ -1023,8 +1049,13 @@ button.calendar-event:hover {
 .status-past strong,
 .status-past small,
 .status-past .event-time { text-decoration: line-through; text-decoration-thickness: 1px; }
+.status-pending .event-status,
 .status-booked .event-status,
 .status-maintenance .event-status,
+.status-internal .event-status,
+.status-sekolah .event-status,
+.status-event .event-status,
+.status-hold .event-status,
 .status-closed .event-status,
 .status-past .event-status { color: inherit; }
 
