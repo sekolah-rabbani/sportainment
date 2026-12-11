@@ -139,7 +139,13 @@ class LapanganController extends Controller
             $nama = Str::slug($lapangan->nama).'-'.$kolom.'-'.time().'.'.$file->getClientOriginalExtension();
 
             // Disimpan di public/assets/img agar langsung bisa dipakai asset().
-            $file->move(public_path('assets/img/lapangan'), $nama);
+            $dir = public_path('assets/img/lapangan');
+
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+
+            $file->move($dir, $nama);
 
             $updates[$kolom] = 'assets/img/lapangan/'.$nama;
         }

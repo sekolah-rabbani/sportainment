@@ -94,7 +94,13 @@ class ArtikelController extends Controller
         $nama = 'artikel-'.Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME))
             .'-'.time().'.'.$file->getClientOriginalExtension();
 
-        $file->move(public_path('assets/img/artikel'), $nama);
+        $dir = public_path('assets/img/artikel');
+
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $file->move($dir, $nama);
 
         return 'assets/img/artikel/'.$nama;
     }

@@ -95,21 +95,23 @@ class SharedImage
     {
         $roots = [];
 
-        // Project aqwa (tempat tanda tangan disimpan).
-        $aqwa = base_path('../aqwa-stagging');
-
-        if (is_dir($aqwa)) {
-            $roots[] = str_replace('\\', '/', realpath($aqwa) ?: $aqwa);
+        // Path eksplisit dari .env (dipakai kalau nama folder di server beda).
+        foreach ((array) config('aqwa.sibling_paths', []) as $configured) {
+            if (is_string($configured) && $configured !== '' && is_dir($configured)) {
+                $roots[] = str_replace('\\', '/', realpath($configured) ?: $configured);
+            }
         }
 
-        // Project sportainment (tempat foto member disimpan).
-        $sport = base_path('../sportainment-stagging');
+        // Tebakan default: folder bersebelahan.
+        foreach (['../aqwa-stagging', '../sportainment-stagging'] as $relative) {
+            $path = base_path($relative);
 
-        if (is_dir($sport)) {
-            $roots[] = str_replace('\\', '/', realpath($sport) ?: $sport);
+            if (is_dir($path)) {
+                $roots[] = str_replace('\\', '/', realpath($path) ?: $path);
+            }
         }
 
-        return $roots;
+        return array_values(array_unique($roots));
     }
 
     /**
@@ -155,7 +157,27 @@ class SharedImage
         }
 
         if ($path && $fallbackBase) {
-            return rtrim($fallbackBase, '/').'/'.ltrim($path, '/');
+            $base = rtrim($fallbackBase, '/');
+            $relative = ltrim($path, '/');
+
+            // Tentukan prefix yang benar dengan melihat folder project lain,
+            // supaya file di storage tidak salah jadi /signatures/... (404).
+            foreach (self::otherProjectRoots() as $root) {
+                if (is_file($root.'/public/'.$relative)) {
+                    return $base.'/'.$relative;
+                }
+
+                if (is_file($root.'/storage/app/public/'.$relative)) {
+                    return $base.'/storage/'.$relative;
+                }
+            }
+
+            // Tidak ada file fisik: tebak dari pola path.
+            $isStorage = str_starts_with($relative, 'signatures/')
+                || str_starts_with($relative, 'payment-proofs/')
+                || str_starts_with($relative, 'private/');
+
+            return $base.'/'.($isStorage ? 'storage/' : '').$relative;
         }
 
         return $url;
