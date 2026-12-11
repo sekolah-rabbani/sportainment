@@ -27,6 +27,29 @@ class AppServiceProvider extends ServiceProvider
         Schema::defaultStringLength(191);
 
         $this->configureRateLimiting();
+
+        // Badge jumlah pada sidebar admin.
+        \Illuminate\Support\Facades\View::composer('admin.layouts.app', function ($view) {
+            $view->with('navPending', \App\Models\Order::where('status_approval', 1)->count());
+            $view->with('navFollowUp', \App\Models\CrmLead::whereNotNull('next_follow_up')
+                ->whereDate('next_follow_up', '<=', now('Asia/Jakarta')->toDateString())
+                ->whereNotIn('status', ['deal', 'batal'])
+                ->count());
+        });
+
+        // Badge jumlah pada sidebar admin AQWA.
+        \Illuminate\Support\Facades\View::composer('admin.aqwa.layouts.app', function ($view) {
+            $today = now('Asia/Jakarta')->toDateString();
+
+            $view->with('navInside', \App\Models\Aqwa\AqwaAttendance::whereDate('date', $today)
+                ->whereNull('checked_out_at')
+                ->count());
+
+            $view->with('navPendingOrder', \App\Models\Aqwa\AqwaOrder::where('status', 'unpaid')
+                ->whereIn('payment_type', ['cash', 'manual'])
+                ->whereNotNull('claimed_paid_at')
+                ->count());
+        });
     }
 
     /**
