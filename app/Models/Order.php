@@ -22,15 +22,34 @@ class Order extends Model
         'id_user',
         'nama_penyewa',
         'no_hp',
+        'asal_instansi',
         'dp',
         'tgl_dp',
         'total_harga',
         'diskon',
         'sisa_bayar',
+        'cara_bayar',
+        'total_bayar',
+        'bukti_bayar',
+        'catatan_admin',
+        'sumber',
         'status_bayar',
         'status_approval',
         'approved_by',
+        'tgl_approval',
         'updated_by',
+    ];
+
+    public const STATUS_APPROVAL = [
+        1 => 'Menunggu konfirmasi',
+        2 => 'Disetujui',
+        3 => 'Ditolak',
+    ];
+
+    public const STATUS_BAYAR = [
+        0 => 'Belum bayar',
+        1 => 'DP diterima',
+        2 => 'Lunas',
     ];
 
     public $incrementing = false;
@@ -44,7 +63,35 @@ class Order extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class, 'id');
+        return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function labelApproval(): string
+    {
+        return self::STATUS_APPROVAL[(int) $this->status_approval] ?? 'Status '.(int) $this->status_approval;
+    }
+
+    public function labelBayar(): string
+    {
+        return self::STATUS_BAYAR[(int) $this->status_bayar] ?? 'Status '.(int) $this->status_bayar;
+    }
+
+    public function totalBayar(): int
+    {
+        return (int) $this->total_harga - (int) $this->diskon;
+    }
+
+    public function scopeCari($query, ?string $kata)
+    {
+        if (! $kata) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($kata) {
+            $q->where('id', 'like', '%'.$kata.'%')
+                ->orWhere('nama_penyewa', 'like', '%'.$kata.'%')
+                ->orWhere('no_hp', 'like', '%'.$kata.'%');
+        });
     }
 
     public function lapangan()

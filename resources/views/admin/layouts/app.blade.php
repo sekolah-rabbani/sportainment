@@ -1,167 +1,207 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Sportainment</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'Admin') — Sportainment Rabbani</title>
 
-    <!-- Google Font: Source Sans Pro -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="plugins/fontawesome-free/css/all.min.css">
-    <!-- Ionicons -->
-    <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
-    <!-- Tempusdominus Bootstrap 4 -->
-    <link rel="stylesheet" href="plugins/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css">
-    <!-- iCheck -->
-    <link rel="stylesheet" href="plugins/icheck-bootstrap/icheck-bootstrap.min.css">
-    <!-- JQVMap -->
-    <link rel="stylesheet" href="plugins/jqvmap/jqvmap.min.css">
-    <!-- Theme style -->
-    <link rel="stylesheet" href="dist/css/adminlte.min.css">
-    <!-- overlayScrollbars -->
-    <link rel="stylesheet" href="plugins/overlayScrollbars/css/OverlayScrollbars.min.css">
-    <!-- Daterange picker -->
-    <link rel="stylesheet" href="plugins/daterangepicker/daterangepicker.css">
-    <!-- summernote -->
-    <link rel="stylesheet" href="plugins/summernote/summernote-bs4.min.css">
-    <!-- Sportainment public theme -->
-    <link rel="stylesheet" href="{{asset ('assets/css/style.css')}}">
+    <link rel="icon" href="{{ asset('assets/img/logo-sportainment-bg.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="{{ asset('assets/css/admin.css') }}" rel="stylesheet">
+    @stack('styles')
 </head>
-
-
 <body>
-    <div class="wrapper">
-         <!-- Preloader -->
-        <div class="preloader flex-column justify-content-center align-items-center">
-            <img class="animation__shake" src="{{asset ('assets/img/logo-sportainment.png')}}" alt="logo-sportainment" height="50" width="100">
-        </div>
 
-        <!-- Navbar -->
-        <nav class="main-header navbar navbar-expand navbar-white navbar-light">
-            <!-- Left navbar links -->
-            <ul class="navbar-nav">
-            <li class="nav-item">
-                <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
-            </li>
-            </ul>
+<div class="adm-shell">
 
-            <!-- Right navbar links -->
-            <ul class="navbar-nav ml-auto">
-            <li class="nav-item dropdown">
-                <a class="nav-link pr-0" href="#" role="button" data-toggle="dropdown" aria-haspopup="true"
-                    aria-expanded="false">
-                    <div class="user-panel d-flex">
-                        <span class="image">
-                        <img src="dist/img/user2-160x160.jpg" class="img-circle elevation-2" alt="User Image">
-                        </span>
-                        <div class="media-body ml-2 mt-1 d-none d-lg-block">
-                            <span class="mb-0 text-sm  font-weight-bold">{{ 'Hi, ' }}{{ optional(auth()->user())->name ?? 'Admin' }}</span>
-                        </div>
-                    </div>
-                </a>
-                <div class="dropdown-menu dropdown-menu-arrow dropdown-menu-right">
-                    <form role="form" method="POST" action="{{ route('logout') }}" id="logout-form">
-                        @csrf
-                        <div
-                            onclick="event.preventDefault(); document.getElementById('logout-form').submit();"
-                            class="dropdown-item">
-                            <i class="ni ni-user-run"></i>
-                            <span>{{ __('Logout') }}</span>
-                        </div>
-                    </form>
-                </div>
-            </li>
-            </ul>
-        </nav>
-        <!-- /.navbar -->
+    <div class="adm-sidebar-backdrop" id="admSidebarBackdrop" hidden></div>
 
-        <!-- Main Sidebar Container -->
-        <aside class="main-sidebar sidebar-primary elevation-4">
-            <!-- Brand Logo -->
-            <a href="#" class="brand-link">
-            <img src="{{asset ('assets/img/logo-sportainment.png')}}" alt="Logo" class="img-fluid" width="130px">
+    <aside class="adm-sidebar" id="admSidebar">
+        <a class="adm-brand" href="{{ route('admin.dashboard') }}">
+            <img src="{{ asset('assets/img/logo-sportainment.png') }}" alt="Sportainment Rabbani">
+            <span>
+                <small>Operations</small>
+            </span>
+        </a>
+        <nav class="adm-nav" aria-label="Navigasi admin">
+            <span class="adm-nav-label">Ringkasan</span>
+            <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                <i class="fa-solid fa-gauge-high"></i> Dashboard
             </a>
 
-            <!-- Sidebar -->
-            <div class="sidebar">
+            <span class="adm-nav-label">Operasional</span>
+            <a href="{{ route('admin.booking.index') }}" class="{{ request()->routeIs('admin.booking.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-receipt"></i> Booking
+                @if (($navPending ?? 0) > 0)
+                    <span class="badge-count">{{ $navPending }}</span>
+                @endif
+            </a>
+            <a href="{{ route('admin.jadwal.index') }}" class="{{ request()->routeIs('admin.jadwal.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-calendar-days"></i> Jadwal &amp; Blokir
+            </a>
+            <a href="{{ route('admin.lapangan.index') }}" class="{{ request()->routeIs('admin.lapangan.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-layer-group"></i> Lapangan
+            </a>
+            <a href="{{ route('admin.sesi.index') }}" class="{{ request()->routeIs('admin.sesi.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-clock"></i> Sesi &amp; Harga
+            </a>
 
-                <!-- Sidebar Menu -->
-                <nav class="mt-2">
-                    <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
-                    <!-- Add icons to the links using the .nav-icon class
-                        with font-awesome or any other icon font library -->
-                    <li class="nav-item menu-open">
-                        <a href="#" class="nav-link active">
-                        <i class="nav-icon fas fa-tachometer-alt"></i>
-                        <p>
-                            Home
-                            <i class="right fas fa-angle-left"></i>
-                        </p>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{route('artikel.index')}}" class="nav-link active">
-                                <i class="far fa-circle nav-icon"></i>
-                                <p>Artikel</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{route('admin.approval')}}" class="nav-link active">
-                                <i class="far fa-circle nav-icon"></i>
-                                <p>Approval</p>
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                    </ul>
-                </nav>
-                <!-- /.sidebar-menu -->
+            <span class="adm-nav-label">Pelanggan</span>
+            <a href="{{ route('admin.crm.index') }}" class="{{ request()->routeIs('admin.crm.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-handshake"></i> CRM
+                @if (($navFollowUp ?? 0) > 0)
+                    <span class="badge-count">{{ $navFollowUp }}</span>
+                @endif
+            </a>
+            <a href="{{ route('admin.user.index') }}" class="{{ request()->routeIs('admin.user.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-users"></i> Pengguna
+            </a>
+
+            <span class="adm-nav-label">Konten</span>
+            <a href="{{ route('admin.artikel.index') }}" class="{{ request()->routeIs('admin.artikel.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-newspaper"></i> Artikel
+            </a>
+            <a href="{{ route('admin.diskon.index') }}" class="{{ request()->routeIs('admin.diskon.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-ticket"></i> Voucher
+            </a>
+
+            <span class="adm-nav-label">Lainnya</span>
+            <a href="{{ route('admin.aqwa.dashboard') }}" class="aq-switch-link">
+                <i class="fa-solid fa-dumbbell"></i> Admin AQWA
+                <i class="fa-solid fa-arrow-right" style="margin-left:auto;font-size:10px;opacity:.6"></i>
+            </a>
+        </nav>
+
+        <div class="adm-sidebar-foot">
+            <div>Sportainment Rabbani</div>
+            <div>Admin Console v2</div>
+        </div>
+    </aside>
+
+    <div class="adm-main">
+        <header class="adm-topbar">
+            <button type="button" class="adm-burger" id="admBurger" aria-label="Buka menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <div>
+                <div class="crumb">@yield('crumb', 'Admin')</div>
+                <h1>@yield('heading', 'Dashboard')</h1>
             </div>
-            <!-- /.sidebar -->
-        </aside>
 
-        
+            <div class="adm-topbar-actions">
+                <a class="adm-btn adm-btn-ghost adm-btn-sm" href="{{ route('home') }}" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Lihat Situs
+                </a>
 
-        <main>
+                <div class="adm-user">
+                    <span class="avatar">{{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}</span>
+                    <span>{{ \Illuminate\Support\Str::limit(auth()->user()->name ?? 'Admin', 16) }}</span>
+                </div>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" title="Keluar">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <main class="adm-content">
+            @if (session('success'))
+                <div class="adm-alert adm-alert-success"><i class="fa-solid fa-circle-check"></i><span>{{ session('success') }}</span></div>
+            @endif
+            @if (session('error'))
+                <div class="adm-alert adm-alert-danger"><i class="fa-solid fa-circle-exclamation"></i><span>{{ session('error') }}</span></div>
+            @endif
+            @if (session('warning'))
+                <div class="adm-alert adm-alert-warning"><i class="fa-solid fa-triangle-exclamation"></i><span>{{ session('warning') }}</span></div>
+            @endif
+            @if (session('info'))
+                <div class="adm-alert adm-alert-info"><i class="fa-solid fa-circle-info"></i><span>{{ session('info') }}</span></div>
+            @endif
+            @if ($errors->any())
+                <div class="adm-alert adm-alert-danger">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <div>
+                        <span>Periksa kembali isian berikut:</span>
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
             @yield('content')
         </main>
-      
-            <!-- jQuery -->
-        <script src="plugins/jquery/jquery.min.js"></script>
-        <!-- jQuery UI 1.11.4 -->
-        <script src="plugins/jquery-ui/jquery-ui.min.js"></script>
-        <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
-        <script>
-        $.widget.bridge('uibutton', $.ui.button)
-        </script>
-        <!-- Bootstrap 4 -->
-        <script src="plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-        <!-- ChartJS -->
-        <script src="plugins/chart.js/Chart.min.js"></script>
-        <!-- Sparkline -->
-        <script src="plugins/sparklines/sparkline.js"></script>
-        <!-- JQVMap -->
-        <script src="plugins/jqvmap/jquery.vmap.min.js"></script>
-        <script src="plugins/jqvmap/maps/jquery.vmap.usa.js"></script>
-        <!-- jQuery Knob Chart -->
-        <script src="plugins/jquery-knob/jquery.knob.min.js"></script>
-        <!-- daterangepicker -->
-        <script src="plugins/moment/moment.min.js"></script>
-        <script src="plugins/daterangepicker/daterangepicker.js"></script>
-        <!-- Tempusdominus Bootstrap 4 -->
-        <script src="plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js"></script>
-        <!-- Summernote -->
-        <script src="plugins/summernote/summernote-bs4.min.js"></script>
-        <!-- overlayScrollbars -->
-        <script src="plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js"></script>
-        <!-- AdminLTE App -->
-        <script src="dist/js/adminlte.js"></script>
-        <!-- AdminLTE for demo purposes -->
-        {{-- <script src="dist/js/demo.js"></script>
-        <!-- AdminLTE dashboard demo (This is only for demo purposes) --> --}}
-        <script src="dist/js/pages/dashboard.js"></script>
     </div>
-    {{-- @include('layouts.footer.footer') --}}
+</div>
+
+<script>
+(function () {
+    var burger = document.getElementById('admBurger');
+    var sidebar = document.getElementById('admSidebar');
+    var backdrop = document.getElementById('admSidebarBackdrop');
+
+    function setSidebar(open) {
+        if (!sidebar) return;
+        sidebar.classList.toggle('open', open);
+        if (backdrop) backdrop.hidden = !open;
+        if (burger) burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    if (burger && sidebar) {
+        burger.setAttribute('aria-expanded', 'false');
+        burger.addEventListener('click', function () {
+            setSidebar(!sidebar.classList.contains('open'));
+        });
+    }
+
+    if (backdrop) {
+        backdrop.addEventListener('click', function () { setSidebar(false); });
+    }
+
+    document.querySelectorAll('.adm-nav a').forEach(function (link) {
+        link.addEventListener('click', function () { setSidebar(false); });
+    });
+
+    document.querySelectorAll('[data-modal-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var target = document.getElementById(btn.dataset.modalOpen);
+            if (target) target.classList.add('open');
+        });
+    });
+
+    document.querySelectorAll('[data-modal-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var modal = btn.closest('.adm-modal');
+            if (modal) modal.classList.remove('open');
+        });
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.adm-modal.open').forEach(function (m) {
+                m.classList.remove('open');
+            });
+        }
+    });
+
+    document.querySelectorAll('form[data-confirm]').forEach(function (el) {
+        el.addEventListener('submit', function (e) {
+            if (!window.confirm(el.dataset.confirm)) e.preventDefault();
+        });
+    });
+})();
+</script>
+
+@stack('scripts')
 </body>
 </html>

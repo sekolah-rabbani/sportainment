@@ -1,0 +1,309 @@
+<?php
+
+namespace App\Http\Controllers\Admin\Aqwa;
+
+use App\Http\Controllers\Controller;
+use App\Models\Aqwa\AqwaAttendance;
+use App\Models\Aqwa\AqwaMemberDocument;
+use App\Models\Aqwa\AqwaMembership;
+use App\Models\Aqwa\AqwaOrder;
+use App\Models\Aqwa\AqwaUser;
+use App\Services\Aqwa\AqwaAttendanceService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+
+class MemberController extends Controller
+{
+    public function __construct(protected AqwaAttendanceService $attendance) {}
+
+    public function index(Request $request)
+    {
+        $query = AqwaUser::query();
+
+        if ($request->filled('q')) {
+            $q = trim((string) $request->query('q'));
+            $query->where(function ($sub) use ($q) {
+                $sub->where('name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%")
+                    ->orWhere('phone', 'like', "%{$q}%");
+            });
+        }
+
+        if ($request->filled('gender')) {
+            $query->where('gender', $request->query('gender'));
+        }
+
+        if ($request->query('status') === 'active') {
+            $today = $this->attendance->now()->toDateString();
+            $query->whereHas('memberships', function ($m) use ($today) {
+                $m->where('status', 'active')
+                    ->whereDate('starts_at', '<=', $today)
+                    ->whereDate('ends_at', '>=', $today);
+            });
+        } elseif ($request->query('status') === 'none') {
+            $query->whereDoesntHave('memberships');
+        }
+
+        $members = $query->latest('created_at')->paginate(20)->withQueryString();
+
+        $hitung = [
+            'all' => AqwaUser::count(),
+            'active' => AqwaUser::whereHas('memberships', function ($m) {
+                $today = $this->attendance->now()->toDateString();
+                $m->where('status', 'active')
+                    ->whereDate('starts_at', '<=', $today)
+                    ->whereDate('ends_at', '>=', $today);
+            })->count(),
+            'none' => AqwaUser::whereDoesntHave('memberships')->count(),
+        ];
+
+        return view('admin.aqwa.member.index', compact('members', 'hitung'));
+    }
+
+    public function show(int $id)
+    {
+        $user = AqwaUser::findOrFail($id);
+
+        $memberships = AqwaMembership::with('plan')
+            ->where('user_id', $user->id)
+            ->orderByDesc('starts_at')
+            ->get();
+
+        $orders = AqwaOrder::with('plan')
+            ->where('user_id', $user->id)
+            ->latest('created_at')
+            ->limit(20)
+            ->get();
+
+        $attendances = AqwaAttendance::query()
+            ->where('user_id', $user->id)
+            ->orderByDesc('date')
+            ->orderByDesc('checked_in_at')
+            ->limit(20)
+            ->get();
+
+        $status = $this->attendance->todayStatus($user);
+
+        $documents = AqwaMemberDocument::query()
+            ->where('user_id', $user->id)
+            ->orderByDesc('sequence')
+            ->get();
+
+        $statistik = [
+            'total_kunjungan' => AqwaAttendance::where('user_id', $user->id)->count(),
+            'total_order' => AqwaOrder::where('user_id', $user->id)->count(),
+            'total_belanja' => (int) AqwaOrder::where('user_id', $user->id)->where('status', 'paid')->sum('total'),
+        ];
+
+        return view('admin.aqwa.member.show', compact(
+            'user',
+            'memberships',
+            'orders',
+            'attendances',
+            'status',
+            'statistik',
+            'documents'
+        ));
+    }
+
+    public function update(Request $request, int $id)
+    {
+        $user = AqwaUser::findOrFail($id);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:aq_users,email,'.$user->id],
+            'phone' => ['nullable', 'string', 'max:20', new \App\Rules\PhoneNumberRule, 'unique:aq_users,phone,'.$user->id],
+            'gender' => ['nullable', 'in:ikhwan,akhwat'],
+            'birth_date' => ['nullable', 'date'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'emergency_name' => ['nullable', 'string', 'max:255'],
+            'emergency_relation' => ['nullable', 'string', 'max:60'],
+            'emergency_phone' => ['nullable', 'string', 'max:20', new \App\Rules\PhoneNumberRule],
+        ]);
+
+        $user->update($data);
+
+        return back()->with('success', 'Data member diperbarui.');
+    }
+
+    /**
+     * Unduh dokumen keanggotaan (PDF) dari sisi admin.
+     */
+    public function downloadDocument(int $id)
+    {
+        $document = AqwaMemberDocument::with('user')->findOrFail($id);
+
+        $user = $document->user;
+
+        abort_unless($user, 404, 'Member tidak ditemukan.');
+
+        $pdf = app(\App\Services\Aqwa\AqwaMemberDocumentPdfService::class)->pdf($user, $document);
+
+        $filename = 'surat-pernyataan-aqwa-'
+            .preg_replace('/[^A-Za-z0-9]/', '', (string) $document->member_code_label)
+            .'-'.$document->document_number.'.pdf';
+
+        return $pdf->download($filename);
+    }
+
+    /**
+     * Pratinjau dokumen (inline PDF).
+     */
+    public function previewDocument(int $id)
+    {
+        $document = AqwaMemberDocument::with('user')->findOrFail($id);
+
+        $user = $document->user;
+
+        abort_unless($user, 404, 'Member tidak ditemukan.');
+
+        $pdf = app(\App\Services\Aqwa\AqwaMemberDocumentPdfService::class)->pdf($user, $document);
+
+        return $pdf->stream('surat-pernyataan-aqwa.pdf');
+    }
+
+    /**
+     * Simpan foto member (diambil admin saat kunjungan pertama).
+     */
+    public function uploadPhoto(Request $request, int $id)
+    {
+        $user = AqwaUser::findOrFail($id);
+
+        $data = $request->validate([
+            'photo' => ['required', 'string'],
+        ], [
+            'photo.required' => 'Foto wajib diambil.',
+        ]);
+
+        $raw = (string) $data['photo'];
+
+        // Terima data URL (dari kamera) atau path file lama.
+        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $raw, $m)) {
+            $binary = base64_decode(substr($raw, strlen($m[0])), true);
+
+            if ($binary === false || strlen($binary) < 1000) {
+                return back()->with('error', 'Foto kosong. Silakan ambil ulang.');
+            }
+
+            $ext = $m[1] === 'jpeg' ? 'jpg' : $m[1];
+            $dir = public_path('assets/img/aqwa/members');
+
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+
+            $filename = 'member-'.$user->id.'-'.now('Asia/Jakarta')->format('YmdHis').'.'.$ext;
+            file_put_contents($dir.'/'.$filename, $binary);
+
+            $path = 'assets/img/aqwa/members/'.$filename;
+        } else {
+            return back()->with('error', 'Format foto tidak dikenali.');
+        }
+
+        // Hapus foto lama.
+        if ($user->member_photo_path) {
+            $old = public_path(ltrim($user->member_photo_path, '/'));
+
+            if (is_file($old)) {
+                @unlink($old);
+            }
+        }
+
+        $user->update([
+            'member_photo_path' => $path,
+            'member_photo_url' => asset($path),
+            'member_photo_at' => now('Asia/Jakarta'),
+        ]);
+
+        // Tandai dokumen lengkap kalau tanda tangan juga sudah ada.
+        if ($user->hasCompleteDocuments() && $user->documents_completed_at === null) {
+            $user->update(['documents_completed_at' => now('Asia/Jakarta')]);
+        }
+
+        return back()->with('success', 'Foto member tersimpan.');
+    }
+
+    /**
+     * Hapus foto member (supaya bisa diambil ulang).
+     */
+    public function deletePhoto(int $id)
+    {
+        $user = AqwaUser::findOrFail($id);
+
+        if ($user->member_photo_path) {
+            $old = public_path(ltrim($user->member_photo_path, '/'));
+
+            if (is_file($old)) {
+                @unlink($old);
+            }
+        }
+
+        $user->update([
+            'member_photo_path' => null,
+            'member_photo_url' => null,
+            'member_photo_at' => null,
+            'documents_completed_at' => null,
+        ]);
+
+        return back()->with('success', 'Foto member dihapus. Presensi diblokir sampai foto diambil ulang.');
+    }
+
+    /**
+     * Hapus tanda tangan member (supaya bisa tanda tangan ulang).
+     */
+    public function deleteSignature(int $id)
+    {
+        $user = AqwaUser::findOrFail($id);
+
+        if ($user->signature_path) {
+            $old = public_path(ltrim($user->signature_path, '/'));
+
+            if (is_file($old)) {
+                @unlink($old);
+            }
+
+            $storage = storage_path('app/public/'.ltrim($user->signature_path, '/'));
+
+            if (is_file($storage)) {
+                @unlink($storage);
+            }
+        }
+
+        $user->update([
+            'signature_path' => null,
+            'signature_url' => null,
+            'signature_signed_at' => null,
+            'documents_completed_at' => null,
+        ]);
+
+        return back()->with('success', 'Tanda tangan dihapus. Member perlu tanda tangan ulang.');
+    }
+
+    public function resetPassword(Request $request, int $id)    {
+        $user = AqwaUser::findOrFail($id);
+
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'password.required' => 'Password baru wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
+
+        $user->update(['password' => Hash::make($data['password'])]);
+
+        return back()->with('success', 'Password member berhasil direset.');
+    }
+
+    public function destroy(int $id)
+    {
+        $user = AqwaUser::findOrFail($id);
+
+        $user->delete();
+
+        return redirect()
+            ->route('admin.aqwa.member.index')
+            ->with('success', 'Member dihapus.');
+    }
+}

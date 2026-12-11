@@ -40,7 +40,7 @@ class LapanganController extends Controller
     {
         $lapangan = JenisLapangan::where('id_lapang', $id)->first();
         $list_lapangan = Lapangan::where('id_jenis_lapang', $id)->get();
-        $sesi = Sesi::all();
+        $sesi = Sesi::query()->where('status', 1)->orderByRaw('CAST(sesi AS UNSIGNED)')->get();
 
         return view('lapangan.detail', compact('lapangan', 'list_lapangan', 'sesi'));
     }

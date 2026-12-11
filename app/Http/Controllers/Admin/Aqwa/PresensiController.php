@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Http\Controllers\Admin\Aqwa;
+
+use App\Http\Controllers\Controller;
+use App\Models\Aqwa\AqwaAttendance;
+use App\Models\Aqwa\AqwaUser;
+use App\Services\Aqwa\AqwaAttendanceService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+
+/**
+ * Halaman resepsionis AQWA: scan QR, cari identitas, check-in / check-out.
+ */
+class PresensiController extends Controller
+{
+    public function __construct(protected AqwaAttendanceService $attendance) {}
+
+    public function index(Request $request)
+    {
+        $now = $this->attendance->now();
+        $today = $now->toDateString();
+
+        $hasil = null;
+        $status = null;
+
+        if ($request->filled('q')) {
+            $lookup = $this->attendance->lookup((string) $request->query('q'));
+
+            if ($lookup['user']) {
+                $hasil = $lookup;
+                $status = $this->attendance->todayStatus($lookup['user']);
+            }
+        }
+
+        // Presensi hari ini
+        $riwayat = AqwaAttendance::with('user')
+            ->whereDate('date', $today)
+            ->orderByDesc('checked_in_at')
+            ->limit(30)
+            ->get();
+
+        $diDalam = AqwaAttendance::with('user')
+            ->whereDate('date', $today)
+            ->whereNull('checked_out_at')
+            ->orderBy('checked_in_at')
+            ->get();
+
+        $ringkasan = [
+            'total' => AqwaAttendance::whereDate('date', $today)->count(),
+            'di_dalam' => $diDalam->count(),
+            'selesai' => AqwaAttendance::whereDate('date', $today)->whereNotNull('checked_out_at')->count(),
+        ];
+
+        return view('admin.aqwa.presensi.index', compact(
+            'now',
+            'hasil',
+            'status',
+            'riwayat',
+            'diDalam',
+            'ringkasan'
+        ));
+    }
+
+    /**
+     * Cari member (dipakai untuk scan kamera via AJAX).
+     */
+    public function lookup(Request $request)
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:64'],
+        ]);
+
+        $lookup = $this->attendance->lookup($data['code']);
+
+        if (! $lookup['user']) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Data tidak ditemukan. Cek nomor member, kode tiket, nomor HP, atau email.',
+            ], 404);
+        }
+
+        $user = $lookup['user'];
+        $status = $this->attendance->todayStatus($user);
+
+        return response()->json([
+            'ok' => true,
+            'source' => $lookup['source'],
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'initials' => $user->initials,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'gender' => $user->gender,
+                'gender_label' => $user->gender_label,
+                'emergency' => [
+                    'name' => $user->emergency_name,
+                    'relation' => $user->emergency_relation,
+                    'phone' => $user->emergency_phone,
+                ],
+            ],
+            'access' => [
+                'allowed' => $status['access']['ok'],
+                'reason' => $status['access']['reason'],
+                'type' => $status['access']['type'],
+            ],
+            'membership' => $lookup['membership'] ? [
+                'member_code' => $lookup['membership']->member_code,
+                'plan' => $lookup['membership']->plan?->name,
+                'starts_at' => $lookup['membership']->starts_at->toDateString(),
+                'ends_at' => $lookup['membership']->ends_at->toDateString(),
+                'days_left' => $lookup['membership']->days_left,
+                'is_active' => $lookup['membership']->is_active,
+            ] : null,
+            'order' => $lookup['order'] ? [
+                'reference' => $lookup['order']->reference,
+                'checkin_code' => $lookup['order']->checkin_code,
+                'plan' => $lookup['order']->plan?->name,
+                'visit_date' => $lookup['order']->visit_date?->toDateString(),
+                'status' => $lookup['order']->status,
+            ] : null,
+            'attendance' => $status['attendance'] ? [
+                'id' => $status['attendance']->id,
+                'checked_in_at' => $status['attendance']->checked_in_at?->toIso8601String(),
+                'checked_out_at' => $status['attendance']->checked_out_at?->toIso8601String(),
+                'duration' => $status['attendance']->duration,
+                'is_open' => $status['attendance']->is_open,
+            ] : null,
+            'sessions_today' => $status['sessions']->count(),
+        ]);
+    }
+
+    public function checkIn(Request $request)
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:aq_users,id'],
+        ]);
+
+        $user = AqwaUser::findOrFail($data['user_id']);
+        $result = $this->attendance->checkIn(
+            $user,
+            AqwaAttendanceService::SOURCE_ADMIN,
+            auth()->user()->name ?? 'Admin Resepsionis'
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => $result['ok'],
+                'message' => $result['message'],
+            ], $result['ok'] ? 200 : 422);
+        }
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function checkOut(Request $request)
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:aq_users,id'],
+        ]);
+
+        $user = AqwaUser::findOrFail($data['user_id']);
+        $result = $this->attendance->checkOut($user, auth()->user()->name ?? 'Admin Resepsionis');
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => $result['ok'],
+                'message' => $result['message'],
+            ], $result['ok'] ? 200 : 422);
+        }
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    /**
+     * Riwayat presensi per member.
+     */
+    public function history(Request $request, int $userId)
+    {
+        $user = AqwaUser::findOrFail($userId);
+
+        $bulan = $request->filled('bulan')
+            ? Carbon::createFromFormat('Y-m', $request->query('bulan'), 'Asia/Jakarta')->startOfMonth()
+            : $this->attendance->now()->copy()->startOfMonth();
+
+        $riwayat = AqwaAttendance::query()
+            ->where('user_id', $user->id)
+            ->whereBetween('date', [$bulan->toDateString(), $bulan->copy()->endOfMonth()->toDateString()])
+            ->orderByDesc('date')
+            ->orderByDesc('checked_in_at')
+            ->get();
+
+        return view('admin.aqwa.presensi.history', compact('user', 'riwayat', 'bulan'));
+    }
+}

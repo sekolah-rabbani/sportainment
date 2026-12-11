@@ -5,6 +5,7 @@
 /public/admin/dist
 /public/admin/plugins
 /storage/*.key
+/storage/fonts
 /vendor
 .env
 .env.backup

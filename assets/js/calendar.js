@@ -70,9 +70,11 @@
 
         var allSlots = days.reduce(function (acc, d) { return acc.concat(d.slots); }, []);
         var available = allSlots.filter(function (s) { return s.status === 'available'; }).length;
-        var booked = allSlots.filter(function (s) { return s.status === 'booked'; }).length;
+        var booked = allSlots.filter(function (s) { return s.status === 'booked' || s.status === 'pending'; }).length;
         var past = allSlots.filter(function (s) { return s.status === 'past'; }).length;
-        var maintenance = allSlots.filter(function (s) { return s.status === 'maintenance'; }).length;
+        var maintenance = allSlots.filter(function (s) {
+            return ['maintenance', 'internal', 'sekolah', 'event', 'hold', 'closed'].indexOf(s.status) >= 0;
+        }).length;
 
         summary.innerHTML =
             '<strong>' + allSlots.length + '</strong><span>slot</span>' +
@@ -86,7 +88,7 @@
             var hasMaintenance = maintenance > 0;
             alertBox.hidden = !hasMaintenance;
             if (hasMaintenance) {
-                alertBox.innerHTML = '<b>⚠ Info fasilitas</b><span>Ada fasilitas yang sedang dalam perawatan. Slot terkait tidak dapat dipilih.</span>';
+                alertBox.innerHTML = '<b>⚠ Info fasilitas</b><span>Ada slot yang diblokir untuk maintenance, acara internal, atau kerja sama sekolah. Slot tersebut tidak dapat dipilih.</span>';
             }
         }
 
@@ -164,6 +166,7 @@
                 } else {
                     el.setAttribute('aria-disabled', 'true');
                     el.setAttribute('aria-label', slot.lapangan + ' — ' + statusLabel(slot.status));
+                    if (slot.keterangan) el.title = slot.keterangan;
                 }
 
                 cell.appendChild(el);
@@ -175,15 +178,19 @@
         var map = { 1: 'blue', 2: 'coral', 3: 'green', 4: 'pink', 5: 'purple' };
         return map[String(jenisId)] || 'blue';
     }
-
     function statusLabel(status) {
         return {
             available: 'TERSEDIA ↗',
+            pending: 'MENUNGGU KONFIRMASI',
             booked: 'DIPESAN',
             past: 'SUDAH LEWAT',
             maintenance: 'MAINTENANCE',
+            internal: 'ACARA INTERNAL',
+            sekolah: 'KERJA SAMA SEKOLAH',
+            event: 'EVENT',
+            hold: 'HOLD',
             closed: 'TUTUP'
-        }[status] || status.toUpperCase();
+        }[status] || String(status).toUpperCase();
     }
 
     function escapeHtml(str) {
