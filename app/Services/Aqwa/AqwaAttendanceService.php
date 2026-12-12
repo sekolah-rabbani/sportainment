@@ -393,6 +393,19 @@ class AqwaAttendanceService
             }
         }
 
+        // Terakhir: cari berdasarkan nama, supaya petugas tetap bisa
+        // menemukan member yang lupa membawa kartu / kode member.
+        if (mb_strlen($code) >= 3) {
+            $user = AqwaUser::query()
+                ->where('name', 'like', '%'.$code.'%')
+                ->orderBy('name')
+                ->first();
+
+            if ($user) {
+                return ['user' => $user, 'source' => 'name', 'membership' => null, 'order' => null];
+            }
+        }
+
         return ['user' => null, 'source' => null, 'membership' => null, 'order' => null];
     }
 
