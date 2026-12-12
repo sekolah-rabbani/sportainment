@@ -320,8 +320,8 @@ mysqldump -u USER -p u2989710_sportr > ~/backup_sportainment_$(date +%Y%m%d_%H%M
 ### 6.4 Migrasi pembersih foto member (rilis terbaru)
 
 Ada data lama di `aq_users` yang menyimpan `member_photo_path` menunjuk ke file
-tanda tangan atau file yang sudah tidak ada. Akibatnya presensi admin
-menampilkan tanda tangan sebagai foto member.
+tanda tangan. Akibatnya presensi admin menampilkan tanda tangan sebagai foto
+member.
 
 Migrasi ini ada di **aqwa-stagging**:
 
@@ -330,8 +330,14 @@ cd /var/www/aqwa.sportainmentrabbani.id
 php artisan migrate --path=database/migrations/0001_01_01_000020_clean_invalid_member_photos.php --force
 ```
 
-Migrasi hanya mengosongkan path/url/timestamp yang tidak valid. Setelah itu
-admin perlu mengunggah ulang foto member yang terdampak lewat
+Migrasi ini **hanya** mengosongkan baris yang `member_photo_path`-nya identik
+dengan `signature_path`. Foto member yang valid tidak disentuh.
+
+> **Jangan** mengubah migrasi ini agar mengecek keberadaan file. Foto member
+> disimpan di `public/assets/img/aqwa/members/` milik project **sportainment**,
+> jadi kalau dicek dari sisi aqwa semua foto valid akan dianggap hilang.
+
+Setelah migrasi, admin perlu mengunggah ulang foto member yang terdampak lewat
 `/admin/aqwa/member/{id}`.
 
 ---
