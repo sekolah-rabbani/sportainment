@@ -49,9 +49,11 @@ ditambahkan ke project ini. Untuk deploy dasar Laravel 13, lihat `DEPLOY.md`.
 
 | File | Perbaikan |
 |---|---|
+| `bootstrap/fix-query-string.php` (baru) | **Penyebab pencarian presensi & semua filter kosong di produksi** — server mengisi `QUERY_STRING` dengan path + query, sehingga parameter pertama hilang |
+| `public/index.php` | Muat `fix-query-string.php` sebelum Laravel membaca request |
 | `app/Http/Middleware/AllowCamera.php` (baru) | Set `Permissions-Policy: camera=(self)` — **penyebab utama kamera tidak terbuka** |
 | `bootstrap/app.php` | Daftarkan middleware `AllowCamera` di grup `web` |
-| `public/.htaccess` | `Header always set Permissions-Policy` sebagai lapis kedua |
+| `public/.htaccess` | `Header unset` + `Header always set Permissions-Policy` sebagai lapis kedua |
 | `app/Providers/AppServiceProvider.php` | Badge pesanan menghitung semua pesanan yang menunggu verifikasi (termasuk tunai) |
 | `app/Services/Aqwa/AqwaAttendanceService.php` | Lookup presensi menerima kode member, nama, telepon, email, kode check-in |
 | `app/Http/Controllers/Admin/Aqwa/MemberController.php` | Foto member bisa diunggah dari berkas, bukan hanya kamera |
@@ -67,24 +69,68 @@ ditambahkan ke project ini. Untuk deploy dasar Laravel 13, lihat `DEPLOY.md`.
 > **Wajib:** `letterhead-lampiran.jpg` harus ikut ter-deploy. Kalau tidak,
 > halaman lampiran akan tampil tanpa latar.
 
+### 1.2b Query string hilang di produksi (pencarian & filter kosong)
+
+**Gejala:** kotak pencarian presensi selalu kosong, semua filter dan pagination
+tidak berpengaruh, padahal URL-nya benar (`?q=AQW2612OAI`). Di lokal normal.
+
+**Penyebab:** vhost `sportainmentrabbani.id` mengisi `$_SERVER['QUERY_STRING']`
+dengan **path + query**, bukan query saja:
+
+```
+REQUEST_URI  : /admin/aqwa/presensi?q=AQW2612OAI
+QUERY_STRING : //admin/aqwa/presensi?q=AQW2612OAI   <-- salah
+```
+
+PHP mem-parse parameter pertama sebagai `//admin/aqwa/presensi?q`, sehingga
+`$_GET['q']` tidak pernah ada. Parameter kedua dan seterusnya tetap masuk —
+itulah sebabnya `?x=1&q=AQW2612OAI` justru berhasil.
+
+**Perbaikan:** `bootstrap/fix-query-string.php` membangun ulang `$_GET` dari
+bagian setelah path. Pada server yang normal berkas ini tidak melakukan apa pun
+(aman untuk aqwa juga).
+
+**Cek setelah deploy:**
+
+```bash
+curl -s "https://sportainmentrabbani.id/api/jadwal?start=2026-12-20" | head -c 60
+# Harus berisi "start":"2026-12-20" — kalau masih tanggal hari ini, perbaikan
+# belum aktif (pastikan public/index.php ikut ter-upload).
+```
+
 ### 1.3 Header `Permissions-Policy` dan Cloudflare
 
-Server produksi sebelumnya mengirim `Permissions-Policy: camera=()` sehingga
-browser memblokir kamera **sebelum** sempat minta izin. Middleware dan
-`.htaccess` di repo ini menimpanya menjadi `camera=(self)`.
+Server produksi mengirim `Permissions-Policy: camera=()` dari konfigurasi global
+Apache (bukan dari Cloudflare — `cdn-cgi/trace` tidak mengirim header ini).
+Middleware dan `.htaccess` di repo ini menimpanya menjadi `camera=(self)`.
 
-Kalau setelah deploy kamera masih gagal, cek header yang benar-benar sampai ke
-browser:
+**Penting:** `Header set` saja **tidak** menghapus header global, sehingga
+response berisi **dua** header dan browser memakai yang paling ketat
+(`camera=()`). Karena itu `.htaccess` sekarang memakai `Header unset` lebih
+dulu:
+
+```apache
+<IfModule mod_headers.c>
+    Header unset Permissions-Policy
+    Header always unset Permissions-Policy
+    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
+</IfModule>
+```
+
+Kalau `mod_headers` tidak aktif di server, header global tidak bisa ditimpa dari
+`.htaccess`. Perbaiki di salah satu tempat berikut:
+
+1. **Cloudflare → Rules → Transform Rules → Modify Response Header** — set
+   `Permissions-Policy` ke `camera=(self), microphone=(), geolocation=(self)`
+   (Transform Rule *mengganti*, bukan menambah).
+2. **Konfigurasi vhost Apache** — hapus baris `Header set Permissions-Policy`
+   yang mengirim `camera=()`.
+
+Cek hasilnya — harus muncul **satu** baris saja:
 
 ```bash
 curl -sI https://sportainmentrabbani.id/admin/aqwa/presensi | grep -i permissions-policy
 ```
-
-Kalau hasilnya masih `camera=()`, berarti Cloudflare menimpa header origin.
-Perbaiki di **Cloudflare → Rules → Transform Rules → Modify Response Header**:
-
-- Header name: `Permissions-Policy`
-- Value: `camera=(self), microphone=(), geolocation=(self)`
 
 ---
 
@@ -430,6 +476,8 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | Kamera tidak terbuka / tidak ada prompt izin | `Permissions-Policy: camera=()` dari server atau Cloudflare | Lihat bagian **1.3** |
 | Foto member tidak muncul di presensi | `member_photo_path` menunjuk file salah | Jalankan migrasi **6.4**, lalu unggah ulang foto |
 | Pencarian presensi kosong di production | Kode member tidak ada di `aq_memberships` | Sudah diperbaiki: lookup juga membaca `aq_users.member_code`, nama, telepon |
+| **Semua** pencarian / filter / pagination kosong di production | `QUERY_STRING` berisi path + query | Lihat bagian **1.2b** — pastikan `bootstrap/fix-query-string.php` dan `public/index.php` ter-upload |
+| `?q=AQW...` gagal tapi `?x=1&q=AQW...` berhasil | Gejala khas bug `QUERY_STRING` di atas | Lihat bagian **1.2b** |
 | Lampiran PDF tanpa latar | `letterhead-lampiran.jpg` tidak ter-deploy | Salin `public/assets/img/letterhead-lampiran.jpg` |
 | 403 di `/admin/aqwa` | `is_admin` bukan 1 | Lihat bagian **7** |
 | 500 di semua halaman | Cache lama | `php artisan optimize:clear` |

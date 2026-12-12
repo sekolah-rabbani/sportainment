@@ -23,6 +23,13 @@
 # Izinkan kamera untuk halaman admin (scan QR presensi & foto member).
 # Tanpa ini, header bawaan server "Permissions-Policy: camera=()" membuat
 # browser memblokir getUserMedia sebelum sempat meminta izin ke pengguna.
+#
+# Server sudah mengirim "Permissions-Policy: camera=()" dari konfigurasi
+# global. "Header set" saja tidak menghapusnya, sehingga response berisi dua
+# header dan browser memakai yang paling ketat (camera=()). Karena itu header
+# lama harus di-unset lebih dulu.
 <IfModule mod_headers.c>
+    Header unset Permissions-Policy
+    Header always unset Permissions-Policy
     Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
 </IfModule>
