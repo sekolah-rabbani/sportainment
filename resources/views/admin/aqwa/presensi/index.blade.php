@@ -96,7 +96,7 @@
 
       <div class="aq-member-card">
         <div class="aq-member-card-top">
-          @if ($u->hasMemberPhoto())
+          @if ($u->memberPhotoExists())
             <img src="{{ route('admin.aqwa.member.image.photo', $u->id) }}" alt="Foto {{ $u->name }}"
                  style="flex:0 0 auto;width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--aq-yellow)">
           @else
@@ -405,34 +405,49 @@
       return;
     }
 
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-      .then(function (s) {
-        stream = s;
-        video.srcObject = s;
-        video.hidden = false;
-        if (idle) idle.hidden = true;
-        if (frame) frame.hidden = false;
-        if (hint) { hint.hidden = false; hint.textContent = 'Arahkan ke QR kartu member atau tiket'; }
-        if (stopBtn) stopBtn.hidden = false;
-        if (startBtn) startBtn.hidden = true;
-        return video.play();
-      })
-      .then(function () {
-        running = true;
-        tick();
-      })
-      .catch(function (err) {
-        var msg = 'Tidak bisa membuka kamera.';
+    // Coba kamera belakang dulu (scan QR), lalu kamera apa pun.
+    var attempts = [
+      { video: { facingMode: 'environment' }, audio: false },
+      { video: { facingMode: { ideal: 'environment' } }, audio: false },
+      { video: true, audio: false }
+    ];
 
-        if (err && err.name === 'NotAllowedError') {
-          msg = 'Izin kamera ditolak. Aktifkan izin kamera di browser, atau gunakan pencarian manual.';
-        } else if (err && err.name === 'NotFoundError') {
-          msg = 'Kamera tidak ditemukan. Gunakan pencarian manual di bawah.';
-        }
-
-        showError(msg);
+    function tryNext(i) {
+      if (i >= attempts.length) {
+        showError('Tidak bisa membuka kamera. Gunakan pencarian manual di bawah.');
         stop();
-      });
+        return;
+      }
+
+      navigator.mediaDevices.getUserMedia(attempts[i])
+        .then(function (s) {
+          stream = s;
+          video.srcObject = s;
+          video.hidden = false;
+          if (idle) idle.hidden = true;
+          if (frame) frame.hidden = false;
+          if (hint) { hint.hidden = false; hint.textContent = 'Arahkan ke QR kartu member atau tiket'; }
+          if (stopBtn) stopBtn.hidden = false;
+          if (startBtn) startBtn.hidden = true;
+          return video.play();
+        })
+        .then(function () {
+          running = true;
+          tick();
+        })
+        .catch(function (err) {
+          if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+            showError('Izin kamera diblokir. Klik ikon kamera di address bar dan pilih "Allow", '
+              + 'atau gunakan pencarian manual di bawah.');
+            stop();
+            return;
+          }
+
+          tryNext(i + 1);
+        });
+    }
+
+    tryNext(0);
   }
 
   startBtn.addEventListener('click', start);

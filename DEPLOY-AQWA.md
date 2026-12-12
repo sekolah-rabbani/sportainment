@@ -25,6 +25,7 @@ ditambahkan ke project ini. Untuk deploy dasar Laravel 13, lihat `DEPLOY.md`.
 - `public/assets/css/admin.css`, `admin-aqwa.css`
 - `public/assets/js/jsQR.js` (scan QR presensi)
 - `public/assets/img/letterhead-aqwa.{jpg,png}` (kop surat PDF)
+- `public/assets/img/letterhead-lampiran.jpg` (latar lampiran PDF)
 - `public/assets/fonts/cambria-{regular,bold,italic}.ttf` — **hanya ada di
   aqwa-stagging**; sportainment membacanya lewat `SharedImage`/path sibling
 
@@ -43,6 +44,47 @@ ditambahkan ke project ini. Untuk deploy dasar Laravel 13, lihat `DEPLOY.md`.
 | `app/Http/Controllers/Admin/ArtikelController.php` | `mkdir` guard untuk `public/assets/img/artikel` |
 | `app/Services/Aqwa/AqwaMemberDocumentPdfService.php` | `mkdir` guard untuk `storage/fonts` — sebelumnya PDF gagal total di server baru (`fwrite(): Argument #1 must be of type resource, false given`) |
 | `.env.example` | Tambah `APP_TIMEZONE`, `APP_LOCALE=id`, `AQWA_PUBLIC_URL`, sibling path |
+
+### 1.2 Perbaikan bug produksi (rilis terbaru)
+
+| File | Perbaikan |
+|---|---|
+| `app/Http/Middleware/AllowCamera.php` (baru) | Set `Permissions-Policy: camera=(self)` — **penyebab utama kamera tidak terbuka** |
+| `bootstrap/app.php` | Daftarkan middleware `AllowCamera` di grup `web` |
+| `public/.htaccess` | `Header always set Permissions-Policy` sebagai lapis kedua |
+| `app/Providers/AppServiceProvider.php` | Badge pesanan menghitung semua pesanan yang menunggu verifikasi (termasuk tunai) |
+| `app/Services/Aqwa/AqwaAttendanceService.php` | Lookup presensi menerima kode member, nama, telepon, email, kode check-in |
+| `app/Http/Controllers/Admin/Aqwa/MemberController.php` | Foto member bisa diunggah dari berkas, bukan hanya kamera |
+| `app/Support/SharedImage.php` | `exists()` untuk validasi path gambar lintas project |
+| `app/Models/Aqwa/AqwaUser.php` | `memberPhotoExists()`, `signatureExists()` |
+| `resources/views/admin/aqwa/presensi/index.blade.php` | Foto profil tampil di hasil pencarian; kamera punya 3 fallback |
+| `resources/views/admin/aqwa/member/show.blade.php` | Kamera + unggah berkas, dengan panduan posisi |
+| `resources/views/admin/aqwa/documents/member-statement.blade.php` | Latar HD per halaman + latar INVOICE untuk lampiran |
+| `app/Services/Aqwa/AqwaMemberDocumentPdfService.php` | Pakai `letterhead-lampiran.jpg` |
+| `public/assets/img/letterhead-aqwa.jpg` | Diganti versi HD (1240×1754) |
+| `public/assets/img/letterhead-lampiran.jpg` (baru) | Latar lampiran HD |
+
+> **Wajib:** `letterhead-lampiran.jpg` harus ikut ter-deploy. Kalau tidak,
+> halaman lampiran akan tampil tanpa latar.
+
+### 1.3 Header `Permissions-Policy` dan Cloudflare
+
+Server produksi sebelumnya mengirim `Permissions-Policy: camera=()` sehingga
+browser memblokir kamera **sebelum** sempat minta izin. Middleware dan
+`.htaccess` di repo ini menimpanya menjadi `camera=(self)`.
+
+Kalau setelah deploy kamera masih gagal, cek header yang benar-benar sampai ke
+browser:
+
+```bash
+curl -sI https://sportainmentrabbani.id/admin/aqwa/presensi | grep -i permissions-policy
+```
+
+Kalau hasilnya masih `camera=()`, berarti Cloudflare menimpa header origin.
+Perbaiki di **Cloudflare → Rules → Transform Rules → Modify Response Header**:
+
+- Header name: `Permissions-Policy`
+- Value: `camera=(self), microphone=(), geolocation=(self)`
 
 ---
 
@@ -275,6 +317,23 @@ DB::table('migrations')->insert([
 mysqldump -u USER -p u2989710_sportr > ~/backup_sportainment_$(date +%Y%m%d_%H%M).sql
 ```
 
+### 6.4 Migrasi pembersih foto member (rilis terbaru)
+
+Ada data lama di `aq_users` yang menyimpan `member_photo_path` menunjuk ke file
+tanda tangan atau file yang sudah tidak ada. Akibatnya presensi admin
+menampilkan tanda tangan sebagai foto member.
+
+Migrasi ini ada di **aqwa-stagging**:
+
+```bash
+cd /var/www/aqwa.sportainmentrabbani.id
+php artisan migrate --path=database/migrations/0001_01_01_000020_clean_invalid_member_photos.php --force
+```
+
+Migrasi hanya mengosongkan path/url/timestamp yang tidak valid. Setelah itu
+admin perlu mengunggah ulang foto member yang terdampak lewat
+`/admin/aqwa/member/{id}`.
+
 ---
 
 ## 7. Akun admin
@@ -374,6 +433,10 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | Foto member tidak bisa diupload | Folder tidak writable | `chmod -R ug+rwX public/assets/img` |
 | `Table 'users' already exists` | Migrasi lama tanpa guard | Lihat bagian **6.2** |
 | QR poster tidak muncul | `gd` tanpa WebP | Install `php-gd` dengan WebP |
+| Kamera tidak terbuka / tidak ada prompt izin | `Permissions-Policy: camera=()` dari server atau Cloudflare | Lihat bagian **1.3** |
+| Foto member tidak muncul di presensi | `member_photo_path` menunjuk file salah | Jalankan migrasi **6.4**, lalu unggah ulang foto |
+| Pencarian presensi kosong di production | Kode member tidak ada di `aq_memberships` | Sudah diperbaiki: lookup juga membaca `aq_users.member_code`, nama, telepon |
+| Lampiran PDF tanpa latar | `letterhead-lampiran.jpg` tidak ter-deploy | Salin `public/assets/img/letterhead-lampiran.jpg` |
 | 403 di `/admin/aqwa` | `is_admin` bukan 1 | Lihat bagian **7** |
 | 500 di semua halaman | Cache lama | `php artisan optimize:clear` |
 

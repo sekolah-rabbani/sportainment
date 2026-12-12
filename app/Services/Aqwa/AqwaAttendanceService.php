@@ -327,6 +327,24 @@ class AqwaAttendanceService
             ];
         }
 
+        // Nomor member sekarang permanen di aq_users.member_code, jadi cari
+        // di sana juga (baris membership bisa belum ada / sudah kedaluwarsa).
+        $byCode = AqwaUser::where('member_code', $code)->first();
+
+        if ($byCode) {
+            $active = AqwaMembership::with('plan')
+                ->where('user_id', $byCode->id)
+                ->orderByDesc('ends_at')
+                ->first();
+
+            return [
+                'user' => $byCode,
+                'source' => 'member',
+                'membership' => $active,
+                'order' => null,
+            ];
+        }
+
         $order = AqwaOrder::with('plan', 'user')
             ->where('checkin_code', $code)
             ->orWhere('reference', $code)
@@ -372,6 +390,19 @@ class AqwaAttendanceService
 
             if ($user) {
                 return ['user' => $user, 'source' => 'user', 'membership' => null, 'order' => null];
+            }
+        }
+
+        // Terakhir: cari berdasarkan nama, supaya petugas tetap bisa
+        // menemukan member yang lupa membawa kartu / kode member.
+        if (mb_strlen($code) >= 3) {
+            $user = AqwaUser::query()
+                ->where('name', 'like', '%'.$code.'%')
+                ->orderBy('name')
+                ->first();
+
+            if ($user) {
+                return ['user' => $user, 'source' => 'name', 'membership' => null, 'order' => null];
             }
         }
 

@@ -29,6 +29,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
         ]);
+
+        // Server produksi mengirim Permissions-Policy: camera=() yang memblokir
+        // kamera. Timpa supaya scan QR & foto member bisa dipakai.
+        $middleware->web(append: [
+            \App\Http\Middleware\AllowCamera::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
