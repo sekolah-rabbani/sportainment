@@ -277,9 +277,24 @@
         </button>
       </div>
 
-      <form method="POST" action="{{ route('admin.aqwa.member.photo', $user->id) }}" id="aqPhotoForm" style="margin-top:12px">
+      <form method="POST" action="{{ route('admin.aqwa.member.photo', $user->id) }}" id="aqPhotoForm" enctype="multipart/form-data" style="margin-top:12px">
         @csrf
         <input type="hidden" name="photo" id="aqPhotoInput">
+
+        <div class="aq-upload-alt">
+          <span class="aq-upload-or">atau</span>
+
+          <label class="aq-upload-label" for="aqPhotoFile">
+            <i class="fa-solid fa-upload"></i> Upload foto dari perangkat
+          </label>
+          <input type="file" name="photo_file" id="aqPhotoFile" accept="image/*" style="display:none">
+
+          <p class="aq-upload-name" id="aqPhotoFileName" hidden></p>
+
+          <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" id="aqPhotoSubmit" style="width:100%;justify-content:center;margin-top:8px" hidden>
+            <i class="fa-solid fa-floppy-disk"></i> Simpan foto
+          </button>
+        </div>
       </form>
 
       @if ($user->hasMemberPhoto())
@@ -494,8 +509,7 @@
     background: #0b0b16;
     aspect-ratio: 3 / 4;
     max-width: 320px;
-  }
-  .aq-cam[hidden] { display: none !important; }
+  }  .aq-cam[hidden] { display: none !important; }
   .aq-cam video {
     width: 100%; height: 100%;
     object-fit: cover;
@@ -525,6 +539,52 @@
     text-shadow: 0 1px 8px rgba(0, 0, 0, .85);
     padding: 0 12px;
   }
+
+  /* Alternatif upload file */
+  .aq-upload-alt {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .aq-upload-or {
+    display: block;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .aq-upload-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 10px;
+    background: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color .2s ease, background-color .2s ease;
+  }
+  .aq-upload-label:hover {
+    border-color: var(--aq-yellow);
+    background: #fffdf2;
+  }
+  .aq-upload-name {
+    margin: 8px 0 0;
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+    word-break: break-all;
+  }
+  .aq-upload-name[hidden] { display: none !important; }
 </style>
 @endpush
 
@@ -542,6 +602,9 @@
   var errorText = document.getElementById('aqCamErrorText');
   var form = document.getElementById('aqPhotoForm');
   var input = document.getElementById('aqPhotoInput');
+  var fileInput = document.getElementById('aqPhotoFile');
+  var fileName = document.getElementById('aqPhotoFileName');
+  var submitBtn = document.getElementById('aqPhotoSubmit');
 
   if (!wrap || !video || !startBtn) return;
 
@@ -580,31 +643,44 @@
       return;
     }
 
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } },
-      audio: false
-    })
-      .then(function (s) {
-        stream = s;
-        video.srcObject = s;
-        wrap.hidden = false;
-        if (startBtn) startBtn.hidden = true;
-        if (captureBtn) captureBtn.hidden = false;
-        if (stopBtn) stopBtn.hidden = false;
-        return video.play();
-      })
-      .catch(function (err) {
-        var msg = 'Tidak bisa membuka kamera.';
+    // Coba kamera depan dulu (foto member), lalu kamera apa pun.
+    var attempts = [
+      { video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } }, audio: false },
+      { video: { width: { ideal: 720 }, height: { ideal: 960 } }, audio: false },
+      { video: true, audio: false }
+    ];
 
-        if (err && err.name === 'NotAllowedError') {
-          msg = 'Izin kamera ditolak. Aktifkan izin kamera di browser.';
-        } else if (err && err.name === 'NotFoundError') {
-          msg = 'Kamera tidak ditemukan.';
-        }
-
-        showError(msg);
+    function tryNext(i) {
+      if (i >= attempts.length) {
+        showError('Tidak bisa membuka kamera. Gunakan upload file di bawah.');
         stop();
-      });
+        return;
+      }
+
+      navigator.mediaDevices.getUserMedia(attempts[i])
+        .then(function (s) {
+          stream = s;
+          video.srcObject = s;
+          wrap.hidden = false;
+          if (startBtn) startBtn.hidden = true;
+          if (captureBtn) captureBtn.hidden = false;
+          if (stopBtn) stopBtn.hidden = false;
+          return video.play();
+        })
+        .catch(function (err) {
+          // Izin ditolak: jangan coba kamera lain, langsung beri tahu.
+          if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+            showError('Izin kamera diblokir. Klik ikon kamera di address bar dan pilih "Allow", '
+              + 'atau gunakan upload file di bawah.');
+            stop();
+            return;
+          }
+
+          tryNext(i + 1);
+        });
+    }
+
+    tryNext(0);
   }
 
   function capture() {
@@ -624,6 +700,29 @@
   if (captureBtn) captureBtn.addEventListener('click', capture);
   if (stopBtn) stopBtn.addEventListener('click', stop);
   window.addEventListener('beforeunload', stop);
+
+  // Upload dari perangkat (alternatif kamera).
+  if (fileInput) {
+    fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+
+      if (!f) {
+        if (fileName) fileName.hidden = true;
+        if (submitBtn) submitBtn.hidden = true;
+        return;
+      }
+
+      // Data URL kamera tidak dipakai kalau user memilih file.
+      if (input) input.value = '';
+
+      if (fileName) {
+        fileName.hidden = false;
+        fileName.textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB)';
+      }
+
+      if (submitBtn) submitBtn.hidden = false;
+    });
+  }
 })();
 </script>
 @endpush

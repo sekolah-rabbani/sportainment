@@ -124,6 +124,39 @@ class AqwaUser extends Model
     }
 
     /**
+     * Foto member benar-benar bisa ditampilkan?
+     *
+     * Kolom bisa terisi tapi filenya tidak ada (mis. terhapus, atau path
+     * menunjuk ke file lain). Dipakai supaya UI tidak menampilkan gambar rusak.
+     */
+    public function memberPhotoExists(): bool
+    {
+        if (! $this->hasMemberPhoto()) {
+            return false;
+        }
+
+        return \App\Support\SharedImage::exists(
+            $this->member_photo_path,
+            $this->member_photo_url
+        );
+    }
+
+    /**
+     * Tanda tangan benar-benar bisa ditampilkan?
+     */
+    public function signatureExists(): bool
+    {
+        if (! $this->hasSignature()) {
+            return false;
+        }
+
+        return \App\Support\SharedImage::exists(
+            $this->signature_path,
+            $this->signature_url
+        );
+    }
+
+    /**
      * URL tanda tangan untuk ditampilkan di web.
      */
     public function signatureImageUrl(): ?string

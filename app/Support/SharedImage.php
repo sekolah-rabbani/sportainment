@@ -34,6 +34,28 @@ class SharedImage
     }
 
     /**
+     * Cek apakah gambar benar-benar bisa diambil (lokal atau dari project lain).
+     */
+    public static function exists(?string $path, ?string $url = null): bool
+    {
+        if (self::localPath($path) !== null) {
+            return true;
+        }
+
+        if ($path) {
+            $relative = ltrim($path, '/');
+
+            foreach (self::otherProjectRoots() as $root) {
+                if (is_file($root.'/public/'.$relative) || is_file($root.'/storage/app/public/'.$relative)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Ambil isi gambar sebagai binary (atau null).
      *
      * Urutan: file lokal → path project lain → URL tersimpan → URL publik.

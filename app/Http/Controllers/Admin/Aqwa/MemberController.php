@@ -171,14 +171,16 @@ class MemberController extends Controller
         $user = AqwaUser::findOrFail($id);
 
         $data = $request->validate([
-            'photo' => ['required', 'string'],
+            'photo' => ['nullable', 'string'],
+            'photo_file' => ['nullable', 'image', 'max:8192', 'mimes:jpg,jpeg,png,webp'],
         ], [
-            'photo.required' => 'Foto wajib diambil.',
+            'photo_file.image' => 'File harus berupa gambar.',
+            'photo_file.max' => 'Ukuran foto maksimal 8 MB.',
         ]);
 
-        $raw = (string) $data['photo'];
+        $raw = (string) ($data['photo'] ?? '');
 
-        // Terima data URL (dari kamera) atau path file lama.
+        // Terima data URL (dari kamera) atau file upload.
         if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $raw, $m)) {
             $binary = base64_decode(substr($raw, strlen($m[0])), true);
 
@@ -187,19 +189,30 @@ class MemberController extends Controller
             }
 
             $ext = $m[1] === 'jpeg' ? 'jpg' : $m[1];
-            $dir = public_path('assets/img/aqwa/members');
+        } elseif ($request->hasFile('photo_file')) {
+            $file = $request->file('photo_file');
+            $binary = @file_get_contents($file->getRealPath());
 
-            if (! is_dir($dir)) {
-                mkdir($dir, 0755, true);
+            if ($binary === false || strlen($binary) < 1000) {
+                return back()->with('error', 'File foto tidak bisa dibaca. Coba file lain.');
             }
 
-            $filename = 'member-'.$user->id.'-'.now('Asia/Jakarta')->format('YmdHis').'.'.$ext;
-            file_put_contents($dir.'/'.$filename, $binary);
-
-            $path = 'assets/img/aqwa/members/'.$filename;
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) ? ($ext === 'jpeg' ? 'jpg' : $ext) : 'jpg';
         } else {
-            return back()->with('error', 'Format foto tidak dikenali.');
+            return back()->with('error', 'Pilih foto dari perangkat atau ambil lewat kamera.');
         }
+
+        $dir = public_path('assets/img/aqwa/members');
+
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $filename = 'member-'.$user->id.'-'.now('Asia/Jakarta')->format('YmdHis').'.'.$ext;
+        file_put_contents($dir.'/'.$filename, $binary);
+
+        $path = 'assets/img/aqwa/members/'.$filename;
 
         // Hapus foto lama.
         if ($user->member_photo_path) {
