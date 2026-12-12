@@ -19,3 +19,10 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Izinkan kamera untuk halaman admin (scan QR presensi & foto member).
+# Tanpa ini, header bawaan server "Permissions-Policy: camera=()" membuat
+# browser memblokir getUserMedia sebelum sempat meminta izin ke pengguna.
+<IfModule mod_headers.c>
+    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
+</IfModule>

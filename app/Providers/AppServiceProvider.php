@@ -45,9 +45,13 @@ class AppServiceProvider extends ServiceProvider
                 ->whereNull('checked_out_at')
                 ->count());
 
+            // Pesanan yang perlu tindakan admin: belum lunas dan sudah
+            // dikonfirmasi user (atau tunai yang menunggu verifikasi).
             $view->with('navPendingOrder', \App\Models\Aqwa\AqwaOrder::where('status', 'unpaid')
-                ->whereIn('payment_type', ['cash', 'manual'])
-                ->whereNotNull('claimed_paid_at')
+                ->where(function ($q) {
+                    $q->whereNotNull('claimed_paid_at')
+                        ->orWhere('payment_type', 'cash');
+                })
                 ->count());
         });
     }
