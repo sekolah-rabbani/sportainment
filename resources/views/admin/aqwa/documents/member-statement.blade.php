@@ -54,9 +54,28 @@
     color: #000;
   }
 
-  /* Latar penuh halaman */
+  /* Latar penuh halaman (dipasang per halaman surat pernyataan) */
   .page-bg {
-    position: fixed;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 595.4pt;
+    height: 841.8pt;
+    z-index: 0;
+  }
+
+  /* Pembungkus satu halaman surat pernyataan */
+  .stmt-page {
+    position: relative;
+  }
+
+  /* Latar khusus halaman lampiran (hanya di halaman terakhir) */
+  .attach-page {
+    position: relative;
+  }
+
+  .attach-bg {
+    position: absolute;
     top: 0;
     left: 0;
     width: 595.4pt;
@@ -75,6 +94,9 @@
 
   /* Halaman 3 mulai lebih tinggi karena tidak ada judul bagian */
   .top-gap-sm { height: 108pt; }
+
+  /* Lampiran: kop-nya lebih tinggi (ada pita INVOICE), jadi konten digeser */
+  .top-gap-lampiran { height: 168pt; }
 
   /* ---------- Judul ---------- */
   .doc-title {
@@ -247,13 +269,13 @@
 </head>
 <body>
 
-@if ($letterhead)
-  <img class="page-bg" src="{{ $letterhead }}" alt="">
-@endif
-
 {{-- ==================== HALAMAN 1 ==================== --}}
-<div class="content">
-  <div class="top-gap"></div>
+<div class="stmt-page">
+  @if ($letterhead)
+    <img class="page-bg" src="{{ $letterhead }}" alt="">
+  @endif
+  <div class="content">
+    <div class="top-gap"></div>
 
   <p class="doc-title">SURAT PERNYATAAN</p>
   <p class="doc-subtitle" style="margin-bottom:8.2pt">KEANGGOTAAN, TATA TERTIB, DAN KESADARAN RISIKO</p>
@@ -341,11 +363,17 @@
       </td>
     </tr>
   </table>
+  </div>
 </div>
 
 {{-- ==================== HALAMAN 2 ==================== --}}
-<div class="pb"></div><div class="content">
-  <div class="top-gap"></div>
+<div class="pb"></div>
+<div class="stmt-page">
+  @if ($letterhead)
+    <img class="page-bg" src="{{ $letterhead }}" alt="">
+  @endif
+  <div class="content">
+    <div class="top-gap"></div>
 
   <p class="section-title">3. Tata Tertib Keselamatan &amp; Penggunaan Fasilitas</p>
 
@@ -462,11 +490,17 @@
       </td>
     </tr>
   </table>
+  </div>
 </div>
 
 {{-- ==================== HALAMAN 3 ==================== --}}
-<div class="pb"></div><div class="content">
-  <div class="top-gap-sm"></div>
+<div class="pb"></div>
+<div class="stmt-page">
+  @if ($letterhead)
+    <img class="page-bg" src="{{ $letterhead }}" alt="">
+  @endif
+  <div class="content">
+    <div class="top-gap-sm"></div>
 
 
   <table class="list">
@@ -557,11 +591,17 @@
     <p class="sign-name" style="margin-top:0">{{ $user->name }}</p>
     <p class="sign-caption">(Tanda Tangan &amp; Nama Jelas)</p>
   </div>
+  </div>
 </div>
 
 {{-- ==================== LAMPIRAN ==================== --}}
-<div class="pb"></div><div class="content">
-  <div class="top-gap"></div>
+<div class="pb"></div>
+<div class="attach-page">
+  @if ($letterheadLampiran)
+    <img class="attach-bg" src="{{ $letterheadLampiran }}" alt="">
+  @endif
+  <div class="content">
+  <div class="top-gap-lampiran"></div>
 
   <p class="attach-title">LAMPIRAN SURAT PERNYATAAN</p>
   <p class="attach-sub">
@@ -618,6 +658,7 @@
 
     <p class="sign-name" style="margin-top:4pt">{{ $user->name }}</p>
     <p class="sign-caption">(Tanda Tangan &amp; Nama Jelas)</p>
+  </div>
   </div>
 </div>
 

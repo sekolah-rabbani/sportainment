@@ -52,6 +52,7 @@ class AqwaMemberDocumentPdfService
             'photo' => $this->imageDataUri($user->member_photo_path, $user->member_photo_url),
             'letterhead' => $this->imageDataUri('assets/img/letterhead-aqwa.jpg')
                 ?? $this->imageDataUri('assets/img/letterhead-aqwa.png'),
+            'letterheadLampiran' => $this->imageDataUri('assets/img/letterhead-lampiran.jpg'),
             'issuedDate' => $issuedDate,
             'issuedDateLabel' => $issuedDate->locale('id')->translatedFormat('j F Y'),
             'documentNumber' => $document->document_number,
