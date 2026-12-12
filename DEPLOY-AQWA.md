@@ -284,8 +284,10 @@ Folder yang **harus writable**:
 
 ### 6.2 Migrasi lama yang tabelnya sudah ada
 
-Empat migrasi berikut **Pending** tapi tabelnya sudah ada di database
-(dibuat oleh versi Laravel 8 sebelumnya). **Jangan** dijalankan:
+**Sudah diperbaiki di rilis ini.** Empat migrasi bawaan Laravel berikut
+sebelumnya memakai `Schema::create` tanpa pengecekan, sehingga
+`php artisan migrate --force` gagal dengan `Table already exists` karena
+tabelnya sudah dibuat oleh versi Laravel 8 sebelumnya:
 
 | Migrasi | Tabel |
 |---|---|
@@ -294,22 +296,8 @@ Empat migrasi berikut **Pending** tapi tabelnya sudah ada di database
 | `2019_08_19_000000_create_failed_jobs_table` | `failed_jobs` |
 | `2019_12_14_000001_create_personal_access_tokens_table` | `personal_access_tokens` |
 
-Tandai sebagai sudah jalan:
-
-```bash
-php artisan tinker
-```
-
-```php
-DB::table('migrations')->insert([
-    ['migration' => '2014_10_12_000000_create_users_table', 'batch' => 1],
-    ['migration' => '2014_10_12_100000_create_password_resets_table', 'batch' => 1],
-    ['migration' => '2019_08_19_000000_create_failed_jobs_table', 'batch' => 1],
-    ['migration' => '2019_12_14_000001_create_personal_access_tokens_table', 'batch' => 1],
-]);
-```
-
-> Cek dulu: `php artisan migrate:status`
+Sekarang semuanya dibungkus `Schema::hasTable()` dan aman dijalankan. Tidak
+ada langkah manual yang diperlukan — cukup `php artisan migrate --force`.
 
 ### 6.3 Backup sebelum migrate
 
@@ -437,7 +425,7 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | Tanda tangan 404 di admin | `public/storage` belum ada | `php artisan storage:link` |
 | Tanda tangan tetap 404 | Path sibling beda | Isi `AQWA_SIBLING_PATH` di `.env` |
 | Foto member tidak bisa diupload | Folder tidak writable | `chmod -R ug+rwX public/assets/img` |
-| `Table 'users' already exists` | Migrasi lama tanpa guard | Lihat bagian **6.2** |
+| `Table 'users' already exists` | Migrasi lama tanpa guard | Sudah diperbaiki di rilis ini; lihat **6.2** |
 | QR poster tidak muncul | `gd` tanpa WebP | Install `php-gd` dengan WebP |
 | Kamera tidak terbuka / tidak ada prompt izin | `Permissions-Policy: camera=()` dari server atau Cloudflare | Lihat bagian **1.3** |
 | Foto member tidak muncul di presensi | `member_photo_path` menunjuk file salah | Jalankan migrasi **6.4**, lalu unggah ulang foto |
