@@ -53,6 +53,7 @@ class ReferralController extends Controller
             'max_discount' => (int) AqwaSetting::get('referral_max_discount', 50000),
             'valid_days' => (int) AqwaSetting::get('referral_valid_days', 370),
             'max_active' => (int) AqwaSetting::get('referral_max_active_vouchers', 2),
+            'first_transaction_only' => (bool) AqwaSetting::get('referral_first_transaction_only', true),
         ];
 
         $vouchers = AqwaVoucher::with('owner')
@@ -85,6 +86,7 @@ class ReferralController extends Controller
         ]);
 
         AqwaSetting::put('referral_enabled', $request->boolean('referral_enabled'), 'boolean');
+        AqwaSetting::put('referral_first_transaction_only', $request->boolean('referral_first_transaction_only'), 'boolean');
         AqwaSetting::put('referral_discount_percent', (int) $data['referral_discount_percent'], 'integer');
         AqwaSetting::put('referral_max_discount', (int) $data['referral_max_discount'], 'integer');
         AqwaSetting::put('referral_valid_days', (int) $data['referral_valid_days'], 'integer');

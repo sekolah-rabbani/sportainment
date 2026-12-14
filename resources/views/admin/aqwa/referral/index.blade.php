@@ -40,6 +40,18 @@
             <span>Aktifkan program referral</span>
           </label>
 
+          <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;cursor:pointer;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+            <input type="checkbox" name="referral_first_transaction_only" value="1" style="margin-top:2px" @checked($settings['first_transaction_only'])>
+            <span>
+              <strong style="display:block">Hanya untuk transaksi pertama</strong>
+              <small style="color:var(--muted);font-size:11.5px">
+                Kode referral hanya bisa dipakai member yang belum pernah punya
+                transaksi lunas. Mencegah celah member lama membuat akun baru
+                lalu memakai kode referralnya sendiri berulang kali.
+              </small>
+            </span>
+          </label>
+
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <div>
               <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
@@ -86,6 +98,9 @@
             berlaku {{ $settings['valid_days'] }} hari, hanya untuk dirinya.
             Maksimal {{ $settings['max_active'] }} voucher aktif per member — kalau penuh,
             referral berikutnya dilewati.
+            @if ($settings['first_transaction_only'])
+              Kode referral hanya berlaku untuk transaksi pertama member baru.
+            @endif
           </div>
 
           <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" style="justify-content:center">
