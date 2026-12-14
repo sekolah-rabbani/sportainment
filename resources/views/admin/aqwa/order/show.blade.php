@@ -318,6 +318,42 @@
           </div>
         @endif
 
+        {{-- RIWAYAT PEMBAYARAN (di luar form verifikasi: HTML tidak
+             mengizinkan form bersarang, dan form bersarang membuat tombol
+             simpan tidak berfungsi) --}}
+        @if ($order->orderPayments->count())
+          <div style="margin-bottom:16px">
+            <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px">
+              Pembayaran tercatat
+            </p>
+
+            <div style="display:flex;flex-direction:column;gap:8px">
+              @foreach ($order->orderPayments as $pay)
+                <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+                  <div style="flex:1 1 auto;min-width:0">
+                    <strong style="display:block;font-size:13px">{{ $pay->method_label }}</strong>
+                    <small style="color:var(--muted);font-size:11.5px">
+                      {{ $pay->paid_at?->translatedFormat('d M Y') ?? '—' }}
+                      @if ($pay->received_by_name) &middot; oleh {{ $pay->received_by_name }} @endif
+                      @if ($pay->note) &middot; {{ $pay->note }} @endif
+                    </small>
+                  </div>
+                  <strong style="font-size:13px;white-space:nowrap">Rp {{ number_format($pay->amount, 0, ',', '.') }}</strong>
+
+                  <form method="POST" action="{{ route('admin.aqwa.order.payment.delete', [$order->id, $pay->id]) }}"
+                        data-confirm="Hapus baris pembayaran ini? Total akan dihitung ulang.">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="color:var(--danger);padding:4px 8px">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              @endforeach
+            </div>
+          </div>
+        @endif
+
         <form method="POST" action="{{ route('admin.aqwa.order.verify', $order->id) }}" id="aqPayForm">
           @csrf
 
@@ -344,40 +380,6 @@
               </div>
             @endif
           </div>
-
-          {{-- RIWAYAT PEMBAYARAN --}}
-          @if ($order->orderPayments->count())
-            <div style="margin-bottom:16px">
-              <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px">
-                Pembayaran tercatat
-              </p>
-
-              <div style="display:flex;flex-direction:column;gap:8px">
-                @foreach ($order->orderPayments as $pay)
-                  <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
-                    <div style="flex:1 1 auto;min-width:0">
-                      <strong style="display:block;font-size:13px">{{ $pay->method_label }}</strong>
-                      <small style="color:var(--muted);font-size:11.5px">
-                        {{ $pay->paid_at?->translatedFormat('d M Y') ?? '—' }}
-                        @if ($pay->received_by_name) &middot; oleh {{ $pay->received_by_name }} @endif
-                        @if ($pay->note) &middot; {{ $pay->note }} @endif
-                      </small>
-                    </div>
-                    <strong style="font-size:13px;white-space:nowrap">Rp {{ number_format($pay->amount, 0, ',', '.') }}</strong>
-
-                    <form method="POST" action="{{ route('admin.aqwa.order.payment.delete', [$order->id, $pay->id]) }}"
-                          data-confirm="Hapus baris pembayaran ini? Total akan dihitung ulang.">
-                      @csrf
-                      @method('DELETE')
-                      <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="color:var(--danger);padding:4px 8px">
-                        <i class="fa-solid fa-trash"></i>
-                      </button>
-                    </form>
-                  </div>
-                @endforeach
-              </div>
-            </div>
-          @endif
 
           {{-- BARIS PEMBAYARAN BARU --}}
           <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px">
@@ -440,6 +442,79 @@
         </form>
       </div>
     @else
+      {{-- PESANAN LUNAS: tampilkan rincian pembayaran, bukan sekadar status --}}
+      <div class="adm-card" style="margin-bottom:16px">
+        <div class="adm-card-head">
+          <h3>Rincian pembayaran</h3>
+          <span class="aq-badge {{ $order->payment_status === 'overpaid' ? 'aq-badge-warn' : 'aq-badge-ok' }}">
+            {{ $order->payment_status_label }}
+          </span>
+        </div>
+
+        <div class="aq-member-rows" style="margin-top:0">
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Total tagihan</span>
+            <strong>Rp {{ number_format($order->total, 0, ',', '.') }}</strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Total dibayar</span>
+            <strong style="color:var(--ok)">Rp {{ number_format($order->paid_total, 0, ',', '.') }}</strong>
+          </div>
+          @if ($order->overpaid > 0)
+            <div class="aq-member-row" style="border-color:var(--line)">
+              <span style="color:var(--muted)">Kelebihan bayar</span>
+              <strong style="color:var(--warn, #b8860b)">Rp {{ number_format($order->overpaid, 0, ',', '.') }}</strong>
+            </div>
+          @endif
+          @if ($order->outstanding > 0)
+            <div class="aq-member-row" style="border-color:var(--line)">
+              <span style="color:var(--muted)">Sisa tagihan</span>
+              <strong style="color:var(--danger)">Rp {{ number_format($order->outstanding, 0, ',', '.') }}</strong>
+            </div>
+          @endif
+        </div>
+
+        @if ($order->orderPayments->count())
+          <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px">
+            Cara bayar ({{ $order->orderPayments->count() }} transaksi)
+          </p>
+
+          <div style="display:flex;flex-direction:column;gap:8px">
+            @foreach ($order->orderPayments as $pay)
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+                <div style="flex:1 1 auto;min-width:0">
+                  <strong style="display:block;font-size:13px">{{ $pay->method_label }}</strong>
+                  <small style="color:var(--muted);font-size:11.5px">
+                    {{ $pay->paid_at?->translatedFormat('d M Y') ?? '—' }}
+                    @if ($pay->received_by_name) &middot; oleh {{ $pay->received_by_name }} @endif
+                    @if ($pay->note) &middot; {{ $pay->note }} @endif
+                  </small>
+                </div>
+                <strong style="font-size:13px;white-space:nowrap">Rp {{ number_format($pay->amount, 0, ',', '.') }}</strong>
+              </div>
+            @endforeach
+          </div>
+
+          @if ($order->orderPayments->count() > 1)
+            <p style="font-size:11.5px;color:var(--muted);margin:10px 0 0">
+              Pembayaran dilakukan dengan {{ $order->orderPayments->count() }} metode/transaksi (cicilan).
+            </p>
+          @endif
+        @else
+          <p style="font-size:12px;color:var(--muted);margin:12px 0 0">
+            Tidak ada rincian pembayaran tercatat untuk pesanan ini.
+          </p>
+        @endif
+
+        @if ($order->verified_by_name || $order->verified_at)
+          <p style="font-size:11.5px;color:var(--muted);margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)">
+            Diverifikasi
+            @if ($order->verified_by_name) oleh <strong>{{ $order->verified_by_name }}</strong> @endif
+            @if ($order->verified_at) pada {{ $order->verified_at->translatedFormat('d F Y, H:i') }} WIB @endif
+          </p>
+        @endif
+      </div>
+
       <div class="adm-card">
         <div class="adm-card-head"><h3>Status</h3></div>
         <div class="aq-empty" style="padding:24px">
