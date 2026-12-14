@@ -229,9 +229,16 @@ class AqwaOrder extends Model
 
     /**
      * Label metode lengkap, mis. "Transfer manual — BCA Syariah".
+     *
+     * Untuk cash, jangan tampilkan nama bank: pesanan tunai tidak punya
+     * rekening tujuan, dan kode metode lama bisa saja berisi kode bank.
      */
     public function getPaymentMethodLabelAttribute(): string
     {
+        if ($this->payment_type === 'cash') {
+            return 'Bayar di tempat';
+        }
+
         $method = $this->payment_method_detail;
 
         if ($method) {
