@@ -27,6 +27,9 @@ class AqwaReferralVoucherMail extends Mailable
     {
         return new Envelope(
             subject: 'Kamu dapat voucher referral dari AQWA',
+            // Email ini dikirim dari web Sportainment utama tapi isinya
+            // tentang AQWA, jadi nama pengirim diberi awalan.
+            from: \App\Support\AqwaMailIdentity::from(),
         );
     }
 
