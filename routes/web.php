@@ -21,6 +21,20 @@ use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/auth.php';
 
+/*
+|--------------------------------------------------------------------------
+| Halaman "under maintenance" untuk login
+|--------------------------------------------------------------------------
+|
+| Situs publik tetap berjalan normal. Yang dibatasi hanya halaman login:
+| pengunjung melihat halaman maintenance, sedangkan admin bisa masuk lewat
+| tautan kecil di bagian bawah.
+|
+*/
+Route::get('/maintenance', [\App\Http\Controllers\MaintenanceController::class, 'index'])->name('maintenance.index');
+Route::get('/admin-login', [\App\Http\Controllers\MaintenanceController::class, 'showLogin'])->name('maintenance.admin.login');
+Route::post('/admin-login', [\App\Http\Controllers\MaintenanceController::class, 'login'])->name('maintenance.admin.login.post');
+
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::get('/jadwal', [ScheduleController::class, 'index'])->name('jadwal');

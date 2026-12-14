@@ -3,9 +3,20 @@
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
+/*
+| Halaman login publik dialihkan ke halaman "under maintenance" karena
+| pendaftaran/booking sedang ditutup sementara. Halaman publik lain tetap
+| berjalan normal supaya informasi Sportainment tetap bisa diakses.
+|
+| Admin masuk lewat /admin-login (lihat routes/web.php).
+| Untuk membuka login kembali, pulihkan dua route di bawah.
+*/
 Route::middleware(['guest'])->group(function () {
-    Route::get('/login', [UserController::class, 'index'])->name('login');
-    Route::post('login', [UserController::class, 'customLogin'])->name('login.post');
+    // Halaman login dialihkan ke maintenance, tapi nama route 'login' tetap
+    // ada supaya tautan "Masuk" di header situs tidak error.
+    Route::get('/login', fn () => redirect()->route('maintenance.index'))->name('login');
+    Route::post('login', fn () => redirect()->route('maintenance.index'))->name('login.post');
+
     Route::get('register', [UserController::class, 'register'])->name('register');
     Route::post('register', [UserController::class, 'customRegistration'])->name('register.post');
     Route::get('verification', [UserController::class, 'verification'])->name('verification');
