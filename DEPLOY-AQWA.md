@@ -402,6 +402,37 @@ Folder yang **harus writable**:
 > jalankan `php artisan migrate --force` dari project aqwa sebelum mengubah
 > paket lewat admin.
 
+### 6.1c Notifikasi Telegram (dari sisi admin)
+
+Halaman **AQWA → Pengaturan → Notifikasi Telegram** dipakai untuk mengisi token
+bot dan Chat ID grup. Semua nilai disimpan di `aq_settings` (tabel bersama),
+jadi **tidak perlu deploy ulang** saat nilainya berubah.
+
+| Key | Isi |
+|---|---|
+| `telegram_bot_token` | Token dari @BotFather |
+| `telegram_admin_chat_id` | Group ID info operasional |
+| `telegram_developer_chat_id` | Group ID error & log teknis |
+| `telegram_admin_enabled` | Saklar kanal admin |
+| `telegram_developer_enabled` | Saklar kanal developer |
+| `telegram_error_alerts` | Kirim error aplikasi ke developer |
+
+Dari sisi admin, pesan dikirim untuk:
+
+| Event | Kanal |
+|---|---|
+| Verifikasi pembayaran (`order.paid`) | admin |
+| Penolakan pesanan (`order.rejected`) | admin |
+| Error server 5xx (`error`) | developer |
+
+Validasi, 401, 403, dan 404 **tidak** dikirim supaya grup tidak banjir.
+
+**Tidak perlu migrasi di project ini** — tabel `aq_telegram_logs` dan key
+pengaturan dibuat oleh migrasi `0001_01_01_000023_add_telegram_notifications`
+di project **aqwa**. Jalankan migrasi dari project aqwa lebih dulu.
+
+**Tidak perlu worker queue** — pengiriman berjalan setelah response.
+
 ### 6.1b Fitur baru di rilis ini
 
 | Fitur | File utama |
@@ -570,6 +601,8 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | Harga tampil dobel / salah coret | Data lama belum dipindah | Jalankan migrasi `000021` (memindahkan otomatis) |
 | Gambar hero tidak berubah di aqwa | `image_url` kosong | Upload ulang dari admin, atau isi `image_url` di `aq_mst_hero_slides` |
 | Bukti transfer 404 di admin | File ada di project aqwa dan `AQWA_PUBLIC_URL` salah | Periksa `AQWA_PUBLIC_URL` di `.env` |
+| Menu Notifikasi Telegram error | Migrasi `000023` belum jalan di project aqwa | `cd` ke aqwa, `php artisan migrate --force` |
+| Telegram tidak terkirim | Token/chat ID kosong | Isi di halaman Notifikasi Telegram, lihat **6.1c** |
 | 403 di `/admin/aqwa` | `is_admin` bukan 1 | Lihat bagian **7** |
 | 500 di semua halaman | Cache lama | `php artisan optimize:clear` |
 

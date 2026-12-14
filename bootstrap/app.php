@@ -37,5 +37,24 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Kirim error tak terduga ke grup developer Telegram.
+        // Hanya untuk error server (5xx), bukan validasi/404 yang wajar.
+        $exceptions->report(function (\Throwable $e) {
+            if ($e instanceof \Illuminate\Validation\ValidationException
+                || $e instanceof \Illuminate\Auth\AuthenticationException
+                || $e instanceof \Illuminate\Auth\Access\AuthorizationException
+                || $e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException
+                || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                return;
+            }
+
+            try {
+                app(\App\Services\Aqwa\AqwaTelegramService::class)->alertError($e, [
+                    'URL' => request()?->fullUrl(),
+                    'User' => auth()->user()?->email ?? 'guest',
+                ]);
+            } catch (\Throwable) {
+                // Jangan pernah menggagalkan pelaporan error.
+            }
+        });
     })->create();

@@ -165,6 +165,33 @@ class OrderController extends Controller
             $message .= ' '.$amountNote.'.';
         }
 
+        // Info ke grup admin Telegram (tidak pernah menggagalkan verifikasi).
+        try {
+            $membership = $order->memberships()->latest('id')->first();
+
+            $lines = [
+                '<b>✅ Pembayaran diverifikasi (admin)</b>',
+                '',
+                '<b>Referensi</b>: '.e((string) $order->reference),
+                '<b>Member</b>: '.e((string) $order->user?->name),
+                '<b>Paket</b>: '.e((string) $order->plan?->name),
+                '<b>Diterima</b>: Rp'.number_format($paidAmount, 0, ',', '.'),
+                '<b>Tanggal</b>: '.$paymentDate->translatedFormat('d F Y'),
+            ];
+
+            if ($membership) {
+                $lines[] = '<b>Kode member</b>: '.e((string) $membership->member_code);
+            }
+
+            $lines[] = '<b>Oleh</b>: '.e((string) (auth()->user()->name ?? 'Admin'));
+            $lines[] = '';
+            $lines[] = '<i>'.now('Asia/Jakarta')->translatedFormat('d F Y, H:i').' WIB</i>';
+
+            app(\App\Services\Aqwa\AqwaTelegramService::class)->toAdmin(implode("\n", $lines), 'order.paid');
+        } catch (\Throwable $e) {
+            \Log::warning('Telegram verifikasi gagal', ['error' => $e->getMessage()]);
+        }
+
         return back()->with('success', $message);
     }
 
@@ -184,6 +211,21 @@ class OrderController extends Controller
             'verified_at' => $this->attendance->now(),
             'verified_by_name' => auth()->user()->name ?? 'Admin',
         ]);
+
+        try {
+            app(\App\Services\Aqwa\AqwaTelegramService::class)->toAdmin(implode("\n", [
+                '<b>❌ Pesanan ditolak (admin)</b>',
+                '',
+                '<b>Referensi</b>: '.e((string) $order->reference),
+                '<b>Member</b>: '.e((string) $order->user?->name),
+                '<b>Alasan</b>: '.e((string) $data['note']),
+                '<b>Oleh</b>: '.e((string) (auth()->user()->name ?? 'Admin')),
+                '',
+                '<i>'.now('Asia/Jakarta')->translatedFormat('d F Y, H:i').' WIB</i>',
+            ]), 'order.rejected');
+        } catch (\Throwable $e) {
+            \Log::warning('Telegram penolakan gagal', ['error' => $e->getMessage()]);
+        }
 
         return back()->with('success', 'Pesanan ditolak.');
     }

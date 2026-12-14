@@ -90,6 +90,11 @@
             <a href="{{ route('admin.aqwa.content.payment') }}" class="{{ request()->routeIs('admin.aqwa.content.payment*') ? 'active' : '' }}">
                 <i class="fa-solid fa-credit-card"></i> Metode Bayar
             </a>
+
+            <span class="adm-nav-label">Pengaturan</span>
+            <a href="{{ route('admin.aqwa.telegram.index') }}" class="{{ request()->routeIs('admin.aqwa.telegram.*') ? 'active' : '' }}">
+                <i class="fa-brands fa-telegram"></i> Notifikasi Telegram
+            </a>
         </nav>
 
         <div class="adm-sidebar-foot">
