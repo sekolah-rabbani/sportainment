@@ -16,6 +16,9 @@ class AqwaVoucher extends Model
 
     protected $fillable = [
         'code',
+        'owner_user_id',
+        'source',
+        'note',
         'name',
         'type',
         'value',

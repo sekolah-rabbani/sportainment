@@ -99,6 +99,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::post('telegram/tes', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'test'])->name('telegram.test');
         Route::delete('telegram/log', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'clearLogs'])->name('telegram.clear');
 
+        // Referral & voucher personal
+        Route::get('referral', [\App\Http\Controllers\Admin\Aqwa\ReferralController::class, 'index'])->name('referral.index');
+        Route::put('referral/pengaturan', [\App\Http\Controllers\Admin\Aqwa\ReferralController::class, 'updateSettings'])->name('referral.settings');
+
         // Member
         Route::get('member', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'index'])->name('member.index');
         Route::get('member/{id}', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'show'])->name('member.show');

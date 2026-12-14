@@ -402,6 +402,22 @@ Folder yang **harus writable**:
 > jalankan `php artisan migrate --force` dari project aqwa sebelum mengubah
 > paket lewat admin.
 
+### 6.1e Referral & voucher personal
+
+Halaman **AQWA → Pengaturan → Referral & Voucher** untuk:
+
+| Bagian | Isi |
+|---|---|
+| Pengaturan | Saklar aktif, potongan %, maks potongan, masa berlaku, batas voucher aktif |
+| Daftar referral | Siapa mengajak siapa, status, voucher yang terbit |
+| Voucher referral | 30 voucher terbaru beserta status (aktif/dipakai/kedaluwarsa) |
+
+Saat admin memverifikasi pembayaran, voucher referral untuk pengajak dibuat
+otomatis (kalau order itu memakai kode referral).
+
+**Tidak perlu migrasi di project ini** — tabel `aq_referrals` dan kolom baru
+dibuat oleh migrasi `0001_01_01_000025_add_referrals` di project **aqwa**.
+
 ### 6.1d Pembayaran bertahap (split payment)
 
 Panel **Verifikasi pembayaran** di halaman pesanan sekarang mendukung
@@ -627,6 +643,7 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | Telegram tidak terkirim | Token/chat ID kosong | Isi di halaman Notifikasi Telegram, lihat **6.1c** |
 | Form pembayaran bertahap tidak muncul | Migrasi `000024` belum jalan di project aqwa | `cd` ke aqwa, `php artisan migrate --force`, lihat **6.1d** |
 | Total pembayaran tidak terhitung | Kolom `paid_total` belum ada | Jalankan migrasi `000024` |
+| Menu Referral error | Migrasi `000025` belum jalan di project aqwa | `cd` ke aqwa, `php artisan migrate --force` |
 | 403 di `/admin/aqwa` | `is_admin` bukan 1 | Lihat bagian **7** |
 | 500 di semua halaman | Cache lama | `php artisan optimize:clear` |
 
