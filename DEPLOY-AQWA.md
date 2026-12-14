@@ -98,39 +98,100 @@ curl -s "https://sportainmentrabbani.id/api/jadwal?start=2026-12-20" | head -c 6
 # belum aktif (pastikan public/index.php ikut ter-upload).
 ```
 
-### 1.3 Header `Permissions-Policy` dan Cloudflare
+### 1.3 Header `Permissions-Policy` — kamera diblokir server
 
-Server produksi mengirim `Permissions-Policy: camera=()` dari konfigurasi global
-Apache (bukan dari Cloudflare — `cdn-cgi/trace` tidak mengirim header ini).
-Middleware dan `.htaccess` di repo ini menimpanya menjadi `camera=(self)`.
+**Gejala:** tombol "Buka kamera" menampilkan "Izin kamera diblokir", tapi
+browser **tidak pernah** menampilkan prompt izin. Di DevTools Console muncul
+`Permissions policy violation: camera is not allowed in this document`.
 
-**Penting:** `Header set` saja **tidak** menghapus header global, sehingga
-response berisi **dua** header dan browser memakai yang paling ketat
-(`camera=()`). Karena itu `.htaccess` sekarang memakai `Header unset` lebih
-dulu:
+**Penyebab:** origin server mengirim `Permissions-Policy: camera=()`. Header ini
+memblokir kamera di level dokumen, sehingga `getUserMedia()` langsung gagal
+dengan `NotAllowedError` **tanpa** sempat meminta izin ke pengguna. Cek di
+Console:
 
-```apache
-<IfModule mod_headers.c>
-    Header unset Permissions-Policy
-    Header always unset Permissions-Policy
-    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
-</IfModule>
+```js
+await navigator.permissions.query({ name: 'camera' })  // -> state: "denied"
 ```
 
-Kalau `mod_headers` tidak aktif di server, header global tidak bisa ditimpa dari
-`.htaccess`. Perbaiki di salah satu tempat berikut:
+Kalau `state` sudah `"denied"` sebelum pengguna memilih apa pun, blokirnya dari
+server, bukan dari pengguna.
 
-1. **Cloudflare → Rules → Transform Rules → Modify Response Header** — set
-   `Permissions-Policy` ke `camera=(self), microphone=(), geolocation=(self)`
-   (Transform Rule *mengganti*, bukan menambah).
-2. **Konfigurasi vhost Apache** — hapus baris `Header set Permissions-Policy`
-   yang mengirim `camera=()`.
+**Cara membedakan blokir server vs blokir pengguna** — ukur waktunya:
 
-Cek hasilnya — harus muncul **satu** baris saja:
+```js
+const t0 = performance.now();
+try { await navigator.mediaDevices.getUserMedia({ video: true }); }
+catch (e) { console.log(e.name, performance.now() - t0, 'ms'); }
+```
+
+| Hasil | Arti |
+|---|---|
+| Gagal `NotAllowedError` dalam **< 50 ms** | Diblokir **server** — prompt tidak akan pernah muncul |
+| Menggantung beberapa detik lalu `NotAllowedError` | Diblokir **pengguna** — prompt muncul, Anda menekan Block |
+| Menggantung lalu berhasil | Prompt muncul, Anda menekan Allow |
+
+Kalau gagal dalam hitungan milidetik, jangan buang waktu mengurus setting
+browser atau ikon gembok di address bar — blokirnya dari header server.
+
+**Origin server adalah nginx, bukan Apache.** Buktinya, halaman 403 bawaan
+server:
+
+```
+<html><head><title>403 Forbidden</title></head>
+<body><center><h1>403 Forbidden</h1></center>
+<hr><center>nginx/1.30.7</center></body></html>
+```
+
+Konsekuensinya **`public/.htaccess` diabaikan** untuk header. Blok
+`Header unset` / `Header set` di `.htaccess` tidak akan berefek — sudah
+dibuktikan: setelah `.htaccess` di-deploy, file statis tetap hanya menerima
+`camera=()`, tanpa `camera=(self)`.
+
+**Perbaikan — pilih salah satu:**
+
+**A. Ubah konfigurasi nginx (paling rapi).** Cari baris yang mengirim header
+`camera=()` (biasanya di `/etc/nginx/nginx.conf`, `conf.d/*.conf`, atau
+`sites-available/*`), lalu ubah atau hapus:
+
+```nginx
+# HAPUS atau UBAH baris seperti ini:
+# add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+# Menjadi:
+add_header Permissions-Policy "camera=(self), microphone=(), geolocation=(self)" always;
+```
+
+Kalau baris itu ada di level `http { }` (berlaku semua vhost), lebih baik
+dihapus di sana dan ditambahkan per-vhost supaya aqwa tidak ikut berubah.
+
+Lalu:
 
 ```bash
-curl -sI https://sportainmentrabbani.id/admin/aqwa/presensi | grep -i permissions-policy
+sudo nginx -t && sudo systemctl reload nginx
 ```
+
+**B. Cloudflare Transform Rule (tanpa akses server).** Kalau tidak bisa mengubah
+nginx, pakai **Cloudflare → Rules → Transform Rules → Modify Response Header**:
+
+- Action: **Set static**
+- Header name: `Permissions-Policy`
+- Value: `camera=(self), microphone=(), geolocation=(self)`
+
+Transform Rule **mengganti** header, bukan menambah, jadi hasil akhirnya hanya
+satu header. Ini bekerja meskipun origin mengirim `camera=()`.
+
+**Cek berhasil** — harus muncul **satu** baris saja, dan nilainya `camera=(self)`:
+
+```bash
+curl -sI https://sportainmentrabbani.id/login | grep -i permissions-policy
+```
+
+Kalau masih dua baris, perbaikan belum aktif. Kalau satu baris tapi masih
+`camera=()`, berarti masih ada `add_header` lain di nginx.
+
+> **Catatan:** middleware `AllowCamera` dan blok `.htaccess` tetap dipertahankan
+> sebagai lapis kedua — berguna kalau suatu saat server dipindah ke Apache.
+> Tapi selama origin-nya nginx, keduanya tidak bisa menang melawan header nginx.
 
 ---
 
@@ -473,7 +534,8 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | Foto member tidak bisa diupload | Folder tidak writable | `chmod -R ug+rwX public/assets/img` |
 | `Table 'users' already exists` | Migrasi lama tanpa guard | Sudah diperbaiki di rilis ini; lihat **6.2** |
 | QR poster tidak muncul | `gd` tanpa WebP | Install `php-gd` dengan WebP |
-| Kamera tidak terbuka / tidak ada prompt izin | `Permissions-Policy: camera=()` dari server atau Cloudflare | Lihat bagian **1.3** |
+| Kamera tidak terbuka / tidak ada prompt izin | `Permissions-Policy: camera=()` dari **nginx** (bukan Cloudflare, bukan `.htaccess`) | Lihat bagian **1.3** — ubah `add_header` di nginx atau pakai Cloudflare Transform Rule |
+| `navigator.permissions.query({name:'camera'})` → `denied` tanpa prompt | Blokir dari server, bukan dari pengguna | Lihat bagian **1.3** |
 | Foto member tidak muncul di presensi | `member_photo_path` menunjuk file salah | Jalankan migrasi **6.4**, lalu unggah ulang foto |
 | Pencarian presensi kosong di production | Kode member tidak ada di `aq_memberships` | Sudah diperbaiki: lookup juga membaca `aq_users.member_code`, nama, telepon |
 | **Semua** pencarian / filter / pagination kosong di production | `QUERY_STRING` berisi path + query | Lihat bagian **1.2b** — pastikan `bootstrap/fix-query-string.php` dan `public/index.php` ter-upload |

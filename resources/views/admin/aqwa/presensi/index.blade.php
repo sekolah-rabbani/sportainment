@@ -437,8 +437,29 @@
         })
         .catch(function (err) {
           if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
-            showError('Izin kamera diblokir. Klik ikon kamera di address bar dan pilih "Allow", '
-              + 'atau gunakan pencarian manual di bawah.');
+            // Bedakan blokir oleh server (Permissions-Policy) dari blokir oleh
+            // pengguna. Kalau server memblokir, prompt izin tidak akan pernah
+            // muncul sehingga menyuruh klik ikon kamera hanya menyesatkan.
+            if (navigator.permissions && navigator.permissions.query) {
+              navigator.permissions.query({ name: 'camera' })
+                .then(function (p) {
+                  if (p.state === 'denied') {
+                    showError('Kamera diblokir oleh server (header Permissions-Policy), bukan oleh browser. '
+                      + 'Admin server perlu mengizinkan kamera. Sementara ini gunakan pencarian manual di bawah.');
+                  } else {
+                    showError('Izin kamera diblokir. Klik ikon kamera di address bar dan pilih "Allow", '
+                      + 'atau gunakan pencarian manual di bawah.');
+                  }
+                })
+                .catch(function () {
+                  showError('Izin kamera diblokir. Klik ikon kamera di address bar dan pilih "Allow", '
+                    + 'atau gunakan pencarian manual di bawah.');
+                });
+            } else {
+              showError('Izin kamera diblokir. Klik ikon kamera di address bar dan pilih "Allow", '
+                + 'atau gunakan pencarian manual di bawah.');
+            }
+
             stop();
             return;
           }
