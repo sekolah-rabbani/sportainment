@@ -89,6 +89,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('pesanan', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'index'])->name('order.index');
         Route::get('pesanan/{id}', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'show'])->name('order.show');
         Route::post('pesanan/{id}/verifikasi', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'verify'])->name('order.verify');
+        Route::delete('pesanan/{id}/pembayaran/{paymentId}', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'deletePayment'])->name('order.payment.delete');
         Route::post('pesanan/{id}/tolak', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'reject'])->name('order.reject');
         Route::get('pesanan/{id}/bukti', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'proof'])->name('order.proof');
 

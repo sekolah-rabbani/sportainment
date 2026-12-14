@@ -316,36 +316,89 @@
           </div>
         @endif
 
-        <form method="POST" action="{{ route('admin.aqwa.order.verify', $order->id) }}"
-              data-confirm="Verifikasi pembayaran pesanan ini?">
+        <form method="POST" action="{{ route('admin.aqwa.order.verify', $order->id) }}" id="aqPayForm">
           @csrf
 
-          <div style="display:flex;flex-direction:column;gap:12px">
-            <div>
-              <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
-                Nominal diterima
-              </label>
-              <input type="number" name="paid_amount" min="0" step="1"
-                     value="{{ old('paid_amount', $order->total) }}"
-                     style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
-              <p style="font-size:11px;color:var(--muted);margin-top:5px">
-                Total tagihan: <strong>Rp {{ number_format($order->total, 0, ',', '.') }}</strong>.
-                Boleh berbeda (mis. transfer tanpa kode unik) — akan dicatat sebagai selisih.
-              </p>
+          {{-- RINGKASAN TAGIHAN --}}
+          <div style="background:#f7f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:6px">
+              <span style="color:var(--muted)">Total tagihan</span>
+              <strong>Rp {{ number_format($order->total, 0, ',', '.') }}</strong>
             </div>
+            <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:6px">
+              <span style="color:var(--muted)">Sudah dibayar</span>
+              <strong style="color:var(--ok)">Rp {{ number_format($order->paid_total, 0, ',', '.') }}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;padding-top:8px;border-top:1px solid var(--line)">
+              <span style="color:var(--muted)">Sisa tagihan</span>
+              <strong style="color:{{ $order->outstanding > 0 ? 'var(--danger)' : 'var(--ok)' }}">
+                Rp {{ number_format($order->outstanding, 0, ',', '.') }}
+              </strong>
+            </div>
+            @if ($order->overpaid > 0)
+              <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-top:6px">
+                <span style="color:var(--muted)">Kelebihan bayar</span>
+                <strong style="color:var(--warn, #b8860b)">Rp {{ number_format($order->overpaid, 0, ',', '.') }}</strong>
+              </div>
+            @endif
+          </div>
 
-            <div>
-              <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
-                Tanggal transaksi masuk
-              </label>
-              <input type="date" name="payment_date"
-                     value="{{ old('payment_date', now('Asia/Jakarta')->toDateString()) }}"
-                     max="{{ now('Asia/Jakarta')->toDateString() }}"
-                     style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
-              <p style="font-size:11px;color:var(--muted);margin-top:5px">
-                Patokan tanggal mulai membership. Bisa beda dari tanggal verifikasi.
+          {{-- RIWAYAT PEMBAYARAN --}}
+          @if ($order->orderPayments->count())
+            <div style="margin-bottom:16px">
+              <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px">
+                Pembayaran tercatat
               </p>
+
+              <div style="display:flex;flex-direction:column;gap:8px">
+                @foreach ($order->orderPayments as $pay)
+                  <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+                    <div style="flex:1 1 auto;min-width:0">
+                      <strong style="display:block;font-size:13px">{{ $pay->method_label }}</strong>
+                      <small style="color:var(--muted);font-size:11.5px">
+                        {{ $pay->paid_at?->translatedFormat('d M Y') ?? '—' }}
+                        @if ($pay->received_by_name) &middot; oleh {{ $pay->received_by_name }} @endif
+                        @if ($pay->note) &middot; {{ $pay->note }} @endif
+                      </small>
+                    </div>
+                    <strong style="font-size:13px;white-space:nowrap">Rp {{ number_format($pay->amount, 0, ',', '.') }}</strong>
+
+                    <form method="POST" action="{{ route('admin.aqwa.order.payment.delete', [$order->id, $pay->id]) }}"
+                          data-confirm="Hapus baris pembayaran ini? Total akan dihitung ulang.">
+                      @csrf
+                      @method('DELETE')
+                      <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="color:var(--danger);padding:4px 8px">
+                        <i class="fa-solid fa-trash"></i>
+                      </button>
+                    </form>
+                  </div>
+                @endforeach
+              </div>
             </div>
+          @endif
+
+          {{-- BARIS PEMBAYARAN BARU --}}
+          <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px">
+            Catat pembayaran
+          </p>
+
+          <div id="aqPayRows" style="display:flex;flex-direction:column;gap:10px;margin-bottom:10px"></div>
+
+          <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" id="aqPayAdd" style="width:100%;justify-content:center;margin-bottom:16px">
+            <i class="fa-solid fa-plus"></i> Tambah metode pembayaran
+          </button>
+
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;cursor:pointer;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+              <input type="checkbox" name="activate_now" value="1" style="margin-top:2px">
+              <span>
+                <strong style="display:block">Aktifkan membership sekarang</strong>
+                <small style="color:var(--muted);font-size:11.5px">
+                  Centang kalau member boleh mulai latihan walau pembayaran belum penuh.
+                  Kalau tidak dicentang, membership baru aktif setelah total terbayar lunas.
+                </small>
+              </span>
+            </label>
 
             <div>
               <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
@@ -356,7 +409,7 @@
             </div>
 
             <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" style="justify-content:center">
-              <i class="fa-solid fa-circle-check"></i> Verifikasi &amp; aktifkan
+              <i class="fa-solid fa-circle-check"></i> Simpan pembayaran
             </button>
           </div>
         </form>
@@ -405,4 +458,83 @@
     .aq-detail-grid { grid-template-columns: 1fr !important; }
   }
 </style>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+  var wrap = document.getElementById('aqPayRows');
+  var addBtn = document.getElementById('aqPayAdd');
+  if (!wrap || !addBtn) return;
+
+  var methods = @json($methodOptions ?? []);
+  var today = @json(now('Asia/Jakarta')->toDateString());
+  var outstanding = {{ (int) $order->outstanding }};
+  var index = 0;
+
+  function rowTemplate(i) {
+    var opts = methods.map(function (m) {
+      return '<option value="' + m.code + '">' + m.label + '</option>';
+    }).join('');
+
+    return ''
+      + '<div class="aq-pay-row" data-row="' + i + '" style="border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff">'
+      + '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
+      + '    <strong style="font-size:12px;color:var(--muted)">Pembayaran ' + (i + 1) + '</strong>'
+      + '    <button type="button" class="aq-pay-remove adm-btn adm-btn-ghost adm-btn-sm" style="color:var(--danger);padding:2px 8px">'
+      + '      <i class="fa-solid fa-xmark"></i>'
+      + '    </button>'
+      + '  </div>'
+      + '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'
+      + '    <label style="display:block">'
+      + '      <span style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Metode</span>'
+      + '      <select name="payments[' + i + '][method_code]" style="width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px">'
+      + opts
+      + '      </select>'
+      + '    </label>'
+      + '    <label style="display:block">'
+      + '      <span style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Nominal</span>'
+      + '      <input type="number" name="payments[' + i + '][amount]" min="1" step="1" required'
+      + '             style="width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px">'
+      + '    </label>'
+      + '  </div>'
+      + '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+      + '    <label style="display:block">'
+      + '      <span style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Tanggal</span>'
+      + '      <input type="date" name="payments[' + i + '][paid_at]" value="' + today + '" max="' + today + '"'
+      + '             style="width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px">'
+      + '    </label>'
+      + '    <label style="display:block">'
+      + '      <span style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Catatan</span>'
+      + '      <input type="text" name="payments[' + i + '][note]" maxlength="255" placeholder="opsional"'
+      + '             style="width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px">'
+      + '    </label>'
+      + '  </div>'
+      + '</div>';
+  }
+
+  function addRow() {
+    var div = document.createElement('div');
+    div.innerHTML = rowTemplate(index);
+    var row = div.firstElementChild;
+    wrap.appendChild(row);
+
+    // Baris pertama: isi nominal dengan sisa tagihan supaya cepat.
+    if (index === 0 && outstanding > 0) {
+      var amount = row.querySelector('input[name$="[amount]"]');
+      if (amount) amount.value = outstanding;
+    }
+
+    row.querySelector('.aq-pay-remove').addEventListener('click', function () {
+      if (wrap.querySelectorAll('.aq-pay-row').length <= 1) return;
+      row.remove();
+    });
+
+    index++;
+  }
+
+  addBtn.addEventListener('click', addRow);
+  addRow();
+})();
+</script>
 @endpush

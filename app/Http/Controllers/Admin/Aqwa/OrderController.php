@@ -67,9 +67,20 @@ class OrderController extends Controller
 
     public function show(int $id)
     {
-        $order = AqwaOrder::with('user', 'plan', 'memberships', 'attendances')->findOrFail($id);
+        $order = AqwaOrder::with('user', 'plan', 'memberships', 'attendances', 'orderPayments')->findOrFail($id);
 
-        return view('admin.aqwa.order.show', compact('order'));
+        // Pilihan metode pembayaran untuk form verifikasi bertahap.
+        $methodOptions = \App\Models\Aqwa\AqwaPaymentMethod::query()
+            ->where('is_visible', true)
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn ($m) => [
+                'code' => $m->code,
+                'label' => $m->name.' ('.$m->type_label.')',
+            ])
+            ->values();
+
+        return view('admin.aqwa.order.show', compact('order', 'methodOptions'));
     }
 
     /**
@@ -99,70 +110,141 @@ class OrderController extends Controller
     }
 
     /**
-     * Verifikasi pembayaran (cash / transfer manual) → aktifkan membership.
+     * Verifikasi pembayaran (bisa bertahap / split).
      *
-     * Admin memasukkan nominal diterima (bisa beda dari total tagihan) dan
-     * tanggal transaksi masuk (patokan tanggal membership).
+     * Admin bisa mencatat beberapa baris pembayaran sekaligus, mis.
+     * Rp200.000 tunai + Rp350.000 transfer. Setiap baris punya metode,
+     * nominal, dan tanggal sendiri.
+     *
+     * Membership hanya diaktifkan kalau admin mencentang "aktifkan sekarang"
+     * ATAU total sudah lunas. Kalau masih sebagian dan tidak dicentang,
+     * pesanan tetap berstatus belum lunas dan sisa tagihan bisa dicicil lagi.
      */
     public function verify(Request $request, int $id)
     {
-        $order = AqwaOrder::with('plan', 'user')->findOrFail($id);
+        $order = AqwaOrder::with('plan', 'user', 'orderPayments')->findOrFail($id);
 
-        if ($order->status === 'paid') {
+        if ($order->status === 'paid' && $order->payment_status === 'paid') {
             return back()->with('warning', 'Pesanan ini sudah lunas.');
         }
 
         $data = $request->validate([
-            'paid_amount' => ['nullable', 'integer', 'min:0'],
-            'payment_date' => ['nullable', 'date'],
+            'payments' => ['required', 'array', 'min:1'],
+            'payments.*.method_code' => ['nullable', 'string', 'max:40'],
+            'payments.*.amount' => ['required', 'integer', 'min:1'],
+            'payments.*.paid_at' => ['nullable', 'date'],
+            'payments.*.note' => ['nullable', 'string', 'max:255'],
+            'activate_now' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:500'],
         ], [
-            'paid_amount.integer' => 'Nominal diterima harus berupa angka.',
-            'payment_date.date' => 'Tanggal transaksi tidak valid.',
+            'payments.required' => 'Isi minimal satu baris pembayaran.',
+            'payments.*.amount.required' => 'Nominal tiap baris wajib diisi.',
+            'payments.*.amount.min' => 'Nominal harus lebih dari nol.',
+            'payments.*.paid_at.date' => 'Tanggal pembayaran tidak valid.',
         ]);
 
         $now = $this->attendance->now();
+        $adminName = auth()->user()->name ?? 'Admin';
 
-        // Default: nominal = total tagihan, tanggal = hari ini.
-        $paidAmount = (int) ($data['paid_amount'] ?? $order->total);
-        $paymentDate = isset($data['payment_date'])
-            ? \Carbon\Carbon::parse($data['payment_date'], 'Asia/Jakarta')->startOfDay()
-            : $now->copy()->startOfDay();
+        // Metode pembayaran yang tersedia, untuk snapshot nama.
+        $methods = \App\Models\Aqwa\AqwaPaymentMethod::query()
+            ->get()
+            ->keyBy('code');
 
-        $amountNote = null;
+        $rows = [];
 
-        if ($paidAmount !== (int) $order->total) {
-            $diff = $paidAmount - (int) $order->total;
-            $amountNote = 'Nominal diterima Rp '.number_format($paidAmount, 0, ',', '.')
-                .' (selisih '.($diff > 0 ? '+' : '−').'Rp '.number_format(abs($diff), 0, ',', '.').')';
+        foreach ($data['payments'] as $row) {
+            $code = $row['method_code'] ?? null;
+            $method = $code ? $methods->get($code) : null;
+
+            $rows[] = [
+                'method_code' => $code,
+                'method_name' => $method?->name,
+                'payment_type' => $method?->type ?? ($order->payment_type ?: 'manual'),
+                'amount' => (int) $row['amount'],
+                'paid_at' => isset($row['paid_at'])
+                    ? \Carbon\Carbon::parse($row['paid_at'], 'Asia/Jakarta')->toDateString()
+                    : $now->copy()->toDateString(),
+                'note' => $row['note'] ?? null,
+            ];
         }
 
-        DB::transaction(function () use ($order, $now, $data, $paidAmount, $paymentDate, $amountNote) {
-            $order->update([
-                'status' => 'paid',
-                'paid_at' => $paymentDate,
-                'verified_at' => $now,
-                'verified_by_name' => auth()->user()->name ?? 'Admin',
-                'admin_note' => $data['note'] ?? $order->admin_note,
-                'paid_amount' => $paidAmount,
-                'payment_date' => $paymentDate->toDateString(),
-                'amount_note' => $amountNote,
-            ]);
+        $newTotal = array_sum(array_column($rows, 'amount'));
+        $paidBefore = (int) $order->paid_total;
+        $paidAfter = $paidBefore + $newTotal;
+        $grandTotal = (int) $order->total;
 
-            // Aktifkan membership kalau paketnya membership
-            if ($order->plan && ! $order->plan->is_visit) {
-                $this->activateMembership($order, $paymentDate);
+        $isFullyPaid = $paidAfter >= $grandTotal;
+        $activateNow = $request->boolean('activate_now') || $isFullyPaid;
+
+        // Tanggal patokan membership: tanggal pembayaran paling awal.
+        $paymentDate = collect($rows)->min('paid_at');
+        $paymentDate = \Carbon\Carbon::parse($paymentDate, 'Asia/Jakarta')->startOfDay();
+
+        $paymentStatus = match (true) {
+            $paidAfter > $grandTotal => 'overpaid',
+            $paidAfter === $grandTotal => 'paid',
+            $paidAfter > 0 => 'partial',
+            default => 'unpaid',
+        };
+
+        DB::transaction(function () use ($order, $rows, $now, $adminName, $data, $paidAfter, $paymentStatus, $paymentDate, $activateNow, $isFullyPaid) {
+            // Simpan tiap baris pembayaran.
+            foreach ($rows as $row) {
+                $order->orderPayments()->create([
+                    'method_code' => $row['method_code'],
+                    'method_name' => $row['method_name'],
+                    'payment_type' => $row['payment_type'],
+                    'amount' => $row['amount'],
+                    'paid_at' => $row['paid_at'],
+                    'received_by_name' => $adminName,
+                    'note' => $row['note'],
+                    'status' => 'paid',
+                ]);
             }
 
-            // Arsip lampiran dokumen untuk transaksi ini.
-            app(\App\Services\Aqwa\AqwaMemberDocumentService::class)->recordForOrder($order, $paymentDate);
+            $update = [
+                'paid_total' => $paidAfter,
+                'payment_status' => $paymentStatus,
+                'paid_amount' => $paidAfter,
+                'payment_date' => $paymentDate->toDateString(),
+                'verified_at' => $now,
+                'verified_by_name' => $adminName,
+                'admin_note' => $data['note'] ?? $order->admin_note,
+            ];
+
+            // Status pesanan jadi lunas hanya kalau memang sudah cukup
+            // atau admin memutuskan mengaktifkan sekarang.
+            if ($activateNow) {
+                $update['status'] = 'paid';
+                $update['paid_at'] = $paymentDate;
+            }
+
+            $order->update($update);
+
+            if ($activateNow) {
+                if ($order->plan && ! $order->plan->is_visit) {
+                    $this->activateMembership($order, $paymentDate);
+                }
+
+                app(\App\Services\Aqwa\AqwaMemberDocumentService::class)->recordForOrder($order, $paymentDate);
+            }
         });
 
-        $message = 'Pembayaran diverifikasi. '
-            .($order->plan?->is_visit ? 'Tiket visit aktif.' : 'Membership diaktifkan mulai '.$paymentDate->translatedFormat('d F Y').'.');
+        $order->refresh()->load('orderPayments');
 
-        if ($amountNote) {
-            $message .= ' '.$amountNote.'.';
+        // Ringkasan pesan.
+        $message = $activateNow
+            ? 'Pembayaran dicatat dan pesanan diaktifkan. '
+            : 'Pembayaran dicatat. ';
+
+        $message .= 'Diterima Rp '.number_format($newTotal, 0, ',', '.')
+            .' dari total Rp '.number_format($grandTotal, 0, ',', '.').'.';
+
+        if ($order->outstanding > 0) {
+            $message .= ' Sisa Rp '.number_format($order->outstanding, 0, ',', '.').'.';
+        } elseif ($order->overpaid > 0) {
+            $message .= ' Kelebihan Rp '.number_format($order->overpaid, 0, ',', '.').' (dicatat, tidak dikembalikan otomatis).';
         }
 
         // Info ke grup admin Telegram (tidak pernah menggagalkan verifikasi).
@@ -170,20 +252,33 @@ class OrderController extends Controller
             $membership = $order->memberships()->latest('id')->first();
 
             $lines = [
-                '<b>✅ Pembayaran diverifikasi (admin)</b>',
+                '<b>✅ Pembayaran dicatat (admin)</b>',
                 '',
                 '<b>Referensi</b>: '.e((string) $order->reference),
                 '<b>Member</b>: '.e((string) $order->user?->name),
                 '<b>Paket</b>: '.e((string) $order->plan?->name),
-                '<b>Diterima</b>: Rp'.number_format($paidAmount, 0, ',', '.'),
-                '<b>Tanggal</b>: '.$paymentDate->translatedFormat('d F Y'),
+                '',
+                '<b>Rincian</b>',
             ];
+
+            foreach ($rows as $row) {
+                $lines[] = '• '.e((string) ($row['method_name'] ?? $row['payment_type']))
+                    .': Rp'.number_format($row['amount'], 0, ',', '.');
+            }
+
+            $lines[] = '';
+            $lines[] = '<b>Total dibayar</b>: Rp'.number_format($order->paid_total, 0, ',', '.')
+                .' / Rp'.number_format($grandTotal, 0, ',', '.');
+
+            if ($order->outstanding > 0) {
+                $lines[] = '<b>Sisa</b>: Rp'.number_format($order->outstanding, 0, ',', '.');
+            }
 
             if ($membership) {
                 $lines[] = '<b>Kode member</b>: '.e((string) $membership->member_code);
             }
 
-            $lines[] = '<b>Oleh</b>: '.e((string) (auth()->user()->name ?? 'Admin'));
+            $lines[] = '<b>Oleh</b>: '.e($adminName);
             $lines[] = '';
             $lines[] = '<i>'.now('Asia/Jakarta')->translatedFormat('d F Y, H:i').' WIB</i>';
 
@@ -193,6 +288,37 @@ class OrderController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+    /**
+     * Hapus satu baris pembayaran (mis. salah input) lalu hitung ulang.
+     */
+    public function deletePayment(int $id, int $paymentId)
+    {
+        $order = AqwaOrder::findOrFail($id);
+        $payment = $order->orderPayments()->findOrFail($paymentId);
+
+        DB::transaction(function () use ($order, $payment) {
+            $payment->delete();
+
+            $paid = (int) $order->orderPayments()->where('status', 'paid')->sum('amount');
+            $total = (int) $order->total;
+
+            $status = match (true) {
+                $paid > $total => 'overpaid',
+                $paid === $total => 'paid',
+                $paid > 0 => 'partial',
+                default => 'unpaid',
+            };
+
+            $order->update([
+                'paid_total' => $paid,
+                'paid_amount' => $paid,
+                'payment_status' => $status,
+            ]);
+        });
+
+        return back()->with('success', 'Baris pembayaran dihapus dan total dihitung ulang.');
     }
 
     public function reject(Request $request, int $id)
