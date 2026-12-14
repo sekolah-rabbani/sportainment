@@ -338,10 +338,36 @@
           </button>
         </form>
       @else
-        <p style="font-size:12px;color:var(--muted)">
-          Member belum tanda tangan. Tanda tangan dilakukan sendiri oleh member di aplikasi AQWA
-          (menu <strong>Dokumen</strong>).
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">
+          Member belum tanda tangan. Bisa dilakukan sendiri oleh member di aplikasi AQWA
+          (menu <strong>Dokumen</strong>), atau langsung di sini oleh admin.
         </p>
+
+        <form method="POST" action="{{ route('admin.aqwa.member.signature', $user->id) }}" id="aqSignForm">
+          @csrf
+          <input type="hidden" name="signature" id="aqSignInput">
+
+          <div style="position:relative;border:1px dashed var(--line-strong);border-radius:12px;background:#fff;overflow:hidden">
+            <canvas id="aqSignCanvas" style="display:block;width:100%;height:170px;touch-action:none;cursor:crosshair"></canvas>
+            <span id="aqSignPlaceholder"
+                  style="position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--muted);pointer-events:none">
+              Coret tanda tangan di sini
+            </span>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" id="aqSignClear" style="flex:1 1 auto;justify-content:center">
+              <i class="fa-solid fa-eraser"></i> Hapus coretan
+            </button>
+            <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" id="aqSignSubmit" style="flex:1 1 auto;justify-content:center" disabled>
+              <i class="fa-solid fa-check"></i> Simpan tanda tangan
+            </button>
+          </div>
+
+          <p style="font-size:11px;color:var(--muted);margin-top:8px">
+            Tanda tangan ini tersimpan atas nama member dan dipakai di surat pernyataan.
+          </p>
+        </form>
       @endif
     </div>
 
@@ -744,6 +770,114 @@
       if (submitBtn) submitBtn.hidden = false;
     });
   }
+})();
+
+// Tanda tangan langsung dari halaman admin.
+(function () {
+  var canvas = document.getElementById('aqSignCanvas');
+  if (!canvas) return;
+
+  var form = document.getElementById('aqSignForm');
+  var input = document.getElementById('aqSignInput');
+  var placeholder = document.getElementById('aqSignPlaceholder');
+  var clearBtn = document.getElementById('aqSignClear');
+  var submitBtn = document.getElementById('aqSignSubmit');
+
+  var ctx = canvas.getContext('2d');
+  var drawing = false;
+  var hasInk = false;
+  var last = null;
+
+  function resize() {
+    var ratio = window.devicePixelRatio || 1;
+    var rect = canvas.getBoundingClientRect();
+
+    canvas.width = Math.round(rect.width * ratio);
+    canvas.height = Math.round(rect.height * ratio);
+
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#111030';
+  }
+
+  function pos(e) {
+    var rect = canvas.getBoundingClientRect();
+    var t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+  }
+
+  function start(e) {
+    e.preventDefault();
+    drawing = true;
+    last = pos(e);
+  }
+
+  function move(e) {
+    if (!drawing) return;
+    e.preventDefault();
+
+    var p = pos(e);
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    last = p;
+
+    if (!hasInk) {
+      hasInk = true;
+      if (placeholder) placeholder.hidden = true;
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
+  function end() {
+    if (!drawing) return;
+    drawing = false;
+    last = null;
+  }
+
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+
+  canvas.addEventListener('touchstart', start, { passive: false });
+  canvas.addEventListener('touchmove', move, { passive: false });
+  canvas.addEventListener('touchend', end);
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasInk = false;
+      if (placeholder) placeholder.hidden = false;
+      if (submitBtn) submitBtn.disabled = true;
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      if (!hasInk) {
+        e.preventDefault();
+        return;
+      }
+      input.value = canvas.toDataURL('image/png');
+    });
+  }
+
+  window.addEventListener('resize', function () {
+    var snapshot = hasInk ? canvas.toDataURL('image/png') : null;
+    resize();
+    if (snapshot) {
+      var img = new Image();
+      img.onload = function () {
+        ctx.drawImage(img, 0, 0, canvas.width / (window.devicePixelRatio || 1), canvas.height / (window.devicePixelRatio || 1));
+      };
+      img.src = snapshot;
+    }
+  });
+
+  resize();
 })();
 </script>
 @endpush

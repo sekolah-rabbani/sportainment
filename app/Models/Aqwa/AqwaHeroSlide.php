@@ -17,6 +17,7 @@ class AqwaHeroSlide extends Model
         'title',
         'type',
         'image',
+        'image_url',
         'image_alt',
         'eyebrow',
         'heading_line_1',
@@ -43,5 +44,20 @@ class AqwaHeroSlide extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true)->orderBy('sort_order');
+    }
+
+    /**
+     * URL gambar untuk ditampilkan di admin.
+     *
+     * File bisa berada di project ini (di-upload dari admin) atau di project
+     * aqwa (data lama). image_url menyimpan alamat lengkapnya.
+     */
+    public function getImageSrcAttribute(): ?string
+    {
+        if ($this->image_url) {
+            return $this->image_url;
+        }
+
+        return $this->image ? asset($this->image) : null;
     }
 }

@@ -93,6 +93,11 @@
               <td class="num">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
               <td>
                 <span class="aq-badge aq-badge-muted">{{ $order->payment_type_label }}</span>
+                @if ($order->payment_method_code)
+                  <div style="font-size:11px;color:var(--muted);margin-top:3px">
+                    {{ $order->payment_method_detail?->name ?? $order->payment_method_code }}
+                  </div>
+                @endif
               </td>
               <td class="num">{{ $order->created_at?->format('d M Y H:i') }}</td>
               <td>

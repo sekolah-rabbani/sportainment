@@ -42,16 +42,28 @@
               </td>
               <td>{{ $plan->duration_label }}</td>
               <td class="num">
-                Rp {{ number_format($plan->price, 0, ',', '.') }}
+                Rp {{ number_format($plan->effective_price, 0, ',', '.') }}
                 @if ($plan->is_promo_active)
                   <div style="font-size:11px;color:var(--muted);text-decoration:line-through">
-                    Rp {{ number_format($plan->compare_price, 0, ',', '.') }}
+                    Rp {{ number_format($plan->price, 0, ',', '.') }}
                   </div>
                 @endif
               </td>
               <td>
                 @if ($plan->is_promo_active)
                   <span class="aq-badge aq-badge-ok">−{{ $plan->discount_percent }}%</span>
+                  @if ($plan->promo_ends_at)
+                    <div style="font-size:11px;color:var(--muted);margin-top:3px">
+                      s/d {{ $plan->promo_ends_at->format('d M Y') }}
+                    </div>
+                  @endif
+                @elseif ($plan->promo_price)
+                  <span class="aq-badge aq-badge-muted">Terjadwal</span>
+                  @if ($plan->promo_starts_at)
+                    <div style="font-size:11px;color:var(--muted);margin-top:3px">
+                      mulai {{ $plan->promo_starts_at->format('d M Y') }}
+                    </div>
+                  @endif
                 @else
                   <span style="color:var(--muted);font-size:12px">—</span>
                 @endif

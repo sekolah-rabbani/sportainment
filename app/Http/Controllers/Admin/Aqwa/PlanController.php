@@ -77,8 +77,10 @@ class PlanController extends Controller
             'duration_months' => ['required', 'integer', 'min:0', 'max:60'],
             'price_unit' => ['required', 'string', 'max:30'],
             'price' => ['required', 'integer', 'min:0'],
+            'promo_price' => ['nullable', 'integer', 'min:0'],
+            'promo_starts_at' => ['nullable', 'date'],
+            'promo_ends_at' => ['nullable', 'date', 'after_or_equal:promo_starts_at'],
             'compare_price' => ['nullable', 'integer', 'min:0'],
-            'promo_ends_at' => ['nullable', 'date'],
             'description' => ['nullable', 'string', 'max:1000'],
             'features' => ['nullable', 'string', 'max:2000'],
             'is_popular' => ['nullable', 'boolean'],
@@ -89,7 +91,9 @@ class PlanController extends Controller
             'type.required' => 'Tipe paket wajib dipilih.',
             'name.required' => 'Nama paket wajib diisi.',
             'duration_months.required' => 'Durasi wajib diisi (0 untuk paket visit).',
-            'price.required' => 'Harga wajib diisi.',
+            'price.required' => 'Harga normal wajib diisi.',
+            'promo_price.integer' => 'Harga promo harus berupa angka.',
+            'promo_ends_at.after_or_equal' => 'Tanggal akhir promo tidak boleh sebelum tanggal mulai.',
         ]);
 
         // Fitur: satu per baris
@@ -103,6 +107,13 @@ class PlanController extends Controller
         $data['is_purchasable'] = $request->boolean('is_purchasable');
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['compare_price'] = $data['compare_price'] ?? null;
+
+        // Harga promo kosong / 0 berarti tidak ada promo.
+        if (empty($data['promo_price'])) {
+            $data['promo_price'] = null;
+            $data['promo_starts_at'] = null;
+            $data['promo_ends_at'] = null;
+        }
 
         if ($data['type'] === 'visit') {
             $data['duration_months'] = 0;

@@ -45,21 +45,41 @@
   </div>
 
   <div>
-    <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Harga</label>
+    <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Harga normal</label>
     <input type="number" name="price" min="0" value="{{ old('price', $plan->price ?? 0) }}" required
            style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+    <p style="font-size:11px;color:var(--muted);margin-top:5px">Harga yang dipakai saat tidak ada promo.</p>
   </div>
 
   <div>
-    <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Harga coret</label>
-    <input type="number" name="compare_price" min="0" value="{{ old('compare_price', $plan->compare_price ?? '') }}"
+    <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Harga promo</label>
+    <input type="number" name="promo_price" min="0" value="{{ old('promo_price', $plan->promo_price ?? '') }}"
            style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+    <p style="font-size:11px;color:var(--muted);margin-top:5px">Kosongkan kalau tidak ada promo.</p>
   </div>
 
-  <div style="grid-column:1/-1">
+  <div>
+    <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Promo mulai</label>
+    <input type="date" name="promo_starts_at" value="{{ old('promo_starts_at', $plan?->promo_starts_at?->toDateString()) }}"
+           style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+    <p style="font-size:11px;color:var(--muted);margin-top:5px">Kosong = promo langsung berlaku.</p>
+  </div>
+
+  <div>
     <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Promo berakhir</label>
     <input type="date" name="promo_ends_at" value="{{ old('promo_ends_at', $plan?->promo_ends_at?->toDateString()) }}"
            style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+    <p style="font-size:11px;color:var(--muted);margin-top:5px">Kosong = promo tanpa batas waktu.</p>
+  </div>
+
+  <div style="grid-column:1/-1">
+    <div style="background:#f7f7fa;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px;color:var(--muted)">
+      <strong style="color:var(--ink)">Cara kerja:</strong>
+      harga promo otomatis dipakai saat tanggal hari ini berada di antara
+      <em>promo mulai</em> dan <em>promo berakhir</em>. Di luar rentang itu,
+      harga normal yang dipakai. Harga coret di halaman publik diambil dari
+      harga normal.
+    </div>
   </div>
 
   <div style="grid-column:1/-1">

@@ -101,6 +101,41 @@ class AqwaOrder extends Model
         return $this->hasMany(AqwaAttendance::class, 'order_id');
     }
 
+    /**
+     * Metode pembayaran yang dipilih (bank transfer / QRIS / cash).
+     *
+     * Kode disimpan di kolom payment_method; sebagian order lama hanya
+     * menyimpannya di dalam meta.payment_method_code.
+     */
+    public function paymentMethod(): BelongsTo
+    {
+        return $this->belongsTo(AqwaPaymentMethod::class, 'payment_method', 'code');
+    }
+
+    /**
+     * Kode metode pembayaran, termasuk fallback ke meta untuk order lama.
+     */
+    public function getPaymentMethodCodeAttribute(): ?string
+    {
+        $code = $this->payment_method ?: ($this->meta['payment_method_code'] ?? null);
+
+        return $code !== null && $code !== '' ? (string) $code : null;
+    }
+
+    /**
+     * Detail metode pembayaran untuk ditampilkan ke admin.
+     */
+    public function getPaymentMethodDetailAttribute(): ?AqwaPaymentMethod
+    {
+        $code = $this->payment_method_code;
+
+        if (! $code) {
+            return null;
+        }
+
+        return AqwaPaymentMethod::where('code', $code)->first();
+    }
+
     public function getIsPaidAttribute(): bool
     {
         return $this->status === 'paid';
@@ -136,5 +171,23 @@ class AqwaOrder extends Model
             'tripay' => 'Tripay',
             default => ucfirst((string) $this->payment_type),
         };
+    }
+
+    /**
+     * Label metode lengkap, mis. "Transfer manual — BCA Syariah".
+     */
+    public function getPaymentMethodLabelAttribute(): string
+    {
+        $method = $this->payment_method_detail;
+
+        if ($method) {
+            return $this->payment_type_label.' — '.$method->name;
+        }
+
+        $code = $this->payment_method_code;
+
+        return $code
+            ? $this->payment_type_label.' — '.ucfirst(str_replace('_', ' ', $code))
+            : $this->payment_type_label;
     }
 }

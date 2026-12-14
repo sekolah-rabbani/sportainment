@@ -263,6 +263,71 @@ class MemberController extends Controller
     }
 
     /**
+     * Simpan tanda tangan yang digores langsung dari halaman admin.
+     *
+     * Dipakai kalau member tidak bisa tanda tangan sendiri di aplikasi AQWA
+     * (mis. tidak punya HP saat mendaftar di gym). Formatnya sama dengan yang
+     * dikirim aplikasi aqwa: data URL PNG dari canvas.
+     */
+    public function uploadSignature(Request $request, int $id)
+    {
+        $user = AqwaUser::findOrFail($id);
+
+        $data = $request->validate([
+            'signature' => ['required', 'string'],
+        ], [
+            'signature.required' => 'Tanda tangan wajib diisi. Silakan coret di area yang disediakan.',
+        ]);
+
+        $raw = (string) $data['signature'];
+
+        if (! preg_match('/^data:image\/(png|jpeg);base64,/', $raw, $m)) {
+            return back()->with('error', 'Format tanda tangan tidak dikenali. Coba coret ulang.');
+        }
+
+        $binary = base64_decode(substr($raw, strlen($m[0])), true);
+
+        if ($binary === false || strlen($binary) < 500) {
+            return back()->with('error', 'Tanda tangan kosong. Silakan coret di area yang disediakan.');
+        }
+
+        $dir = public_path('assets/img/aqwa/signatures');
+
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $filename = 'signature-'.$user->id.'-'.now('Asia/Jakarta')->format('YmdHis').'.png';
+        file_put_contents($dir.'/'.$filename, $binary);
+
+        $path = 'assets/img/aqwa/signatures/'.$filename;
+
+        // Hapus tanda tangan lama (bisa di public/ atau storage/ dari aqwa).
+        if ($user->signature_path) {
+            foreach ([
+                public_path(ltrim($user->signature_path, '/')),
+                storage_path('app/public/'.ltrim($user->signature_path, '/')),
+            ] as $old) {
+                if (is_file($old)) {
+                    @unlink($old);
+                }
+            }
+        }
+
+        $user->update([
+            'signature_path' => $path,
+            'signature_url' => asset($path),
+            'signature_signed_at' => now('Asia/Jakarta'),
+        ]);
+
+        if ($user->hasCompleteDocuments() && $user->documents_completed_at === null) {
+            $user->update(['documents_completed_at' => now('Asia/Jakarta')]);
+        }
+
+        return back()->with('success', 'Tanda tangan tersimpan.');
+    }
+
+    /**
      * Hapus tanda tangan member (supaya bisa tanda tangan ulang).
      */
     public function deleteSignature(int $id)

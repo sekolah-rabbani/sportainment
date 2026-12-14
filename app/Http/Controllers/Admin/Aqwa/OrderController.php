@@ -73,6 +73,32 @@ class OrderController extends Controller
     }
 
     /**
+     * Sajikan bukti transfer dari member.
+     *
+     * File fisiknya bisa berada di project aqwa, jadi dibaca lewat SharedImage
+     * dan diteruskan sebagai response, bukan URL publik.
+     */
+    public function proof(int $id): \Illuminate\Http\Response
+    {
+        $order = AqwaOrder::findOrFail($id);
+
+        $data = \App\Support\SharedImage::contents(
+            $order->proof_path,
+            null,
+            (string) config('aqwa.public_url')
+        );
+
+        if ($data === null) {
+            abort(404, 'Bukti transfer tidak ditemukan.');
+        }
+
+        return response($data, 200, [
+            'Content-Type' => \App\Support\SharedImage::mimeFrom((string) $order->proof_path),
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    /**
      * Verifikasi pembayaran (cash / transfer manual) → aktifkan membership.
      *
      * Admin memasukkan nominal diterima (bisa beda dari total tagihan) dan
