@@ -29,6 +29,8 @@ class AqwaOrder extends Model
         'fee',
         'total',
         'paid_amount',
+        'paid_total',
+        'payment_status',
         'payment_date',
         'amount_note',
         'status',
@@ -64,6 +66,7 @@ class AqwaOrder extends Model
             'fee' => 'integer',
             'total' => 'integer',
             'paid_amount' => 'integer',
+            'paid_total' => 'integer',
             'payment_date' => 'date',
         ];
     }
@@ -99,6 +102,57 @@ class AqwaOrder extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(AqwaAttendance::class, 'order_id');
+    }
+
+    /**
+     * Rincian pembayaran bertahap (split payment).
+     */
+    public function orderPayments(): HasMany
+    {
+        return $this->hasMany(AqwaOrderPayment::class, 'order_id')->orderBy('paid_at')->orderBy('id');
+    }
+
+    /**
+     * Total yang sudah dibayar (hanya baris berstatus paid).
+     */
+    public function getPaidTotalAttribute(): int
+    {
+        $stored = (int) ($this->attributes['paid_total'] ?? 0);
+
+        if ($stored > 0) {
+            return $stored;
+        }
+
+        return (int) $this->orderPayments()->where('status', 'paid')->sum('amount');
+    }
+
+    /**
+     * Sisa tagihan yang belum dibayar.
+     */
+    public function getOutstandingAttribute(): int
+    {
+        return max(0, (int) $this->total - $this->paid_total);
+    }
+
+    /**
+     * Kelebihan bayar (kalau ada).
+     */
+    public function getOverpaidAttribute(): int
+    {
+        return max(0, $this->paid_total - (int) $this->total);
+    }
+
+    /**
+     * Status pembayaran: unpaid | partial | paid | overpaid.
+     */
+    public function getPaymentStatusLabelAttribute(): string
+    {
+        return match ($this->payment_status) {
+            'paid' => 'Lunas',
+            'overpaid' => 'Lunas (lebih bayar)',
+            'partial' => 'Sebagian',
+            default => 'Belum dibayar',
+        };
     }
 
     /**

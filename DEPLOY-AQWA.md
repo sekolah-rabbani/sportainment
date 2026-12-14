@@ -402,6 +402,28 @@ Folder yang **harus writable**:
 > jalankan `php artisan migrate --force` dari project aqwa sebelum mengubah
 > paket lewat admin.
 
+### 6.1d Pembayaran bertahap (split payment)
+
+Panel **Verifikasi pembayaran** di halaman pesanan sekarang mendukung
+**beberapa baris pembayaran** sekaligus. Admin bisa mencatat mis.
+Rp200.000 tunai + Rp350.000 transfer dalam satu pesanan.
+
+| Fitur | Keterangan |
+|---|---|
+| Tambah baris | Tombol **Tambah metode pembayaran** |
+| Metode per baris | Pilih dari `aq_mst_payment_methods` |
+| Nominal & tanggal per baris | Bisa berbeda tiap baris |
+| Hapus baris | Tombol hapus, total dihitung ulang |
+| Aktifkan sekarang | Centang untuk mengaktifkan membership walau belum penuh |
+| Kelebihan bayar | Dicatat sebagai `overpaid`, tidak dikembalikan otomatis |
+
+**Tidak perlu migrasi di project ini** — tabel `aq_order_payments` dan kolom
+`paid_total` / `payment_status` dibuat oleh migrasi
+`0001_01_01_000024_add_split_payments` di project **aqwa**.
+
+Jalankan migrasi dari project aqwa lebih dulu, lalu `php artisan optimize:clear`
+di sini.
+
 ### 6.1c Notifikasi Telegram (dari sisi admin)
 
 Halaman **AQWA → Pengaturan → Notifikasi Telegram** dipakai untuk mengisi token
@@ -603,6 +625,8 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | Bukti transfer 404 di admin | File ada di project aqwa dan `AQWA_PUBLIC_URL` salah | Periksa `AQWA_PUBLIC_URL` di `.env` |
 | Menu Notifikasi Telegram error | Migrasi `000023` belum jalan di project aqwa | `cd` ke aqwa, `php artisan migrate --force` |
 | Telegram tidak terkirim | Token/chat ID kosong | Isi di halaman Notifikasi Telegram, lihat **6.1c** |
+| Form pembayaran bertahap tidak muncul | Migrasi `000024` belum jalan di project aqwa | `cd` ke aqwa, `php artisan migrate --force`, lihat **6.1d** |
+| Total pembayaran tidak terhitung | Kolom `paid_total` belum ada | Jalankan migrasi `000024` |
 | 403 di `/admin/aqwa` | `is_admin` bukan 1 | Lihat bagian **7** |
 | 500 di semua halaman | Cache lama | `php artisan optimize:clear` |
 
