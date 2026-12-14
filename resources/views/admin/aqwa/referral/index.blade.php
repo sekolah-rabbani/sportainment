@@ -226,6 +226,43 @@
         </div>
       @endif
     </div>
+
+    {{-- LOG EMAIL --}}
+    <div class="adm-card" style="margin-top:16px">
+      <div class="adm-card-head">
+        <h3>Log email</h3>
+        <small>{{ $emailStats['sent'] }} terkirim &middot; {{ $emailStats['failed'] }} gagal</small>
+      </div>
+
+      @if ($emailLogs->count())
+        <div style="display:flex;flex-direction:column;gap:8px">
+          @foreach ($emailLogs as $log)
+            <div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+                <div style="min-width:0">
+                  <strong style="display:block;font-size:12.5px;word-break:break-all">{{ $log->to_email }}</strong>
+                  <small style="color:var(--muted);font-size:11px">{{ $log->template }} &middot; {{ $log->created_at?->format('d M H:i') }}</small>
+                </div>
+                <span class="aq-badge {{ $log->status === 'sent' ? 'aq-badge-ok' : ($log->status === 'failed' ? 'aq-badge-danger' : 'aq-badge-muted') }}">
+                  {{ $log->status }}
+                </span>
+              </div>
+              @if ($log->error)
+                <div style="font-size:11px;color:var(--danger);margin-top:6px;word-break:break-word">
+                  {{ \Illuminate\Support\Str::limit($log->error, 140) }}
+                </div>
+              @endif
+            </div>
+          @endforeach
+        </div>
+      @else
+        <div class="aq-empty" style="padding:24px">
+          <i class="fa-solid fa-envelope"></i>
+          <h4>Belum ada log email</h4>
+          <p>Email yang dipicu dari admin akan tercatat di sini.</p>
+        </div>
+      @endif
+    </div>
   </div>
 </div>
 

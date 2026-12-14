@@ -62,12 +62,22 @@ class ReferralController extends Controller
             ->limit(30)
             ->get();
 
+        // Log email terbaru supaya kegagalan pengiriman langsung terlihat.
+        $emailLogs = \App\Models\Aqwa\AqwaEmailLog::latest('id')->limit(20)->get();
+
+        $emailStats = [
+            'sent' => \App\Models\Aqwa\AqwaEmailLog::where('status', 'sent')->count(),
+            'failed' => \App\Models\Aqwa\AqwaEmailLog::where('status', 'failed')->count(),
+        ];
+
         return view('admin.aqwa.referral.index', compact(
             'referrals',
             'hitung',
             'status',
             'settings',
-            'vouchers'
+            'vouchers',
+            'emailLogs',
+            'emailStats'
         ));
     }
 
