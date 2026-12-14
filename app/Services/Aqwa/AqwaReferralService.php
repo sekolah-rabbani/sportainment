@@ -77,6 +77,19 @@ class AqwaReferralService
                 'rewarded_at' => now('Asia/Jakarta'),
             ]);
 
+            // Kirim email ke pengajak. Dibungkus try/catch supaya kegagalan
+            // email tidak membatalkan pemberian voucher.
+            try {
+                \Illuminate\Support\Facades\Mail::to($referrer->email)
+                    ->send(new \App\Mail\AqwaReferralVoucherMail($referrer, $voucher, $referral->referee));
+            } catch (\Throwable $e) {
+                \Log::warning('Email voucher referral gagal', [
+                    'user_id' => $referrer->id,
+                    'voucher' => $voucher->code,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
             return $voucher;
         });
     }
