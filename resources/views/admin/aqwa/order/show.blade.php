@@ -60,8 +60,9 @@
         </div>
         @php
           $pm = $order->payment_method_detail;
+          $isCashOrder = $order->payment_type === 'cash';
         @endphp
-        @if ($pm)
+        @if ($pm && ! $isCashOrder)
           @if ($pm->bank_name || $pm->account_number || $pm->account_holder)
             <div class="aq-member-row" style="border-color:var(--line)">
               <span style="color:var(--muted)">Rekening tujuan</span>
@@ -248,8 +249,9 @@
 
         @php
           $pm = $order->payment_method_detail;
+          $isCashOrder = $order->payment_type === 'cash';
         @endphp
-        @if ($pm)
+        @if ($pm && ! $isCashOrder)
           <div style="background:#f7f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px">
             <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px">
               Uang masuk ke
