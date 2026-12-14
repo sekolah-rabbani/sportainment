@@ -13,55 +13,49 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
+  /* Tema mengikuti app.css: sporty glassmorphism */
   :root {
-    --ink: #0a0a0a;
-    --navy: #111030;
-    --yellow: #fdcf0a;
-    --muted: rgba(255,255,255,.60);
-    --line: rgba(255,255,255,.14);
-    --danger: #ff6b6b;
+    --ink: #101927;
+    --ink-soft: #17263b;
+    --orange: #ff684d;
+    --lime: #d7ff55;
+    --violet: #5b68e8;
+    --mint: #5de0bd;
+    --muted: #647184;
+
+    --glass-shadow: 0 18px 55px rgba(24, 43, 72, .13), inset 0 1px 0 rgba(255, 255, 255, .7);
+    --shadow-sm: 0 6px 18px rgba(24, 43, 72, .08), inset 0 1px 0 rgba(255, 255, 255, .8);
+
+    --font-display: 'Archivo Black', 'Arial Black', sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
   }
 
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; }
 
   body {
     margin: 0;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    background: var(--navy);
-    color: #fff;
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
-  }
-
-  .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-
-  .bg::before {
-    content: '';
-    position: absolute;
-    inset: -20%;
     background:
-      radial-gradient(circle at 20% 10%, rgba(253,207,10,.14), transparent 42%),
-      radial-gradient(circle at 80% 90%, rgba(90,120,255,.20), transparent 46%);
+      radial-gradient(ellipse at 8% 7%, rgba(91, 104, 232, .14), transparent 32rem),
+      radial-gradient(ellipse at 92% 38%, rgba(93, 224, 189, .14), transparent 30rem),
+      linear-gradient(135deg, #f3f6fb 0%, #e9eff7 48%, #f6f8fb 100%);
+    background-attachment: fixed;
   }
 
-  .bg::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(circle at 50% 40%, #000 20%, transparent 75%);
-    -webkit-mask-image: radial-gradient(circle at 50% 40%, #000 20%, transparent 75%);
-  }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; text-decoration: none; }
+  h1, p { margin: 0; }
+
+  :focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; border-radius: 4px; }
 
   .shell {
-    position: relative;
-    z-index: 1;
     flex: 1 1 auto;
     display: flex;
     align-items: center;
@@ -71,155 +65,177 @@
 
   .card {
     width: 100%;
-    max-width: 400px;
-    padding: 32px 28px;
-    border: 1px solid var(--line);
-    border-radius: 20px;
-    background: rgba(255,255,255,.045);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 24px 60px rgba(0,0,0,.35);
+    max-width: 420px;
+    padding: clamp(26px, 4vw, 36px);
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    background: rgba(255, 255, 255, .58);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: var(--glass-shadow);
   }
 
   .brand { display: flex; justify-content: center; margin-bottom: 22px; }
+  .brand img { height: 30px; width: auto; }
 
-  .brand img {
-    height: 30px;
-    width: auto;
-    filter: brightness(0) invert(1);
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
   }
 
-  .tag {
-    display: block;
-    text-align: center;
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: .18em;
-    text-transform: uppercase;
-    color: var(--yellow);
-    margin-bottom: 10px;
+  .eyebrow i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 0 0 4px rgba(255, 104, 77, .16);
+    display: inline-block;
   }
 
   h1 {
-    margin: 0 0 8px;
     text-align: center;
-    font-family: 'Archivo Black', 'DM Sans', sans-serif;
-    font-size: 1.5rem;
-    line-height: 1.15;
-    letter-spacing: -.02em;
+    font-family: var(--font-display);
     text-transform: uppercase;
+    letter-spacing: -.06em;
+    line-height: .92;
+    font-size: clamp(26px, 5vw, 34px);
+    color: var(--ink-soft);
+    margin-bottom: 10px;
   }
 
+  h1 em { font-style: normal; color: var(--violet); }
+
   .sub {
-    margin: 0 0 24px;
     text-align: center;
     font-size: .82rem;
-    line-height: 1.6;
+    line-height: 1.65;
     color: var(--muted);
+    margin-bottom: 24px;
   }
 
   .alert {
-    padding: 11px 14px;
-    border-radius: 10px;
+    padding: 12px 15px;
+    border-radius: 12px;
     font-size: .8rem;
     line-height: 1.55;
     margin-bottom: 16px;
-    background: rgba(255,107,107,.12);
-    border: 1px solid rgba(255,107,107,.32);
-    color: #ffb3b3;
+    background: rgba(255, 104, 77, .1);
+    border: 1px solid rgba(255, 104, 77, .3);
+    color: #b83a26;
   }
 
   .field { margin-bottom: 14px; }
 
   .field label {
     display: block;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: .12em;
+    letter-spacing: 1.6px;
     text-transform: uppercase;
     color: var(--muted);
-    margin-bottom: 6px;
+    margin-bottom: 7px;
   }
 
   .field input {
     width: 100%;
-    height: 44px;
-    padding: 0 14px;
-    border-radius: 11px;
-    border: 1px solid var(--line);
-    background: rgba(255,255,255,.06);
-    color: #fff;
+    height: 46px;
+    padding: 0 15px;
+    border-radius: 13px;
+    border: 1px solid rgba(39, 58, 87, .18);
+    background: rgba(255, 255, 255, .72);
+    color: var(--ink);
     font-size: .9rem;
     font-family: inherit;
-    transition: border-color .18s ease, background .18s ease;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
   }
 
-  .field input::placeholder { color: rgba(255,255,255,.32); }
+  .field input::placeholder { color: rgba(100, 113, 132, .6); }
 
   .field input:focus {
     outline: none;
-    border-color: var(--yellow);
-    background: rgba(255,255,255,.09);
+    border-color: var(--violet);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(91, 104, 232, .12);
   }
 
   .remember {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     font-size: .8rem;
     color: var(--muted);
-    margin: 4px 0 20px;
+    margin: 6px 0 20px;
     cursor: pointer;
   }
 
-  .remember input { accent-color: var(--yellow); width: 15px; height: 15px; }
+  .remember input { accent-color: var(--violet); width: 15px; height: 15px; }
 
-  button {
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
     width: 100%;
-    height: 46px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--yellow);
-    color: var(--ink);
+    padding: 16px 21px;
+    border: 1px solid rgba(255, 255, 255, .28);
+    border-radius: 13px;
+    box-shadow: 0 10px 22px rgba(15, 28, 48, .16), inset 0 1px 0 rgba(255, 255, 255, .2);
     font-family: inherit;
-    font-size: .88rem;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: .04em;
+    letter-spacing: .8px;
+    text-transform: uppercase;
     cursor: pointer;
-    transition: transform .18s ease, filter .18s ease;
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
   }
 
-  button:hover { transform: translateY(-1px); filter: brightness(1.05); }
-  button:active { transform: translateY(0); }
+  .btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 30px rgba(15, 28, 48, .2), inset 0 1px 0 rgba(255, 255, 255, .25);
+    filter: brightness(1.04);
+  }
+
+  .btn span { font-size: 16px; line-height: 1; }
+
+  .btn-dark { background: linear-gradient(135deg, #17263b, #314766); color: #fff; }
+  .btn-dark span { color: var(--lime); }
 
   .back {
     display: block;
     text-align: center;
     margin-top: 20px;
     font-size: .78rem;
-    color: rgba(255,255,255,.42);
-    text-decoration: none;
+    color: var(--muted);
     transition: color .18s ease;
   }
 
-  .back:hover { color: var(--yellow); }
+  .back:hover { color: var(--violet); }
 
   .foot {
-    position: relative;
-    z-index: 1;
-    padding: 0 20px 22px;
+    padding: 0 20px 24px;
     text-align: center;
     font-size: 11px;
-    color: rgba(255,255,255,.28);
+    color: var(--muted);
   }
 
   @media (max-width: 420px) {
-    .card { padding: 26px 20px; border-radius: 16px; }
+    .card { padding: 24px 20px; border-radius: 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn:hover { transform: none; }
   }
 </style>
 </head>
 <body>
-
-<div class="bg" aria-hidden="true"></div>
 
 <main class="shell">
   <div class="card">
@@ -227,8 +243,8 @@
       <img src="{{ asset('assets/img/logo-sportainment.png') }}" alt="Sportainment Rabbani">
     </div>
 
-    <span class="tag">Area Terbatas</span>
-    <h1>Login Admin</h1>
+    <p class="eyebrow"><i></i> Area Terbatas</p>
+    <h1>Admin <em>Access</em></h1>
     <p class="sub">Halaman ini hanya untuk administrator Sportainment Rabbani.</p>
 
     @if ($errors->any())
@@ -259,7 +275,9 @@
         Ingat saya
       </label>
 
-      <button type="submit">MASUK KE DASHBOARD</button>
+      <button type="submit" class="btn btn-dark">
+        Masuk ke Dashboard <span aria-hidden="true">&nearr;</span>
+      </button>
     </form>
 
     <a class="back" href="{{ route('maintenance.index') }}">&larr; Kembali ke halaman utama</a>

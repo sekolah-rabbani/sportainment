@@ -23,40 +23,36 @@ require __DIR__.'/auth.php';
 
 /*
 |--------------------------------------------------------------------------
-| Halaman "sedang disiapkan" + pintu masuk admin
+| Halaman "under maintenance" untuk login
 |--------------------------------------------------------------------------
 |
-| Situs publik ditutup sementara. Pengunjung melihat halaman maintenance,
-| sedangkan admin bisa masuk lewat tautan kecil di bagian bawah.
+| Situs publik tetap berjalan normal. Yang dibatasi hanya halaman login:
+| pengunjung melihat halaman maintenance, sedangkan admin bisa masuk lewat
+| tautan kecil di bagian bawah.
 |
 */
-Route::get('/', [\App\Http\Controllers\MaintenanceController::class, 'index'])->name('maintenance.index');
+Route::get('/maintenance', [\App\Http\Controllers\MaintenanceController::class, 'index'])->name('maintenance.index');
 Route::get('/admin-login', [\App\Http\Controllers\MaintenanceController::class, 'showLogin'])->name('maintenance.admin.login');
 Route::post('/admin-login', [\App\Http\Controllers\MaintenanceController::class, 'login'])->name('maintenance.admin.login.post');
 
-Route::get('/home', [HomeController::class, 'index'])->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
-/*
-| Situs publik ditutup sementara: semua halaman selain halaman maintenance
-| dan pintu masuk admin dialihkan ke halaman "sedang disiapkan".
-| Untuk membuka kembali, hapus baris redirect di bawah.
-*/
-Route::any('/jadwal', fn () => redirect()->route('maintenance.index'))->name('jadwal');
-Route::any('/api/jadwal', fn () => response()->json(['ok' => false, 'message' => 'Layanan sedang disiapkan.']))->name('jadwal.data');
+Route::get('/jadwal', [ScheduleController::class, 'index'])->name('jadwal');
+Route::get('/api/jadwal', [ScheduleController::class, 'data'])->name('jadwal.data');
 
-Route::any('/cart', fn () => redirect()->route('maintenance.index'))->name('cart');
-Route::any('cart', fn () => redirect()->route('maintenance.index'))->name('checkout');
-Route::any('cart/remove/{id}', fn () => redirect()->route('maintenance.index'))->name('remove_cart');
-Route::any('/sesi', fn () => redirect()->route('maintenance.index'))->name('sesi');
+Route::get('/cart', [HomeController::class, 'cart'])->name('cart');
+Route::post('cart', [HomeController::class, 'checkout'])->name('checkout');
+Route::post('cart/remove/{id}', [HomeController::class, 'remove_cart'])->name('remove_cart');
+Route::get('/sesi', [HomeController::class, 'all_sesi'])->name('sesi');
 
-Route::any('diskon', fn () => redirect()->route('maintenance.index'))->name('diskon.show');
+Route::get('diskon', [DiskonController::class, 'show'])->name('diskon.show');
 
-Route::any('/lapangan/{id}', fn () => redirect()->route('maintenance.index'))->name('lapangan.detail');
+Route::get('/lapangan/{id}', [LapanganController::class, 'show'])->name('lapangan.detail');
 
-Route::any('/order', fn () => redirect()->route('maintenance.index'))->name('order.index');
-Route::any('/jadwal-harian/{tgl}', fn () => redirect()->route('maintenance.index'))->name('jadwal.harian');
-Route::any('/order/detail/{id}', fn () => redirect()->route('maintenance.index'))->name('order.detail');
-Route::any('/booking', fn () => redirect()->route('maintenance.index'))->name('booking.store');
+Route::get('/order', [OrderController::class, 'index'])->name('order.index')->middleware('auth');
+Route::get('/jadwal-harian/{tgl}', [OrderController::class, 'get_jadwal_per_hari'])->name('jadwal.harian');
+Route::get('/order/detail/{id}', [OrderController::class, 'detail'])->name('order.detail');
+Route::post('/booking', [OrderController::class, 'store'])->name('booking.store')->middleware('auth');
 
 Route::middleware('auth')->group(function () {
     Route::get('profile', [UserController::class, 'profile'])->name('profile');

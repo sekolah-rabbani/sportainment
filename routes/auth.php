@@ -4,17 +4,23 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
-| Login & register publik ditutup sementara karena situs sedang disiapkan.
-| Pengunjung diarahkan ke halaman maintenance; admin memakai /admin-login.
-| Untuk membuka kembali, pulihkan route aslinya di bawah.
+| Halaman login publik dialihkan ke halaman "under maintenance" karena
+| pendaftaran/booking sedang ditutup sementara. Halaman publik lain tetap
+| berjalan normal supaya informasi Sportainment tetap bisa diakses.
+|
+| Admin masuk lewat /admin-login (lihat routes/web.php).
+| Untuk membuka login kembali, pulihkan dua route di bawah.
 */
 Route::middleware(['guest'])->group(function () {
-    Route::any('/login', fn () => redirect()->route('maintenance.index'))->name('login');
-    Route::any('login', fn () => redirect()->route('maintenance.index'))->name('login.post');
-    Route::any('register', fn () => redirect()->route('maintenance.index'))->name('register');
-    Route::any('register', fn () => redirect()->route('maintenance.index'))->name('register.post');
-    Route::any('verification', fn () => redirect()->route('maintenance.index'))->name('verification');
-    Route::any('verification', fn () => redirect()->route('maintenance.index'))->name('verify.post');
+    // Halaman login dialihkan ke maintenance, tapi nama route 'login' tetap
+    // ada supaya tautan "Masuk" di header situs tidak error.
+    Route::get('/login', fn () => redirect()->route('maintenance.index'))->name('login');
+    Route::post('login', fn () => redirect()->route('maintenance.index'))->name('login.post');
+
+    Route::get('register', [UserController::class, 'register'])->name('register');
+    Route::post('register', [UserController::class, 'customRegistration'])->name('register.post');
+    Route::get('verification', [UserController::class, 'verification'])->name('verification');
+    Route::post('verification', [UserController::class, 'verify_post'])->name('verify.post');
 });
 
 Route::middleware('auth')->group(function () {
