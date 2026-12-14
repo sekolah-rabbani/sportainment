@@ -92,6 +92,9 @@
             </a>
 
             <span class="adm-nav-label">Pengaturan</span>
+            <a href="{{ route('admin.aqwa.referral.index') }}" class="{{ request()->routeIs('admin.aqwa.referral.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-user-group"></i> Referral &amp; Voucher
+            </a>
             <a href="{{ route('admin.aqwa.telegram.index') }}" class="{{ request()->routeIs('admin.aqwa.telegram.*') ? 'active' : '' }}">
                 <i class="fa-brands fa-telegram"></i> Notifikasi Telegram
             </a>

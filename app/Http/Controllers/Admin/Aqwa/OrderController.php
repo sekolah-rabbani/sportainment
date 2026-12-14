@@ -233,6 +233,13 @@ class OrderController extends Controller
 
         $order->refresh()->load('orderPayments');
 
+        // Voucher referral untuk pengajak (kalau order ini dari kode referral).
+        try {
+            app(\App\Services\Aqwa\AqwaReferralService::class)->reward($order);
+        } catch (\Throwable $e) {
+            \Log::warning('Reward referral gagal', ['order' => $order->id, 'error' => $e->getMessage()]);
+        }
+
         // Ringkasan pesan.
         $message = $activateNow
             ? 'Pembayaran dicatat dan pesanan diaktifkan. '
