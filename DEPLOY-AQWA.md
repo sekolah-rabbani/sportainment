@@ -389,6 +389,31 @@ Folder yang **harus writable**:
 | `2026_12_10_000002_create_crm_tables` | Tabel CRM |
 | `2026_12_10_000003_add_admin_fields` | Kolom admin (guard `hasColumn`) |
 
+**Dijalankan dari project aqwa** (bukan dari sini):
+
+| File | Isi |
+|---|---|
+| `0001_01_01_000021_add_promo_price_and_hero_url` | Kolom `promo_price`, `promo_starts_at` di `aq_mst_plans`; kolom `image_url` di `aq_mst_hero_slides`; **memindahkan data lama** |
+
+> **Penting:** migrasi `000021` mengubah arti kolom harga. Sebelumnya
+> `price` = harga promo dan `compare_price` = harga normal. Sesudahnya
+> `price` = harga normal, `promo_price` = harga promo, `compare_price`
+> dikosongkan. Migrasi ini **memindahkan data lama secara otomatis**, jadi
+> jalankan `php artisan migrate --force` dari project aqwa sebelum mengubah
+> paket lewat admin.
+
+### 6.1b Fitur baru di rilis ini
+
+| Fitur | File utama |
+|---|---|
+| Detail metode pembayaran di verifikasi | `app/Models/Aqwa/AqwaOrder.php` (`payment_method_detail`, `payment_method_label`), `resources/views/admin/aqwa/order/show.blade.php`, route `admin.aqwa.order.proof` |
+| Harga promo berperiode | `app/Models/Aqwa/AqwaPlan.php` (`effective_price`, `is_promo_active`), `resources/views/admin/aqwa/plan/_form.blade.php` |
+| Tanda tangan dari admin | `app/Http/Controllers/Admin/Aqwa/MemberController.php` (`uploadSignature`), route `admin.aqwa.member.signature`, canvas di `resources/views/admin/aqwa/member/show.blade.php` |
+| URL gambar hero | `app/Models/Aqwa/AqwaHeroSlide.php` (`image_src`), `app/Http/Controllers/Admin/Aqwa/ContentController.php` |
+
+**Tidak perlu migrasi di project ini** — semua kolom baru ada di tabel aqwa
+yang dimigrasikan dari project aqwa.
+
 ### 6.2 Migrasi lama yang tabelnya sudah ada
 
 **Sudah diperbaiki di rilis ini.** Empat migrasi bawaan Laravel berikut
@@ -541,6 +566,10 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | **Semua** pencarian / filter / pagination kosong di production | `QUERY_STRING` berisi path + query | Lihat bagian **1.2b** — pastikan `bootstrap/fix-query-string.php` dan `public/index.php` ter-upload |
 | `?q=AQW...` gagal tapi `?x=1&q=AQW...` berhasil | Gejala khas bug `QUERY_STRING` di atas | Lihat bagian **1.2b** |
 | Lampiran PDF tanpa latar | `letterhead-lampiran.jpg` tidak ter-deploy | Salin `public/assets/img/letterhead-lampiran.jpg` |
+| Harga promo tidak dipakai | Migrasi `000021` belum jalan di project aqwa | `cd` ke project aqwa, `php artisan migrate --force` |
+| Harga tampil dobel / salah coret | Data lama belum dipindah | Jalankan migrasi `000021` (memindahkan otomatis) |
+| Gambar hero tidak berubah di aqwa | `image_url` kosong | Upload ulang dari admin, atau isi `image_url` di `aq_mst_hero_slides` |
+| Bukti transfer 404 di admin | File ada di project aqwa dan `AQWA_PUBLIC_URL` salah | Periksa `AQWA_PUBLIC_URL` di `.env` |
 | 403 di `/admin/aqwa` | `is_admin` bukan 1 | Lihat bagian **7** |
 | 500 di semua halaman | Cache lama | `php artisan optimize:clear` |
 

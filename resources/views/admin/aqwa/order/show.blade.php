@@ -56,8 +56,39 @@
         @endif
         <div class="aq-member-row" style="border-color:var(--line)">
           <span style="color:var(--muted)">Metode bayar</span>
-          <strong>{{ $order->payment_type_label }}</strong>
+          <strong>{{ $order->payment_method_label }}</strong>
         </div>
+        @php
+          $pm = $order->payment_method_detail;
+        @endphp
+        @if ($pm)
+          @if ($pm->bank_name || $pm->account_number || $pm->account_holder)
+            <div class="aq-member-row" style="border-color:var(--line)">
+              <span style="color:var(--muted)">Rekening tujuan</span>
+              <strong style="text-align:right">
+                {{ $pm->bank_name ?: $pm->name }}
+                @if ($pm->account_number)
+                  <br><span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;letter-spacing:.04em">{{ $pm->account_number }}</span>
+                @endif
+                @if ($pm->account_holder)
+                  <br><span style="font-weight:600;font-size:12px;color:var(--muted)">a.n. {{ $pm->account_holder }}</span>
+                @endif
+              </strong>
+            </div>
+          @endif
+          @if ($pm->merchant_name)
+            <div class="aq-member-row" style="border-color:var(--line)">
+              <span style="color:var(--muted)">Merchant QRIS</span>
+              <strong>{{ $pm->merchant_name }}</strong>
+            </div>
+          @endif
+          @if ($pm->instructions)
+            <div class="aq-member-row" style="border-color:var(--line)">
+              <span style="color:var(--muted)">Instruksi</span>
+              <strong style="font-weight:600;font-size:12px;white-space:pre-line">{{ $pm->instructions }}</strong>
+            </div>
+          @endif
+        @endif
         @if ($order->voucher_code)
           <div class="aq-member-row" style="border-color:var(--line)">
             <span style="color:var(--muted)">Voucher</span>
@@ -214,6 +245,76 @@
     @if ($order->status === 'unpaid')
       <div class="adm-card" style="margin-bottom:16px">
         <div class="adm-card-head"><h3>Verifikasi pembayaran</h3></div>
+
+        @php
+          $pm = $order->payment_method_detail;
+        @endphp
+        @if ($pm)
+          <div style="background:#f7f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px">
+            <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px">
+              Uang masuk ke
+            </p>
+
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px">
+                <span style="color:var(--muted)">Metode</span>
+                <strong style="text-align:right">{{ $pm->name }} <span style="font-weight:600;color:var(--muted)">({{ $pm->type_label }})</span></strong>
+              </div>
+
+              @if ($pm->bank_name)
+                <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px">
+                  <span style="color:var(--muted)">Bank</span>
+                  <strong style="text-align:right">{{ $pm->bank_name }}</strong>
+                </div>
+              @endif
+
+              @if ($pm->account_number)
+                <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px">
+                  <span style="color:var(--muted)">Nomor rekening</span>
+                  <strong style="text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.06em">{{ $pm->account_number }}</strong>
+                </div>
+              @endif
+
+              @if ($pm->account_holder)
+                <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px">
+                  <span style="color:var(--muted)">Atas nama</span>
+                  <strong style="text-align:right">{{ $pm->account_holder }}</strong>
+                </div>
+              @endif
+
+              @if ($pm->merchant_name)
+                <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px">
+                  <span style="color:var(--muted)">Merchant QRIS</span>
+                  <strong style="text-align:right">{{ $pm->merchant_name }}</strong>
+                </div>
+              @endif
+
+              @if ($pm->instructions)
+                <div style="font-size:12px;color:var(--muted);white-space:pre-line;border-top:1px solid var(--line);padding-top:8px;margin-top:2px">
+                  {{ $pm->instructions }}
+                </div>
+              @endif
+            </div>
+
+            <p style="font-size:11px;color:var(--muted);margin:10px 0 0">
+              Cocokkan nominal dan tujuan transfer dengan data di atas sebelum menekan verifikasi.
+            </p>
+          </div>
+        @endif
+
+        @if ($order->proof_path)
+          <div style="margin-bottom:16px">
+            <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px">
+              Bukti transfer dari member
+            </p>
+            <a href="{{ route('admin.aqwa.order.proof', $order->id) }}" target="_blank" rel="noopener"
+               style="display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff">
+              <img src="{{ route('admin.aqwa.order.proof', $order->id) }}" alt="Bukti transfer {{ $order->reference }}"
+                   style="display:block;width:100%;height:auto;max-height:320px;object-fit:contain">
+            </a>
+            <p style="font-size:11px;color:var(--muted);margin-top:6px">Klik gambar untuk membuka ukuran penuh.</p>
+          </div>
+        @endif
 
         <form method="POST" action="{{ route('admin.aqwa.order.verify', $order->id) }}"
               data-confirm="Verifikasi pembayaran pesanan ini?">

@@ -90,6 +90,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('pesanan/{id}', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'show'])->name('order.show');
         Route::post('pesanan/{id}/verifikasi', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'verify'])->name('order.verify');
         Route::post('pesanan/{id}/tolak', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'reject'])->name('order.reject');
+        Route::get('pesanan/{id}/bukti', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'proof'])->name('order.proof');
 
         // Member
         Route::get('member', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'index'])->name('member.index');
@@ -98,6 +99,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::put('member/{id}/reset-password', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'resetPassword'])->name('member.resetPassword');
         Route::post('member/{id}/foto', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'uploadPhoto'])->name('member.photo');
         Route::delete('member/{id}/foto', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'deletePhoto'])->name('member.photo.delete');
+        Route::post('member/{id}/tanda-tangan', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'uploadSignature'])->name('member.signature');
         Route::delete('member/{id}/tanda-tangan', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'deleteSignature'])->name('member.signature.delete');
 
         // Gambar member (tanda tangan & foto) — proxy lintas project

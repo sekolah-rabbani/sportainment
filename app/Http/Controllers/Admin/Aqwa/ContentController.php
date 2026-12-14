@@ -148,7 +148,14 @@ class ContentController extends Controller
     public function heroStore(Request $request)
     {
         $data = $this->validateHero($request);
-        $data['image'] = $this->storeImage($request, 'image', 'aqwa/hero') ?? '';
+        $image = $this->storeImage($request, 'image', 'aqwa/hero');
+
+        if ($image) {
+            $data['image'] = $image;
+            $data['image_url'] = asset($image);
+        } else {
+            $data['image'] = '';
+        }
 
         AqwaHeroSlide::create($data);
 
@@ -164,6 +171,7 @@ class ContentController extends Controller
 
         if ($newImage) {
             $data['image'] = $newImage;
+            $data['image_url'] = asset($newImage);
         }
 
         $item->update($data);

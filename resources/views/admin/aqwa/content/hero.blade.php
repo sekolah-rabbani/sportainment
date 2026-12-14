@@ -18,8 +18,8 @@
     <div class="aq-grid">
       @foreach ($items as $item)
         <div class="aq-tile">
-          @if ($item->image)
-            <img src="{{ \App\Http\Controllers\Admin\Aqwa\ContentController::imageUrl($item->image) }}" alt="{{ $item->image_alt ?? $item->title }}"
+          @if ($item->image || $item->image_url)
+            <img src="{{ $item->image_url ?: \App\Http\Controllers\Admin\Aqwa\ContentController::imageUrl($item->image) }}" alt="{{ $item->image_alt ?? $item->title }}"
                  style="width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:10px">
           @else
             <div style="width:100%;height:130px;border-radius:10px;background:rgba(39,58,87,.08);display:grid;place-items:center;margin-bottom:10px">

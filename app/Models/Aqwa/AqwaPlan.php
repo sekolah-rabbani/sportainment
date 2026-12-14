@@ -21,8 +21,10 @@ class AqwaPlan extends Model
         'duration_months',
         'price_unit',
         'price',
-        'compare_price',
+        'promo_price',
+        'promo_starts_at',
         'promo_ends_at',
+        'compare_price',
         'description',
         'features',
         'is_popular',
@@ -39,7 +41,9 @@ class AqwaPlan extends Model
             'is_active' => 'boolean',
             'is_purchasable' => 'boolean',
             'price' => 'integer',
+            'promo_price' => 'integer',
             'compare_price' => 'integer',
+            'promo_starts_at' => 'datetime',
             'promo_ends_at' => 'datetime',
             'duration_months' => 'integer',
             'sort_order' => 'integer',
@@ -99,19 +103,41 @@ class AqwaPlan extends Model
 
     public function getIsPromoActiveAttribute(): bool
     {
-        if (! $this->compare_price || $this->compare_price <= $this->price) {
+        if (! $this->promo_price || $this->promo_price <= 0) {
             return false;
         }
 
-        return $this->promo_ends_at === null || $this->promo_ends_at->isFuture();
+        if ($this->promo_price >= $this->price) {
+            return false;
+        }
+
+        $now = now('Asia/Jakarta');
+
+        if ($this->promo_starts_at && $now->lt($this->promo_starts_at)) {
+            return false;
+        }
+
+        if ($this->promo_ends_at && $now->gt($this->promo_ends_at)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Harga yang benar-benar dibayar sekarang (promo kalau sedang berjalan).
+     */
+    public function getEffectivePriceAttribute(): int
+    {
+        return $this->is_promo_active ? (int) $this->promo_price : (int) $this->price;
     }
 
     public function getDiscountPercentAttribute(): int
     {
-        if (! $this->is_promo_active) {
+        if (! $this->is_promo_active || $this->price <= 0) {
             return 0;
         }
 
-        return (int) round((1 - $this->price / $this->compare_price) * 100);
+        return (int) round((1 - $this->promo_price / $this->price) * 100);
     }
 }
