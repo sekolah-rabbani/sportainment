@@ -116,6 +116,23 @@ await navigator.permissions.query({ name: 'camera' })  // -> state: "denied"
 Kalau `state` sudah `"denied"` sebelum pengguna memilih apa pun, blokirnya dari
 server, bukan dari pengguna.
 
+**Cara membedakan blokir server vs blokir pengguna** — ukur waktunya:
+
+```js
+const t0 = performance.now();
+try { await navigator.mediaDevices.getUserMedia({ video: true }); }
+catch (e) { console.log(e.name, performance.now() - t0, 'ms'); }
+```
+
+| Hasil | Arti |
+|---|---|
+| Gagal `NotAllowedError` dalam **< 50 ms** | Diblokir **server** — prompt tidak akan pernah muncul |
+| Menggantung beberapa detik lalu `NotAllowedError` | Diblokir **pengguna** — prompt muncul, Anda menekan Block |
+| Menggantung lalu berhasil | Prompt muncul, Anda menekan Allow |
+
+Kalau gagal dalam hitungan milidetik, jangan buang waktu mengurus setting
+browser atau ikon gembok di address bar — blokirnya dari header server.
+
 **Origin server adalah nginx, bukan Apache.** Buktinya, halaman 403 bawaan
 server:
 
