@@ -318,6 +318,42 @@
           </div>
         @endif
 
+        {{-- RIWAYAT PEMBAYARAN (di luar form verifikasi: HTML tidak
+             mengizinkan form bersarang, dan form bersarang membuat tombol
+             simpan tidak berfungsi) --}}
+        @if ($order->orderPayments->count())
+          <div style="margin-bottom:16px">
+            <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px">
+              Pembayaran tercatat
+            </p>
+
+            <div style="display:flex;flex-direction:column;gap:8px">
+              @foreach ($order->orderPayments as $pay)
+                <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+                  <div style="flex:1 1 auto;min-width:0">
+                    <strong style="display:block;font-size:13px">{{ $pay->method_label }}</strong>
+                    <small style="color:var(--muted);font-size:11.5px">
+                      {{ $pay->paid_at?->translatedFormat('d M Y') ?? '—' }}
+                      @if ($pay->received_by_name) &middot; oleh {{ $pay->received_by_name }} @endif
+                      @if ($pay->note) &middot; {{ $pay->note }} @endif
+                    </small>
+                  </div>
+                  <strong style="font-size:13px;white-space:nowrap">Rp {{ number_format($pay->amount, 0, ',', '.') }}</strong>
+
+                  <form method="POST" action="{{ route('admin.aqwa.order.payment.delete', [$order->id, $pay->id]) }}"
+                        data-confirm="Hapus baris pembayaran ini? Total akan dihitung ulang.">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="color:var(--danger);padding:4px 8px">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              @endforeach
+            </div>
+          </div>
+        @endif
+
         <form method="POST" action="{{ route('admin.aqwa.order.verify', $order->id) }}" id="aqPayForm">
           @csrf
 
@@ -344,40 +380,6 @@
               </div>
             @endif
           </div>
-
-          {{-- RIWAYAT PEMBAYARAN --}}
-          @if ($order->orderPayments->count())
-            <div style="margin-bottom:16px">
-              <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px">
-                Pembayaran tercatat
-              </p>
-
-              <div style="display:flex;flex-direction:column;gap:8px">
-                @foreach ($order->orderPayments as $pay)
-                  <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
-                    <div style="flex:1 1 auto;min-width:0">
-                      <strong style="display:block;font-size:13px">{{ $pay->method_label }}</strong>
-                      <small style="color:var(--muted);font-size:11.5px">
-                        {{ $pay->paid_at?->translatedFormat('d M Y') ?? '—' }}
-                        @if ($pay->received_by_name) &middot; oleh {{ $pay->received_by_name }} @endif
-                        @if ($pay->note) &middot; {{ $pay->note }} @endif
-                      </small>
-                    </div>
-                    <strong style="font-size:13px;white-space:nowrap">Rp {{ number_format($pay->amount, 0, ',', '.') }}</strong>
-
-                    <form method="POST" action="{{ route('admin.aqwa.order.payment.delete', [$order->id, $pay->id]) }}"
-                          data-confirm="Hapus baris pembayaran ini? Total akan dihitung ulang.">
-                      @csrf
-                      @method('DELETE')
-                      <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="color:var(--danger);padding:4px 8px">
-                        <i class="fa-solid fa-trash"></i>
-                      </button>
-                    </form>
-                  </div>
-                @endforeach
-              </div>
-            </div>
-          @endif
 
           {{-- BARIS PEMBAYARAN BARU --}}
           <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px">
