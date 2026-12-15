@@ -402,6 +402,56 @@ Folder yang **harus writable**:
 > jalankan `php artisan migrate --force` dari project aqwa sebelum mengubah
 > paket lewat admin.
 
+### 6.1f User group / role & permission
+
+Akses admin tidak lagi hanya `is_admin` (1/0), tapi diatur lewat **role**
+yang punya daftar **izin (permission)**.
+
+**Tabel baru:**
+
+| Tabel | Isi |
+|---|---|
+| `roles` | Role: `superadmin`, `admin_utama`, `admin_gym` (+ role buatan sendiri) |
+| `permissions` | 14 izin, mis. `aqwa.presensi`, `aqwa.member`, `system.users` |
+| `permission_role` | Relasi role ↔ izin |
+| `users.role_id` | Role milik user (kolom `is_admin` tetap ada, disinkronkan) |
+
+**Role bawaan:**
+
+| Role | Izin |
+|---|---|
+| Superadmin | Semua (otomatis, tidak bisa diubah) |
+| Admin Utama | Semua kecuali `system.users` |
+| Admin Gym | `aqwa.dashboard`, `aqwa.presensi`, `aqwa.qr`, `aqwa.member` |
+
+**Penugasan awal (dari migrasi):**
+
+| Email | Role |
+|---|---|
+| `admin@sportainmentrabbani.id` | Superadmin |
+| `Y20220510297@admin` | Admin Utama |
+| `Y20240810638@admin` | Admin Utama |
+
+**Halaman admin:** `/admin/role` (menu **User & Role** di grup Lainnya) —
+hanya untuk pemegang izin `system.users`. Bisa membuat role baru, mengatur
+centang izin per role, dan menugaskan role ke user.
+
+**Cara kerja pembatasan:**
+
+- Route diberi middleware `can.aqwa:<izin>`; tanpa izin → **403**.
+- Menu di sidebar hanya tampil kalau user punya izinnya.
+- Superadmin otomatis lolos semua pengecekan.
+
+**Migrasi:** `2026_12_15_000001_create_roles_and_permissions`.
+
+```bash
+php artisan migrate --force
+# Pastikan 2026_12_15_000001_create_roles_and_permissions ... DONE
+```
+
+> **Catatan:** user admin yang sudah ada otomatis diberi role **Admin Utama**
+> supaya tidak kehilangan akses setelah rilis ini.
+
 ### 6.1e Referral & voucher personal
 
 Halaman **AQWA → Pengaturan → Referral & Voucher** untuk:
@@ -644,6 +694,9 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | Form pembayaran bertahap tidak muncul | Migrasi `000024` belum jalan di project aqwa | `cd` ke aqwa, `php artisan migrate --force`, lihat **6.1d** |
 | Total pembayaran tidak terhitung | Kolom `paid_total` belum ada | Jalankan migrasi `000024` |
 | Menu Referral error | Migrasi `000025` belum jalan di project aqwa | `cd` ke aqwa, `php artisan migrate --force` |
+| Menu hilang setelah rilis role | User belum punya role | Buka `/admin/role`, tugaskan role |
+| 403 di semua menu admin | Role tidak punya izin yang sesuai | Atur izin role di `/admin/role` |
+| Tidak bisa buka `/admin/role` | Hanya pemegang `system.users` | Login sebagai superadmin |
 | 403 di `/admin/aqwa` | `is_admin` bukan 1 | Lihat bagian **7** |
 | 500 di semua halaman | Cache lama | `php artisan optimize:clear` |
 

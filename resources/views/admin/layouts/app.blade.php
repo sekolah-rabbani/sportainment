@@ -70,6 +70,11 @@
             </a>
 
             <span class="adm-nav-label">Lainnya</span>
+            @if (auth()->user()?->hasPermission('system.users'))
+                <a href="{{ route('admin.role.index') }}" class="{{ request()->routeIs('admin.role.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-user-shield"></i> User &amp; Role
+                </a>
+            @endif
             <a href="{{ route('admin.aqwa.dashboard') }}" class="aq-switch-link">
                 <i class="fa-solid fa-dumbbell"></i> Admin AQWA
                 <i class="fa-solid fa-arrow-right" style="margin-left:auto;font-size:10px;opacity:.6"></i>

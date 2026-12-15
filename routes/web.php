@@ -67,8 +67,23 @@ Route::controller(GoogleController::class)->group(function () {
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
-    Route::get('/', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
-    Route::get('dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard.alias');
+    Route::get('/', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->middleware('can.aqwa:sportainment.dashboard')->name('dashboard');
+    Route::get('dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->middleware('can.aqwa:sportainment.dashboard')->name('dashboard.alias');
+
+    /*
+    |----------------------------------------------------------------------
+    | USER & ROLE
+    | Hanya untuk pemegang izin system.users (superadmin).
+    |----------------------------------------------------------------------
+    */
+    Route::middleware('can.aqwa:system.users')->group(function () {
+        Route::get('role', [\App\Http\Controllers\Admin\RoleController::class, 'index'])->name('role.index');
+        Route::post('role', [\App\Http\Controllers\Admin\RoleController::class, 'store'])->name('role.store');
+        Route::put('role/{id}', [\App\Http\Controllers\Admin\RoleController::class, 'update'])->name('role.update');
+        Route::delete('role/{id}', [\App\Http\Controllers\Admin\RoleController::class, 'destroy'])->name('role.destroy');
+        Route::put('role/{id}/izin', [\App\Http\Controllers\Admin\RoleController::class, 'updatePermissions'])->name('role.permissions');
+        Route::put('role/tugaskan', [\App\Http\Controllers\Admin\RoleController::class, 'assign'])->name('role.assign');
+    });
 
     /*
     |----------------------------------------------------------------------
@@ -79,28 +94,28 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     |----------------------------------------------------------------------
     */
     Route::prefix('aqwa')->name('aqwa.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\Admin\Aqwa\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/', [\App\Http\Controllers\Admin\Aqwa\DashboardController::class, 'index'])->middleware('can.aqwa:aqwa.dashboard')->name('dashboard');
 
         // Presensi & resepsionis
-        Route::get('presensi', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'index'])->name('presensi.index');
+        Route::get('presensi', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'index'])->middleware('can.aqwa:aqwa.presensi')->name('presensi.index');
         Route::post('presensi/lookup', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'lookup'])->name('presensi.lookup');
         Route::post('presensi/check-in', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'checkIn'])->name('presensi.checkIn');
         Route::post('presensi/check-out', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'checkOut'])->name('presensi.checkOut');
         Route::get('presensi/{userId}/riwayat', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'history'])->name('presensi.history');
 
         // QR lokasi gym (poster statis)
-        Route::get('qr-lokasi', [\App\Http\Controllers\Admin\Aqwa\GymQrController::class, 'index'])->name('qr.index');
+        Route::get('qr-lokasi', [\App\Http\Controllers\Admin\Aqwa\GymQrController::class, 'index'])->middleware('can.aqwa:aqwa.qr')->name('qr.index');
         Route::put('qr-lokasi', [\App\Http\Controllers\Admin\Aqwa\GymQrController::class, 'update'])->name('qr.update');
         Route::post('qr-lokasi/acak', [\App\Http\Controllers\Admin\Aqwa\GymQrController::class, 'regenerate'])->name('qr.regenerate');
 
         // Membership
-        Route::get('membership', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'index'])->name('membership.index');
+        Route::get('membership', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'index'])->middleware('can.aqwa:aqwa.membership')->name('membership.index');
         Route::get('membership/{id}', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'show'])->name('membership.show');
         Route::post('membership/{id}/perpanjang', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'extend'])->name('membership.extend');
         Route::put('membership/{id}/status', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'updateStatus'])->name('membership.status');
 
         // Pesanan & pembayaran
-        Route::get('pesanan', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'index'])->name('order.index');
+        Route::get('pesanan', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'index'])->middleware('can.aqwa:aqwa.order')->name('order.index');
         Route::get('pesanan/{id}', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'show'])->name('order.show');
         Route::post('pesanan/{id}/verifikasi', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'verify'])->name('order.verify');
         Route::delete('pesanan/{id}/pembayaran/{paymentId}', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'deletePayment'])->name('order.payment.delete');
@@ -108,17 +123,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('pesanan/{id}/bukti', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'proof'])->name('order.proof');
 
         // Pengaturan notifikasi Telegram
-        Route::get('telegram', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'index'])->name('telegram.index');
+        Route::get('telegram', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'index'])->middleware('can.aqwa:aqwa.telegram')->name('telegram.index');
         Route::put('telegram', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'update'])->name('telegram.update');
         Route::post('telegram/tes', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'test'])->name('telegram.test');
         Route::delete('telegram/log', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'clearLogs'])->name('telegram.clear');
 
         // Referral & voucher personal
-        Route::get('referral', [\App\Http\Controllers\Admin\Aqwa\ReferralController::class, 'index'])->name('referral.index');
+        Route::get('referral', [\App\Http\Controllers\Admin\Aqwa\ReferralController::class, 'index'])->middleware('can.aqwa:aqwa.referral')->name('referral.index');
         Route::put('referral/pengaturan', [\App\Http\Controllers\Admin\Aqwa\ReferralController::class, 'updateSettings'])->name('referral.settings');
 
         // Member
-        Route::get('member', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'index'])->name('member.index');
+        Route::get('member', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'index'])->middleware('can.aqwa:aqwa.member')->name('member.index');
         Route::get('member/{id}', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'show'])->name('member.show');
         Route::put('member/{id}', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'update'])->name('member.update');
         Route::put('member/{id}/reset-password', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'resetPassword'])->name('member.resetPassword');
@@ -135,52 +150,52 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::delete('member/{id}', [\App\Http\Controllers\Admin\Aqwa\MemberController::class, 'destroy'])->name('member.destroy');
 
         // Paket & harga
-        Route::get('paket', [\App\Http\Controllers\Admin\Aqwa\PlanController::class, 'index'])->name('plan.index');
+        Route::get('paket', [\App\Http\Controllers\Admin\Aqwa\PlanController::class, 'index'])->middleware('can.aqwa:aqwa.plan')->name('plan.index');
         Route::post('paket', [\App\Http\Controllers\Admin\Aqwa\PlanController::class, 'store'])->name('plan.store');
         Route::put('paket/{id}', [\App\Http\Controllers\Admin\Aqwa\PlanController::class, 'update'])->name('plan.update');
         Route::delete('paket/{id}', [\App\Http\Controllers\Admin\Aqwa\PlanController::class, 'destroy'])->name('plan.destroy');
         Route::put('paket/{id}/toggle', [\App\Http\Controllers\Admin\Aqwa\PlanController::class, 'toggle'])->name('plan.toggle');
 
         // Voucher
-        Route::get('voucher', [\App\Http\Controllers\Admin\Aqwa\VoucherController::class, 'index'])->name('voucher.index');
+        Route::get('voucher', [\App\Http\Controllers\Admin\Aqwa\VoucherController::class, 'index'])->middleware('can.aqwa:aqwa.voucher')->name('voucher.index');
         Route::post('voucher', [\App\Http\Controllers\Admin\Aqwa\VoucherController::class, 'store'])->name('voucher.store');
         Route::put('voucher/{id}', [\App\Http\Controllers\Admin\Aqwa\VoucherController::class, 'update'])->name('voucher.update');
         Route::delete('voucher/{id}', [\App\Http\Controllers\Admin\Aqwa\VoucherController::class, 'destroy'])->name('voucher.destroy');
         Route::put('voucher/{id}/toggle', [\App\Http\Controllers\Admin\Aqwa\VoucherController::class, 'toggle'])->name('voucher.toggle');
 
         // Laporan
-        Route::get('laporan', [\App\Http\Controllers\Admin\Aqwa\ReportController::class, 'index'])->name('report.index');
+        Route::get('laporan', [\App\Http\Controllers\Admin\Aqwa\ReportController::class, 'index'])->middleware('can.aqwa:aqwa.report')->name('report.index');
 
         // Konten
-        Route::get('konten/fasilitas', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facility'])->name('content.facility');
-        Route::post('konten/fasilitas', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facilityStore'])->name('content.facility.store');
-        Route::put('konten/fasilitas/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facilityUpdate'])->name('content.facility.update');
-        Route::delete('konten/fasilitas/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facilityDestroy'])->name('content.facility.destroy');
+        Route::get('konten/fasilitas', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facility'])->middleware('can.aqwa:aqwa.content')->name('content.facility');
+        Route::post('konten/fasilitas', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facilityStore'])->middleware('can.aqwa:aqwa.content')->name('content.facility.store');
+        Route::put('konten/fasilitas/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facilityUpdate'])->middleware('can.aqwa:aqwa.content')->name('content.facility.update');
+        Route::delete('konten/fasilitas/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facilityDestroy'])->middleware('can.aqwa:aqwa.content')->name('content.facility.destroy');
 
-        Route::get('konten/faq', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'faq'])->name('content.faq');
-        Route::post('konten/faq', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'faqStore'])->name('content.faq.store');
-        Route::put('konten/faq/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'faqUpdate'])->name('content.faq.update');
-        Route::delete('konten/faq/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'faqDestroy'])->name('content.faq.destroy');
+        Route::get('konten/faq', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'faq'])->middleware('can.aqwa:aqwa.content')->name('content.faq');
+        Route::post('konten/faq', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'faqStore'])->middleware('can.aqwa:aqwa.content')->name('content.faq.store');
+        Route::put('konten/faq/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'faqUpdate'])->middleware('can.aqwa:aqwa.content')->name('content.faq.update');
+        Route::delete('konten/faq/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'faqDestroy'])->middleware('can.aqwa:aqwa.content')->name('content.faq.destroy');
 
-        Route::get('konten/hero', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hero'])->name('content.hero');
-        Route::post('konten/hero', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'heroStore'])->name('content.hero.store');
-        Route::put('konten/hero/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'heroUpdate'])->name('content.hero.update');
-        Route::delete('konten/hero/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'heroDestroy'])->name('content.hero.destroy');
+        Route::get('konten/hero', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hero'])->middleware('can.aqwa:aqwa.content')->name('content.hero');
+        Route::post('konten/hero', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'heroStore'])->middleware('can.aqwa:aqwa.content')->name('content.hero.store');
+        Route::put('konten/hero/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'heroUpdate'])->middleware('can.aqwa:aqwa.content')->name('content.hero.update');
+        Route::delete('konten/hero/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'heroDestroy'])->middleware('can.aqwa:aqwa.content')->name('content.hero.destroy');
 
-        Route::get('konten/program', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'program'])->name('content.program');
-        Route::post('konten/program', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'programStore'])->name('content.program.store');
-        Route::put('konten/program/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'programUpdate'])->name('content.program.update');
-        Route::delete('konten/program/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'programDestroy'])->name('content.program.destroy');
+        Route::get('konten/program', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'program'])->middleware('can.aqwa:aqwa.content')->name('content.program');
+        Route::post('konten/program', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'programStore'])->middleware('can.aqwa:aqwa.content')->name('content.program.store');
+        Route::put('konten/program/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'programUpdate'])->middleware('can.aqwa:aqwa.content')->name('content.program.update');
+        Route::delete('konten/program/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'programDestroy'])->middleware('can.aqwa:aqwa.content')->name('content.program.destroy');
 
-        Route::get('konten/jam', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hours'])->name('content.hours');
-        Route::post('konten/jam', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hoursStore'])->name('content.hours.store');
-        Route::put('konten/jam/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hoursUpdate'])->name('content.hours.update');
-        Route::delete('konten/jam/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hoursDestroy'])->name('content.hours.destroy');
+        Route::get('konten/jam', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hours'])->middleware('can.aqwa:aqwa.content')->name('content.hours');
+        Route::post('konten/jam', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hoursStore'])->middleware('can.aqwa:aqwa.content')->name('content.hours.store');
+        Route::put('konten/jam/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hoursUpdate'])->middleware('can.aqwa:aqwa.content')->name('content.hours.update');
+        Route::delete('konten/jam/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hoursDestroy'])->middleware('can.aqwa:aqwa.content')->name('content.hours.destroy');
 
-        Route::get('konten/metode-bayar', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'payment'])->name('content.payment');
-        Route::post('konten/metode-bayar', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'paymentStore'])->name('content.payment.store');
-        Route::put('konten/metode-bayar/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'paymentUpdate'])->name('content.payment.update');
-        Route::delete('konten/metode-bayar/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'paymentDestroy'])->name('content.payment.destroy');
+        Route::get('konten/metode-bayar', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'payment'])->middleware('can.aqwa:aqwa.content')->name('content.payment');
+        Route::post('konten/metode-bayar', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'paymentStore'])->middleware('can.aqwa:aqwa.content')->name('content.payment.store');
+        Route::put('konten/metode-bayar/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'paymentUpdate'])->middleware('can.aqwa:aqwa.content')->name('content.payment.update');
+        Route::delete('konten/metode-bayar/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'paymentDestroy'])->middleware('can.aqwa:aqwa.content')->name('content.payment.destroy');
     });
 
     // Booking & approval
