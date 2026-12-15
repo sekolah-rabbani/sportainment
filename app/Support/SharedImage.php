@@ -98,10 +98,26 @@ class SharedImage
         }
 
         if ($path && $fallbackBase) {
-            $data = self::fetch(rtrim($fallbackBase, '/').'/'.ltrim($path, '/'));
+            $base = rtrim($fallbackBase, '/');
+            $relative = ltrim($path, '/');
 
-            if ($data !== null) {
-                return $data;
+            // File di storage/app/public/ diakses lewat /storage/...,
+            // file di public/ diakses langsung. Coba keduanya, mulai dari
+            // yang paling mungkin supaya tidak ada request yang sia-sia.
+            $isStorage = str_starts_with($relative, 'signatures/')
+                || str_starts_with($relative, 'payment-proofs/')
+                || str_starts_with($relative, 'private/');
+
+            $candidates = $isStorage
+                ? [$base.'/storage/'.$relative, $base.'/'.$relative]
+                : [$base.'/'.$relative, $base.'/storage/'.$relative];
+
+            foreach ($candidates as $candidate) {
+                $data = self::fetch($candidate);
+
+                if ($data !== null) {
+                    return $data;
+                }
             }
         }
 
@@ -259,6 +275,52 @@ class SharedImage
 
         $data = @file_get_contents($url, false, $context);
 
-        return $data === false ? null : $data;
+        if ($data === false) {
+            return null;
+        }
+
+        // ignore_errors = true membuat halaman 404/500 ikut terbaca sebagai
+        // "data". Tanpa pemeriksaan ini, HTML error dipakai sebagai gambar
+        // sehingga bukti transfer tampil rusak / tidak muncul.
+        $status = 0;
+
+        foreach ($http_response_header ?? [] as $header) {
+            if (preg_match('#^HTTP/\S+\s+(\d{3})#', $header, $m)) {
+                $status = (int) $m[1];
+            }
+        }
+
+        if ($status !== 0 && ($status < 200 || $status >= 300)) {
+            return null;
+        }
+
+        // Pastikan isinya benar-benar gambar, bukan HTML.
+        if (! self::looksLikeImage($data)) {
+            return null;
+        }
+
+        return $data;
+    }
+
+    /**
+     * Cek apakah data biner benar-benar gambar (bukan HTML error).
+     */
+    protected static function looksLikeImage(string $data): bool
+    {
+        if ($data === '') {
+            return false;
+        }
+
+        $head = ltrim(substr($data, 0, 512));
+
+        // HTML/XML error page.
+        if (str_starts_with($head, '<')) {
+            return false;
+        }
+
+        return (bool) preg_match(
+            '/^(\xFF\xD8\xFF|\x89PNG|\x47\x49\x46\x38|\x52\x49\x46\x46|\x42\x4D)/',
+            $data
+        );
     }
 }
