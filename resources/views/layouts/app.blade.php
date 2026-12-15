@@ -14,7 +14,17 @@
 
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
 
-    <link href="{{ asset('assets/css/app.css') }}" rel="stylesheet">
+    {{-- Cache-busting: versi mengikuti waktu ubah file supaya browser tidak
+         memakai CSS lama setelah deploy. Dicek di dua lokasi karena sebagian
+         server menyajikan dari public/assets, sebagian dari assets di root. --}}
+    @php
+        $cssFile = collect([
+            public_path('assets/css/app.css'),
+            base_path('assets/css/app.css'),
+        ])->first(fn ($p) => is_file($p));
+        $cssVersion = $cssFile ? filemtime($cssFile) : '1';
+    @endphp
+    <link href="{{ asset('assets/css/app.css') }}?v={{ $cssVersion }}" rel="stylesheet">
 
     @stack('styles')
 </head>
