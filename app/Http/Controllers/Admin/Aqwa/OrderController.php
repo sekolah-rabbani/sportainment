@@ -209,6 +209,7 @@ class OrderController extends Controller
                 'paid_amount' => $paidAfter,
                 'payment_date' => $paymentDate->toDateString(),
                 'verified_at' => $now,
+                'verified_by' => auth()->id(),
                 'verified_by_name' => $adminName,
                 'admin_note' => $data['note'] ?? $order->admin_note,
             ];
@@ -388,6 +389,7 @@ class OrderController extends Controller
                 'paid_at' => null,
                 'payment_date' => null,
                 'verified_at' => null,
+                'verified_by' => null,
                 'verified_by_name' => null,
                 'cancelled_at' => $now,
                 'cancelled_by_name' => $adminName,
@@ -434,6 +436,7 @@ class OrderController extends Controller
             'status' => 'failed',
             'admin_note' => $data['note'],
             'verified_at' => $this->attendance->now(),
+            'verified_by' => auth()->id(),
             'verified_by_name' => auth()->user()->name ?? 'Admin',
         ]);
 

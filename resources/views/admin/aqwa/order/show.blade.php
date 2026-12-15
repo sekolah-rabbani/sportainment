@@ -510,6 +510,7 @@
           <p style="font-size:11.5px;color:var(--muted);margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)">
             Diverifikasi
             @if ($order->verified_by_name) oleh <strong>{{ $order->verified_by_name }}</strong> @endif
+            @if ($order->verifiedBy) <span style="color:var(--muted)">({{ $order->verifiedBy->email }})</span> @endif
             @if ($order->verified_at) pada {{ $order->verified_at->translatedFormat('d F Y, H:i') }} WIB @endif
           </p>
         @endif
