@@ -328,6 +328,98 @@ class OrderController extends Controller
         return back()->with('success', 'Baris pembayaran dihapus dan total dihitung ulang.');
     }
 
+    /**
+     * Batalkan verifikasi pembayaran (mis. admin salah verifikasi).
+     *
+     * Yang dilakukan:
+     *  - semua baris pembayaran ditandai void (tidak dihapus, jejak tetap ada)
+     *  - membership yang terlanjur aktif dibatalkan
+     *  - dokumen transaksi dihapus supaya tidak ada dokumen untuk pesanan batal
+     *  - pesanan kembali ke belum dibayar
+     *
+     * Ditolak kalau member sudah pernah check-in memakai pesanan ini, karena
+     * kunjungannya sudah terpakai.
+     */
+    public function cancelPayment(Request $request, int $id)
+    {
+        $order = AqwaOrder::with('plan', 'user', 'orderPayments')->findOrFail($id);
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ], [
+            'reason.required' => 'Alasan pembatalan wajib diisi.',
+        ]);
+
+        if ($order->status !== 'paid' && $order->paid_total <= 0) {
+            return back()->with('error', 'Pesanan ini belum punya pembayaran yang bisa dibatalkan.');
+        }
+
+        // Jangan batalkan kalau member sudah memakai pesanan ini untuk masuk.
+        $sudahCheckin = \App\Models\Aqwa\AqwaAttendance::where('order_id', $order->id)->exists();
+
+        if ($sudahCheckin) {
+            return back()->with(
+                'error',
+                'Tidak bisa dibatalkan: member sudah check-in memakai pesanan ini. '
+                .'Batalkan lewat penyesuaian manual bila memang perlu.'
+            );
+        }
+
+        $adminName = auth()->user()->name ?? 'Admin';
+        $now = $this->attendance->now();
+
+        DB::transaction(function () use ($order, $data, $adminName, $now) {
+            // 1. Void semua baris pembayaran (jejak tetap tersimpan).
+            $order->orderPayments()->where('status', '!=', 'void')->update(['status' => 'void']);
+
+            // 2. Batalkan membership yang lahir dari pesanan ini.
+            \App\Models\Aqwa\AqwaMembership::where('order_id', $order->id)
+                ->update(['status' => 'cancelled']);
+
+            // 3. Hapus dokumen transaksi pesanan ini.
+            \App\Models\Aqwa\AqwaMemberDocument::where('order_id', $order->id)->delete();
+
+            // 4. Kembalikan pesanan ke belum dibayar.
+            $order->update([
+                'status' => 'unpaid',
+                'payment_status' => 'unpaid',
+                'paid_total' => 0,
+                'paid_amount' => null,
+                'paid_at' => null,
+                'payment_date' => null,
+                'verified_at' => null,
+                'verified_by_name' => null,
+                'cancelled_at' => $now,
+                'cancelled_by_name' => $adminName,
+                'cancel_reason' => $data['reason'],
+            ]);
+        });
+
+        $order->refresh();
+
+        // Info ke grup admin Telegram.
+        try {
+            app(\App\Services\Aqwa\AqwaTelegramService::class)->toAdmin(implode("\n", [
+                '<b>↩️ Pembayaran dibatalkan</b>',
+                '',
+                '<b>Referensi</b>: '.e((string) $order->reference),
+                '<b>Member</b>: '.e((string) $order->user?->name),
+                '<b>Paket</b>: '.e((string) $order->plan?->name),
+                '<b>Alasan</b>: '.e((string) $data['reason']),
+                '<b>Oleh</b>: '.e($adminName),
+                '',
+                '<i>'.now('Asia/Jakarta')->translatedFormat('d F Y, H:i').' WIB</i>',
+            ]), 'order.cancelled');
+        } catch (\Throwable $e) {
+            \Log::warning('Telegram pembatalan gagal', ['error' => $e->getMessage()]);
+        }
+
+        return back()->with(
+            'success',
+            'Pembayaran dibatalkan. Pesanan kembali ke belum dibayar dan membership yang terlanjur aktif sudah dibatalkan.'
+        );
+    }
+
     public function reject(Request $request, int $id)
     {
         $order = AqwaOrder::findOrFail($id);

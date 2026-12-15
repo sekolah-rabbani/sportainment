@@ -538,6 +538,53 @@
         </div>
       @endif
 
+      {{-- BATALKAN PEMBAYARAN (kalau admin salah verifikasi) --}}
+      @if ($order->paid_total > 0 || $order->status === 'paid')
+        <div class="adm-card" style="margin-bottom:16px">
+          <div class="adm-card-head">
+            <h3>Batalkan pembayaran</h3>
+            <span class="aq-badge aq-badge-danger">Hati-hati</span>
+          </div>
+
+          <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.6">
+            Pakai kalau pembayaran ini salah diverifikasi. Pesanan akan kembali ke
+            <strong>belum dibayar</strong>, membership yang terlanjur aktif dibatalkan,
+            dan dokumen transaksi dihapus. Riwayat pembayaran tetap tersimpan sebagai
+            <em>void</em>.
+          </p>
+
+          @if ($order->cancelled_at)
+            <div class="adm-alert adm-alert-warning" style="margin-bottom:12px">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <span>
+                Pernah dibatalkan {{ $order->cancelled_at->translatedFormat('d F Y, H:i') }} WIB
+                oleh {{ $order->cancelled_by_name ?? 'Admin' }}
+                @if ($order->cancel_reason) — "{{ $order->cancel_reason }}" @endif
+              </span>
+            </div>
+          @endif
+
+          <form method="POST" action="{{ route('admin.aqwa.order.cancelPayment', $order->id) }}"
+                data-confirm="Batalkan pembayaran pesanan ini? Membership yang aktif akan dibatalkan.">
+            @csrf
+
+            <div style="margin-bottom:12px">
+              <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+                Alasan pembatalan
+              </label>
+              <textarea name="reason" rows="2" required
+                        placeholder="Mis. salah verifikasi, seharusnya pesanan lain"
+                        style="width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px;resize:vertical"></textarea>
+            </div>
+
+            <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm"
+                    style="width:100%;justify-content:center;color:var(--danger)">
+              <i class="fa-solid fa-rotate-left"></i> Batalkan pembayaran
+            </button>
+          </form>
+        </div>
+      @endif
+
       <div class="adm-card">
         <div class="adm-card-head"><h3>Status</h3></div>
         <div class="aq-empty" style="padding:24px">
