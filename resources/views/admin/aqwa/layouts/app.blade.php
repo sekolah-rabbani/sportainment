@@ -30,74 +30,109 @@
         </a>
 
         <nav class="adm-nav" aria-label="Navigasi admin AQWA">
+            @php
+                $u = auth()->user();
+                $can = fn (string $p) => $u?->hasPermission($p) ?? false;
+            @endphp
+
             <span class="adm-nav-label">Ringkasan</span>
-            <a href="{{ route('admin.aqwa.dashboard') }}" class="{{ request()->routeIs('admin.aqwa.dashboard') ? 'active' : '' }}">
-                <i class="fa-solid fa-gauge-high"></i> Dashboard
-            </a>
+            @if ($can('aqwa.dashboard'))
+                <a href="{{ route('admin.aqwa.dashboard') }}" class="{{ request()->routeIs('admin.aqwa.dashboard') ? 'active' : '' }}">
+                    <i class="fa-solid fa-gauge-high"></i> Dashboard
+                </a>
+            @endif
 
-            <span class="adm-nav-label">Operasional</span>
-            <a href="{{ route('admin.aqwa.presensi.index') }}" class="{{ request()->routeIs('admin.aqwa.presensi.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-qrcode"></i> Presensi
-                @if (($navInside ?? 0) > 0)
-                    <span class="badge-count">{{ $navInside }}</span>
-                @endif
-            </a>
-            <a href="{{ route('admin.aqwa.qr.index') }}" class="{{ request()->routeIs('admin.aqwa.qr.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-camera-retro"></i> QR Lokasi
-            </a>
-            <a href="{{ route('admin.aqwa.membership.index') }}" class="{{ request()->routeIs('admin.aqwa.membership.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-id-card"></i> Membership
-            </a>
-            <a href="{{ route('admin.aqwa.order.index') }}" class="{{ request()->routeIs('admin.aqwa.order.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-receipt"></i> Pesanan
-                @if (($navPendingOrder ?? 0) > 0)
-                    <span class="badge-count">{{ $navPendingOrder }}</span>
-                @endif
-            </a>
+            @if ($can('aqwa.presensi') || $can('aqwa.qr') || $can('aqwa.membership') || $can('aqwa.order'))
+                <span class="adm-nav-label">Operasional</span>
+            @endif
+            @if ($can('aqwa.presensi'))
+                <a href="{{ route('admin.aqwa.presensi.index') }}" class="{{ request()->routeIs('admin.aqwa.presensi.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-qrcode"></i> Presensi
+                    @if (($navInside ?? 0) > 0)
+                        <span class="badge-count">{{ $navInside }}</span>
+                    @endif
+                </a>
+            @endif
+            @if ($can('aqwa.qr'))
+                <a href="{{ route('admin.aqwa.qr.index') }}" class="{{ request()->routeIs('admin.aqwa.qr.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-camera-retro"></i> QR Lokasi
+                </a>
+            @endif
+            @if ($can('aqwa.membership'))
+                <a href="{{ route('admin.aqwa.membership.index') }}" class="{{ request()->routeIs('admin.aqwa.membership.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-id-card"></i> Membership
+                </a>
+            @endif
+            @if ($can('aqwa.order'))
+                <a href="{{ route('admin.aqwa.order.index') }}" class="{{ request()->routeIs('admin.aqwa.order.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-receipt"></i> Pesanan
+                    @if (($navPendingOrder ?? 0) > 0)
+                        <span class="badge-count">{{ $navPendingOrder }}</span>
+                    @endif
+                </a>
+            @endif
 
-            <span class="adm-nav-label">Pelanggan</span>
-            <a href="{{ route('admin.aqwa.member.index') }}" class="{{ request()->routeIs('admin.aqwa.member.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-users"></i> Member
-            </a>
+            @if ($can('aqwa.member'))
+                <span class="adm-nav-label">Pelanggan</span>
+                <a href="{{ route('admin.aqwa.member.index') }}" class="{{ request()->routeIs('admin.aqwa.member.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-users"></i> Member
+                </a>
+            @endif
 
-            <span class="adm-nav-label">Penjualan</span>
-            <a href="{{ route('admin.aqwa.plan.index') }}" class="{{ request()->routeIs('admin.aqwa.plan.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-tags"></i> Paket &amp; Harga
-            </a>
-            <a href="{{ route('admin.aqwa.voucher.index') }}" class="{{ request()->routeIs('admin.aqwa.voucher.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-ticket"></i> Voucher
-            </a>
-            <a href="{{ route('admin.aqwa.report.index') }}" class="{{ request()->routeIs('admin.aqwa.report.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-chart-line"></i> Laporan
-            </a>
+            @if ($can('aqwa.plan') || $can('aqwa.voucher') || $can('aqwa.report'))
+                <span class="adm-nav-label">Penjualan</span>
+            @endif
+            @if ($can('aqwa.plan'))
+                <a href="{{ route('admin.aqwa.plan.index') }}" class="{{ request()->routeIs('admin.aqwa.plan.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-tags"></i> Paket &amp; Harga
+                </a>
+            @endif
+            @if ($can('aqwa.voucher'))
+                <a href="{{ route('admin.aqwa.voucher.index') }}" class="{{ request()->routeIs('admin.aqwa.voucher.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-ticket"></i> Voucher
+                </a>
+            @endif
+            @if ($can('aqwa.report'))
+                <a href="{{ route('admin.aqwa.report.index') }}" class="{{ request()->routeIs('admin.aqwa.report.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-chart-line"></i> Laporan
+                </a>
+            @endif
 
-            <span class="adm-nav-label">Konten</span>
-            <a href="{{ route('admin.aqwa.content.facility') }}" class="{{ request()->routeIs('admin.aqwa.content.facility*') ? 'active' : '' }}">
-                <i class="fa-solid fa-dumbbell"></i> Fasilitas
-            </a>
-            <a href="{{ route('admin.aqwa.content.faq') }}" class="{{ request()->routeIs('admin.aqwa.content.faq*') ? 'active' : '' }}">
-                <i class="fa-solid fa-circle-question"></i> FAQ
-            </a>
-            <a href="{{ route('admin.aqwa.content.hero') }}" class="{{ request()->routeIs('admin.aqwa.content.hero*') ? 'active' : '' }}">
-                <i class="fa-solid fa-images"></i> Hero &amp; Banner
-            </a>
-            <a href="{{ route('admin.aqwa.content.program') }}" class="{{ request()->routeIs('admin.aqwa.content.program*') ? 'active' : '' }}">
-                <i class="fa-solid fa-list-check"></i> Program
-            </a>
-            <a href="{{ route('admin.aqwa.content.hours') }}" class="{{ request()->routeIs('admin.aqwa.content.hours*') ? 'active' : '' }}">
-                <i class="fa-solid fa-clock"></i> Jam Operasional
-            </a>
-            <a href="{{ route('admin.aqwa.content.payment') }}" class="{{ request()->routeIs('admin.aqwa.content.payment*') ? 'active' : '' }}">
-                <i class="fa-solid fa-credit-card"></i> Metode Bayar
-            </a>
+            @if ($can('aqwa.content'))
+                <span class="adm-nav-label">Konten</span>
+                <a href="{{ route('admin.aqwa.content.facility') }}" class="{{ request()->routeIs('admin.aqwa.content.facility*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-dumbbell"></i> Fasilitas
+                </a>
+                <a href="{{ route('admin.aqwa.content.faq') }}" class="{{ request()->routeIs('admin.aqwa.content.faq*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-circle-question"></i> FAQ
+                </a>
+                <a href="{{ route('admin.aqwa.content.hero') }}" class="{{ request()->routeIs('admin.aqwa.content.hero*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-images"></i> Hero &amp; Banner
+                </a>
+                <a href="{{ route('admin.aqwa.content.program') }}" class="{{ request()->routeIs('admin.aqwa.content.program*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-list-check"></i> Program
+                </a>
+                <a href="{{ route('admin.aqwa.content.hours') }}" class="{{ request()->routeIs('admin.aqwa.content.hours*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-clock"></i> Jam Operasional
+                </a>
+                <a href="{{ route('admin.aqwa.content.payment') }}" class="{{ request()->routeIs('admin.aqwa.content.payment*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-credit-card"></i> Metode Bayar
+                </a>
+            @endif
 
-            <span class="adm-nav-label">Pengaturan</span>
-            <a href="{{ route('admin.aqwa.referral.index') }}" class="{{ request()->routeIs('admin.aqwa.referral.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-group"></i> Referral &amp; Voucher
-            </a>
-            <a href="{{ route('admin.aqwa.telegram.index') }}" class="{{ request()->routeIs('admin.aqwa.telegram.*') ? 'active' : '' }}">
-                <i class="fa-brands fa-telegram"></i> Notifikasi Telegram
-            </a>
+            @if ($can('aqwa.referral') || $can('aqwa.telegram'))
+                <span class="adm-nav-label">Pengaturan</span>
+            @endif
+            @if ($can('aqwa.referral'))
+                <a href="{{ route('admin.aqwa.referral.index') }}" class="{{ request()->routeIs('admin.aqwa.referral.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-user-group"></i> Referral &amp; Voucher
+                </a>
+            @endif
+            @if ($can('aqwa.telegram'))
+                <a href="{{ route('admin.aqwa.telegram.index') }}" class="{{ request()->routeIs('admin.aqwa.telegram.*') ? 'active' : '' }}">
+                    <i class="fa-brands fa-telegram"></i> Notifikasi Telegram
+                </a>
+            @endif
         </nav>
 
         <div class="adm-sidebar-foot">

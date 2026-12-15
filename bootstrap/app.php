@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'can.aqwa' => \App\Http\Middleware\EnsurePermission::class,
         ]);
 
         // Server produksi mengirim Permissions-Policy: camera=() yang memblokir

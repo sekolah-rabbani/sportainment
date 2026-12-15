@@ -25,6 +25,7 @@ class User extends Authenticatable
         'google_id',
         'no_hp',
         'is_admin',
+        'role_id',
         'verification_code',
         'is_verified',
         'asal_instansi',
@@ -34,9 +35,53 @@ class User extends Authenticatable
 
     protected $table = 'users';
 
+    public function role(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Role::class);
+    }
+
     public function isAdmin(): bool
     {
-        return (int) $this->is_admin === 1;
+        // Admin = punya role, atau kolom is_admin = 1 (data lama).
+        return $this->role_id !== null || (int) $this->is_admin === 1;
+    }
+
+    /**
+     * Apakah user punya izin tertentu?
+     *
+     * Superadmin otomatis punya semua izin.
+     */
+    public function hasPermission(string $code): bool
+    {
+        $role = $this->role;
+
+        if (! $role) {
+            // Data lama tanpa role: anggap admin penuh supaya tidak terkunci.
+            return (int) $this->is_admin === 1;
+        }
+
+        return $role->hasPermission($code);
+    }
+
+    /**
+     * Apakah user punya salah satu dari izin yang diberikan?
+     *
+     * @param  array<int, string>  $codes
+     */
+    public function hasAnyPermission(array $codes): bool
+    {
+        foreach ($codes as $code) {
+            if ($this->hasPermission($code)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function isSuperadmin(): bool
+    {
+        return $this->role?->is_superadmin === true;
     }
 
     public function orders()
