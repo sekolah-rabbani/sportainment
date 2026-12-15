@@ -78,9 +78,11 @@ class AqwaMemberDocument extends Model
             return '—';
         }
 
-        return $this->period_start->translatedFormat('d F Y')
+        // Paksa locale Indonesia supaya nama bulan selalu bahasa Indonesia,
+        // tidak bergantung pada APP_LOCALE di .env (admin memakai 'en').
+        return $this->period_start->copy()->locale('id')->translatedFormat('d F Y')
             .' – '
-            .$this->period_end->translatedFormat('d F Y');
+            .$this->period_end->copy()->locale('id')->translatedFormat('d F Y');
     }
 
     /**
