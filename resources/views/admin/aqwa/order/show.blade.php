@@ -329,25 +329,33 @@
 
             <div style="display:flex;flex-direction:column;gap:8px">
               @foreach ($order->orderPayments as $pay)
-                <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+                @php $isVoid = $pay->status === 'void'; @endphp
+                <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid {{ $isVoid ? 'var(--danger)' : 'var(--line)' }};border-radius:10px;background:{{ $isVoid ? '#fff5f5' : '#fff' }};{{ $isVoid ? 'opacity:.75' : '' }}">
                   <div style="flex:1 1 auto;min-width:0">
-                    <strong style="display:block;font-size:13px">{{ $pay->method_label }}</strong>
+                    <strong style="display:block;font-size:13px;{{ $isVoid ? 'text-decoration:line-through;color:var(--muted)' : '' }}">
+                      {{ $pay->method_label }}
+                      @if ($isVoid)
+                        <span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--danger);color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;text-decoration:none">DIBATALKAN</span>
+                      @endif
+                    </strong>
                     <small style="color:var(--muted);font-size:11.5px">
                       {{ $pay->paid_at?->translatedFormat('d M Y') ?? '—' }}
                       @if ($pay->received_by_name) &middot; oleh {{ $pay->received_by_name }} @endif
                       @if ($pay->note) &middot; {{ $pay->note }} @endif
                     </small>
                   </div>
-                  <strong style="font-size:13px;white-space:nowrap">Rp {{ number_format($pay->amount, 0, ',', '.') }}</strong>
+                  <strong style="font-size:13px;white-space:nowrap;{{ $isVoid ? 'text-decoration:line-through;color:var(--muted)' : '' }}">Rp {{ number_format($pay->amount, 0, ',', '.') }}</strong>
 
-                  <form method="POST" action="{{ route('admin.aqwa.order.payment.delete', [$order->id, $pay->id]) }}"
-                        data-confirm="Hapus baris pembayaran ini? Total akan dihitung ulang.">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="color:var(--danger);padding:4px 8px">
-                      <i class="fa-solid fa-trash"></i>
-                    </button>
-                  </form>
+                  @unless ($isVoid)
+                    <form method="POST" action="{{ route('admin.aqwa.order.payment.delete', [$order->id, $pay->id]) }}"
+                          data-confirm="Hapus baris pembayaran ini? Total akan dihitung ulang.">
+                      @csrf
+                      @method('DELETE')
+                      <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="color:var(--danger);padding:4px 8px">
+                        <i class="fa-solid fa-trash"></i>
+                      </button>
+                    </form>
+                  @endunless
                 </div>
               @endforeach
             </div>
@@ -474,13 +482,20 @@
           @endif
         </div>
 
-        @if ($order->orderPayments->count())
+        @php
+          // Hanya baris yang benar-benar dibayar. Baris void (hasil pembatalan)
+          // tidak boleh ikut dihitung sebagai transaksi.
+          $paidRows = $order->orderPayments->where('status', 'paid');
+          $voidRows = $order->orderPayments->where('status', 'void');
+        @endphp
+
+        @if ($paidRows->count())
           <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px">
-            Cara bayar ({{ $order->orderPayments->count() }} transaksi)
+            Cara bayar ({{ $paidRows->count() }} transaksi)
           </p>
 
           <div style="display:flex;flex-direction:column;gap:8px">
-            @foreach ($order->orderPayments as $pay)
+            @foreach ($paidRows as $pay)
               <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
                 <div style="flex:1 1 auto;min-width:0">
                   <strong style="display:block;font-size:13px">{{ $pay->method_label }}</strong>
@@ -495,9 +510,9 @@
             @endforeach
           </div>
 
-          @if ($order->orderPayments->count() > 1)
+          @if ($paidRows->count() > 1)
             <p style="font-size:11.5px;color:var(--muted);margin:10px 0 0">
-              Pembayaran dilakukan dengan {{ $order->orderPayments->count() }} metode/transaksi (cicilan).
+              Pembayaran dilakukan dengan {{ $paidRows->count() }} metode/transaksi (cicilan).
             </p>
           @endif
         @else
@@ -506,10 +521,37 @@
           </p>
         @endif
 
+        @if ($voidRows->count())
+          <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px">
+            Pembayaran dibatalkan ({{ $voidRows->count() }})
+          </p>
+
+          <div style="display:flex;flex-direction:column;gap:8px">
+            @foreach ($voidRows as $pay)
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px dashed var(--line-strong);border-radius:10px;background:#fafafa;opacity:.8">
+                <div style="flex:1 1 auto;min-width:0">
+                  <strong style="display:block;font-size:13px;color:var(--muted);text-decoration:line-through">{{ $pay->method_label }}</strong>
+                  <small style="color:var(--muted);font-size:11.5px">
+                    {{ $pay->paid_at?->translatedFormat('d M Y') ?? '—' }}
+                    @if ($pay->received_by_name) &middot; oleh {{ $pay->received_by_name }} @endif
+                  </small>
+                </div>
+                <strong style="font-size:13px;white-space:nowrap;color:var(--muted);text-decoration:line-through">Rp {{ number_format($pay->amount, 0, ',', '.') }}</strong>
+                <span class="aq-badge aq-badge-danger">Void</span>
+              </div>
+            @endforeach
+          </div>
+
+          <p style="font-size:11.5px;color:var(--muted);margin:8px 0 0">
+            Baris ini tidak dihitung dalam total dibayar.
+          </p>
+        @endif
+
         @if ($order->verified_by_name || $order->verified_at)
           <p style="font-size:11.5px;color:var(--muted);margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)">
             Diverifikasi
             @if ($order->verified_by_name) oleh <strong>{{ $order->verified_by_name }}</strong> @endif
+            @if ($order->verifiedBy) <span style="color:var(--muted)">({{ $order->verifiedBy->email }})</span> @endif
             @if ($order->verified_at) pada {{ $order->verified_at->translatedFormat('d F Y, H:i') }} WIB @endif
           </p>
         @endif

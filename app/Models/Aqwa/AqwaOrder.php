@@ -93,6 +93,14 @@ class AqwaOrder extends Model
         return $this->belongsTo(AqwaUser::class, 'user_id');
     }
 
+    /**
+     * Admin (dari tabel users) yang memverifikasi pembayaran.
+     */
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'verified_by');
+    }
+
     public function plan(): BelongsTo
     {
         return $this->belongsTo(AqwaPlan::class, 'plan_id');
