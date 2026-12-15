@@ -28,49 +28,78 @@
             </span>
         </a>
         <nav class="adm-nav" aria-label="Navigasi admin">
+            @php
+                $u = auth()->user();
+                $can = fn (string $p) => $u?->hasPermission($p) ?? false;
+            @endphp
+
             <span class="adm-nav-label">Ringkasan</span>
-            <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                <i class="fa-solid fa-gauge-high"></i> Dashboard
-            </a>
+            @if ($can('sportainment.dashboard'))
+                <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                    <i class="fa-solid fa-gauge-high"></i> Dashboard
+                </a>
+            @endif
 
-            <span class="adm-nav-label">Operasional</span>
-            <a href="{{ route('admin.booking.index') }}" class="{{ request()->routeIs('admin.booking.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-receipt"></i> Booking
-                @if (($navPending ?? 0) > 0)
-                    <span class="badge-count">{{ $navPending }}</span>
-                @endif
-            </a>
-            <a href="{{ route('admin.jadwal.index') }}" class="{{ request()->routeIs('admin.jadwal.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-calendar-days"></i> Jadwal &amp; Blokir
-            </a>
-            <a href="{{ route('admin.lapangan.index') }}" class="{{ request()->routeIs('admin.lapangan.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-layer-group"></i> Lapangan
-            </a>
-            <a href="{{ route('admin.sesi.index') }}" class="{{ request()->routeIs('admin.sesi.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-clock"></i> Sesi &amp; Harga
-            </a>
+            @if ($can('sportainment.booking') || $can('sportainment.jadwal') || $can('sportainment.lapangan') || $can('sportainment.sesi'))
+                <span class="adm-nav-label">Operasional</span>
+            @endif
+            @if ($can('sportainment.booking'))
+                <a href="{{ route('admin.booking.index') }}" class="{{ request()->routeIs('admin.booking.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-receipt"></i> Booking
+                    @if (($navPending ?? 0) > 0)
+                        <span class="badge-count">{{ $navPending }}</span>
+                    @endif
+                </a>
+            @endif
+            @if ($can('sportainment.jadwal'))
+                <a href="{{ route('admin.jadwal.index') }}" class="{{ request()->routeIs('admin.jadwal.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-calendar-days"></i> Jadwal &amp; Blokir
+                </a>
+            @endif
+            @if ($can('sportainment.lapangan'))
+                <a href="{{ route('admin.lapangan.index') }}" class="{{ request()->routeIs('admin.lapangan.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-layer-group"></i> Lapangan
+                </a>
+            @endif
+            @if ($can('sportainment.sesi'))
+                <a href="{{ route('admin.sesi.index') }}" class="{{ request()->routeIs('admin.sesi.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-clock"></i> Sesi &amp; Harga
+                </a>
+            @endif
 
-            <span class="adm-nav-label">Pelanggan</span>
-            <a href="{{ route('admin.crm.index') }}" class="{{ request()->routeIs('admin.crm.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-handshake"></i> CRM
-                @if (($navFollowUp ?? 0) > 0)
-                    <span class="badge-count">{{ $navFollowUp }}</span>
-                @endif
-            </a>
-            <a href="{{ route('admin.user.index') }}" class="{{ request()->routeIs('admin.user.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-users"></i> Pengguna
-            </a>
+            @if ($can('sportainment.crm') || $can('sportainment.user'))
+                <span class="adm-nav-label">Pelanggan</span>
+            @endif
+            @if ($can('sportainment.crm'))
+                <a href="{{ route('admin.crm.index') }}" class="{{ request()->routeIs('admin.crm.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-handshake"></i> CRM
+                    @if (($navFollowUp ?? 0) > 0)
+                        <span class="badge-count">{{ $navFollowUp }}</span>
+                    @endif
+                </a>
+            @endif
+            @if ($can('sportainment.user'))
+                <a href="{{ route('admin.user.index') }}" class="{{ request()->routeIs('admin.user.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-users"></i> Pengguna
+                </a>
+            @endif
 
-            <span class="adm-nav-label">Konten</span>
-            <a href="{{ route('admin.artikel.index') }}" class="{{ request()->routeIs('admin.artikel.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-newspaper"></i> Artikel
-            </a>
-            <a href="{{ route('admin.diskon.index') }}" class="{{ request()->routeIs('admin.diskon.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-ticket"></i> Voucher
-            </a>
+            @if ($can('sportainment.artikel') || $can('sportainment.diskon'))
+                <span class="adm-nav-label">Konten</span>
+            @endif
+            @if ($can('sportainment.artikel'))
+                <a href="{{ route('admin.artikel.index') }}" class="{{ request()->routeIs('admin.artikel.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-newspaper"></i> Artikel
+                </a>
+            @endif
+            @if ($can('sportainment.diskon'))
+                <a href="{{ route('admin.diskon.index') }}" class="{{ request()->routeIs('admin.diskon.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-ticket"></i> Voucher
+                </a>
+            @endif
 
             <span class="adm-nav-label">Lainnya</span>
-            @if (auth()->user()?->hasPermission('system.users'))
+            @if ($can('system.users'))
                 <a href="{{ route('admin.role.index') }}" class="{{ request()->routeIs('admin.role.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-user-shield"></i> User &amp; Role
                 </a>

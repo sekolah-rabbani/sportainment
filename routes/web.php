@@ -199,71 +199,71 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     });
 
     // Booking & approval
-    Route::get('booking', [\App\Http\Controllers\Admin\BookingController::class, 'index'])->name('booking.index');
-    Route::get('booking/create', [\App\Http\Controllers\Admin\BookingController::class, 'create'])->name('booking.create');
-    Route::post('booking', [\App\Http\Controllers\Admin\BookingController::class, 'store'])->name('booking.store');
-    Route::get('booking/{id}', [\App\Http\Controllers\Admin\BookingController::class, 'show'])->name('booking.show');
-    Route::put('booking/{id}/approve', [\App\Http\Controllers\Admin\BookingController::class, 'approve'])->name('booking.approve');
-    Route::put('booking/{id}/reject', [\App\Http\Controllers\Admin\BookingController::class, 'reject'])->name('booking.reject');
-    Route::put('booking/{id}/bayar', [\App\Http\Controllers\Admin\BookingController::class, 'bayar'])->name('booking.bayar');
-    Route::put('booking/{id}/catatan', [\App\Http\Controllers\Admin\BookingController::class, 'catatan'])->name('booking.catatan');
-    Route::delete('booking/{id}', [\App\Http\Controllers\Admin\BookingController::class, 'destroy'])->name('booking.destroy');
+    Route::get('booking', [\App\Http\Controllers\Admin\BookingController::class, 'index'])->middleware('can.aqwa:sportainment.booking')->name('booking.index');
+    Route::get('booking/create', [\App\Http\Controllers\Admin\BookingController::class, 'create'])->middleware('can.aqwa:sportainment.booking')->name('booking.create');
+    Route::post('booking', [\App\Http\Controllers\Admin\BookingController::class, 'store'])->middleware('can.aqwa:sportainment.booking')->name('booking.store');
+    Route::get('booking/{id}', [\App\Http\Controllers\Admin\BookingController::class, 'show'])->middleware('can.aqwa:sportainment.booking')->name('booking.show');
+    Route::put('booking/{id}/approve', [\App\Http\Controllers\Admin\BookingController::class, 'approve'])->middleware('can.aqwa:sportainment.booking')->name('booking.approve');
+    Route::put('booking/{id}/reject', [\App\Http\Controllers\Admin\BookingController::class, 'reject'])->middleware('can.aqwa:sportainment.booking')->name('booking.reject');
+    Route::put('booking/{id}/bayar', [\App\Http\Controllers\Admin\BookingController::class, 'bayar'])->middleware('can.aqwa:sportainment.booking')->name('booking.bayar');
+    Route::put('booking/{id}/catatan', [\App\Http\Controllers\Admin\BookingController::class, 'catatan'])->middleware('can.aqwa:sportainment.booking')->name('booking.catatan');
+    Route::delete('booking/{id}', [\App\Http\Controllers\Admin\BookingController::class, 'destroy'])->middleware('can.aqwa:sportainment.booking')->name('booking.destroy');
 
     // Jadwal & blokir
-    Route::get('jadwal', [\App\Http\Controllers\Admin\JadwalController::class, 'index'])->name('jadwal.index');
-    Route::post('jadwal/blok', [\App\Http\Controllers\Admin\JadwalController::class, 'storeBlok'])->name('jadwal.blok.store');
-    Route::put('jadwal/blok/{id}', [\App\Http\Controllers\Admin\JadwalController::class, 'updateBlok'])->name('jadwal.blok.update');
-    Route::delete('jadwal/blok/{id}', [\App\Http\Controllers\Admin\JadwalController::class, 'destroyBlok'])->name('jadwal.blok.destroy');
-    Route::put('jadwal/blok/{id}/toggle', [\App\Http\Controllers\Admin\JadwalController::class, 'toggleBlok'])->name('jadwal.blok.toggle');
+    Route::get('jadwal', [\App\Http\Controllers\Admin\JadwalController::class, 'index'])->middleware('can.aqwa:sportainment.jadwal')->name('jadwal.index');
+    Route::post('jadwal/blok', [\App\Http\Controllers\Admin\JadwalController::class, 'storeBlok'])->middleware('can.aqwa:sportainment.jadwal')->name('jadwal.blok.store');
+    Route::put('jadwal/blok/{id}', [\App\Http\Controllers\Admin\JadwalController::class, 'updateBlok'])->middleware('can.aqwa:sportainment.jadwal')->name('jadwal.blok.update');
+    Route::delete('jadwal/blok/{id}', [\App\Http\Controllers\Admin\JadwalController::class, 'destroyBlok'])->middleware('can.aqwa:sportainment.jadwal')->name('jadwal.blok.destroy');
+    Route::put('jadwal/blok/{id}/toggle', [\App\Http\Controllers\Admin\JadwalController::class, 'toggleBlok'])->middleware('can.aqwa:sportainment.jadwal')->name('jadwal.blok.toggle');
 
     // Lapangan
-    Route::get('lapangan', [\App\Http\Controllers\Admin\LapanganController::class, 'index'])->name('lapangan.index');
-    Route::get('lapangan/create', [\App\Http\Controllers\Admin\LapanganController::class, 'create'])->name('lapangan.create');
-    Route::post('lapangan', [\App\Http\Controllers\Admin\LapanganController::class, 'store'])->name('lapangan.store');
-    Route::get('lapangan/{id}/edit', [\App\Http\Controllers\Admin\LapanganController::class, 'edit'])->name('lapangan.edit');
-    Route::put('lapangan/{id}', [\App\Http\Controllers\Admin\LapanganController::class, 'update'])->name('lapangan.update');
-    Route::delete('lapangan/{id}', [\App\Http\Controllers\Admin\LapanganController::class, 'destroy'])->name('lapangan.destroy');
-    Route::put('lapangan/{id}/toggle', [\App\Http\Controllers\Admin\LapanganController::class, 'toggle'])->name('lapangan.toggle');
-    Route::delete('lapangan/{id}/foto/{slot}', [\App\Http\Controllers\Admin\LapanganController::class, 'hapusFoto'])->name('lapangan.foto.destroy');
+    Route::get('lapangan', [\App\Http\Controllers\Admin\LapanganController::class, 'index'])->middleware('can.aqwa:sportainment.lapangan')->name('lapangan.index');
+    Route::get('lapangan/create', [\App\Http\Controllers\Admin\LapanganController::class, 'create'])->middleware('can.aqwa:sportainment.lapangan')->name('lapangan.create');
+    Route::post('lapangan', [\App\Http\Controllers\Admin\LapanganController::class, 'store'])->middleware('can.aqwa:sportainment.lapangan')->name('lapangan.store');
+    Route::get('lapangan/{id}/edit', [\App\Http\Controllers\Admin\LapanganController::class, 'edit'])->middleware('can.aqwa:sportainment.lapangan')->name('lapangan.edit');
+    Route::put('lapangan/{id}', [\App\Http\Controllers\Admin\LapanganController::class, 'update'])->middleware('can.aqwa:sportainment.lapangan')->name('lapangan.update');
+    Route::delete('lapangan/{id}', [\App\Http\Controllers\Admin\LapanganController::class, 'destroy'])->middleware('can.aqwa:sportainment.lapangan')->name('lapangan.destroy');
+    Route::put('lapangan/{id}/toggle', [\App\Http\Controllers\Admin\LapanganController::class, 'toggle'])->middleware('can.aqwa:sportainment.lapangan')->name('lapangan.toggle');
+    Route::delete('lapangan/{id}/foto/{slot}', [\App\Http\Controllers\Admin\LapanganController::class, 'hapusFoto'])->middleware('can.aqwa:sportainment.lapangan')->name('lapangan.foto.destroy');
 
     // Sesi
-    Route::get('sesi', [\App\Http\Controllers\Admin\SesiController::class, 'index'])->name('sesi.index');
-    Route::post('sesi', [\App\Http\Controllers\Admin\SesiController::class, 'store'])->name('sesi.store');
-    Route::put('sesi/{id}', [\App\Http\Controllers\Admin\SesiController::class, 'update'])->name('sesi.update');
-    Route::delete('sesi/{id}', [\App\Http\Controllers\Admin\SesiController::class, 'destroy'])->name('sesi.destroy');
-    Route::put('sesi/{id}/toggle', [\App\Http\Controllers\Admin\SesiController::class, 'toggle'])->name('sesi.toggle');
+    Route::get('sesi', [\App\Http\Controllers\Admin\SesiController::class, 'index'])->middleware('can.aqwa:sportainment.sesi')->name('sesi.index');
+    Route::post('sesi', [\App\Http\Controllers\Admin\SesiController::class, 'store'])->middleware('can.aqwa:sportainment.sesi')->name('sesi.store');
+    Route::put('sesi/{id}', [\App\Http\Controllers\Admin\SesiController::class, 'update'])->middleware('can.aqwa:sportainment.sesi')->name('sesi.update');
+    Route::delete('sesi/{id}', [\App\Http\Controllers\Admin\SesiController::class, 'destroy'])->middleware('can.aqwa:sportainment.sesi')->name('sesi.destroy');
+    Route::put('sesi/{id}/toggle', [\App\Http\Controllers\Admin\SesiController::class, 'toggle'])->middleware('can.aqwa:sportainment.sesi')->name('sesi.toggle');
 
     // CRM
-    Route::get('crm', [\App\Http\Controllers\Admin\CrmController::class, 'index'])->name('crm.index');
-    Route::post('crm', [\App\Http\Controllers\Admin\CrmController::class, 'store'])->name('crm.store');
-    Route::get('crm/{id}', [\App\Http\Controllers\Admin\CrmController::class, 'show'])->name('crm.show');
-    Route::put('crm/{id}', [\App\Http\Controllers\Admin\CrmController::class, 'update'])->name('crm.update');
-    Route::post('crm/{id}/aktivitas', [\App\Http\Controllers\Admin\CrmController::class, 'aktivitas'])->name('crm.aktivitas');
-    Route::delete('crm/{id}', [\App\Http\Controllers\Admin\CrmController::class, 'destroy'])->name('crm.destroy');
-    Route::post('crm/dari-user/{id}', [\App\Http\Controllers\Admin\CrmController::class, 'dariUser'])->name('crm.dariUser');
+    Route::get('crm', [\App\Http\Controllers\Admin\CrmController::class, 'index'])->middleware('can.aqwa:sportainment.crm')->name('crm.index');
+    Route::post('crm', [\App\Http\Controllers\Admin\CrmController::class, 'store'])->middleware('can.aqwa:sportainment.crm')->name('crm.store');
+    Route::get('crm/{id}', [\App\Http\Controllers\Admin\CrmController::class, 'show'])->middleware('can.aqwa:sportainment.crm')->name('crm.show');
+    Route::put('crm/{id}', [\App\Http\Controllers\Admin\CrmController::class, 'update'])->middleware('can.aqwa:sportainment.crm')->name('crm.update');
+    Route::post('crm/{id}/aktivitas', [\App\Http\Controllers\Admin\CrmController::class, 'aktivitas'])->middleware('can.aqwa:sportainment.crm')->name('crm.aktivitas');
+    Route::delete('crm/{id}', [\App\Http\Controllers\Admin\CrmController::class, 'destroy'])->middleware('can.aqwa:sportainment.crm')->name('crm.destroy');
+    Route::post('crm/dari-user/{id}', [\App\Http\Controllers\Admin\CrmController::class, 'dariUser'])->middleware('can.aqwa:sportainment.crm')->name('crm.dariUser');
 
     // Pengguna
-    Route::get('user', [\App\Http\Controllers\Admin\UserController::class, 'index'])->name('user.index');
-    Route::get('user/{id}', [\App\Http\Controllers\Admin\UserController::class, 'show'])->name('user.show');
-    Route::put('user/{id}', [\App\Http\Controllers\Admin\UserController::class, 'update'])->name('user.update');
-    Route::put('user/{id}/toggle-admin', [\App\Http\Controllers\Admin\UserController::class, 'toggleAdmin'])->name('user.toggleAdmin');
-    Route::put('user/{id}/verifikasi', [\App\Http\Controllers\Admin\UserController::class, 'verifikasi'])->name('user.verifikasi');
-    Route::put('user/{id}/reset-password', [\App\Http\Controllers\Admin\UserController::class, 'resetPassword'])->name('user.resetPassword');
-    Route::delete('user/{id}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('user.destroy');
+    Route::get('user', [\App\Http\Controllers\Admin\UserController::class, 'index'])->middleware('can.aqwa:sportainment.user')->name('user.index');
+    Route::get('user/{id}', [\App\Http\Controllers\Admin\UserController::class, 'show'])->middleware('can.aqwa:sportainment.user')->name('user.show');
+    Route::put('user/{id}', [\App\Http\Controllers\Admin\UserController::class, 'update'])->middleware('can.aqwa:sportainment.user')->name('user.update');
+    Route::put('user/{id}/toggle-admin', [\App\Http\Controllers\Admin\UserController::class, 'toggleAdmin'])->middleware('can.aqwa:sportainment.user')->name('user.toggleAdmin');
+    Route::put('user/{id}/verifikasi', [\App\Http\Controllers\Admin\UserController::class, 'verifikasi'])->middleware('can.aqwa:sportainment.user')->name('user.verifikasi');
+    Route::put('user/{id}/reset-password', [\App\Http\Controllers\Admin\UserController::class, 'resetPassword'])->middleware('can.aqwa:sportainment.user')->name('user.resetPassword');
+    Route::delete('user/{id}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->middleware('can.aqwa:sportainment.user')->name('user.destroy');
 
     // Artikel
-    Route::get('artikel', [\App\Http\Controllers\Admin\ArtikelController::class, 'index'])->name('artikel.index');
-    Route::get('artikel/create', [\App\Http\Controllers\Admin\ArtikelController::class, 'create'])->name('artikel.create');
-    Route::post('artikel', [\App\Http\Controllers\Admin\ArtikelController::class, 'store'])->name('artikel.store');
-    Route::get('artikel/{id}/edit', [\App\Http\Controllers\Admin\ArtikelController::class, 'edit'])->name('artikel.edit');
-    Route::put('artikel/{id}', [\App\Http\Controllers\Admin\ArtikelController::class, 'update'])->name('artikel.update');
-    Route::delete('artikel/{id}', [\App\Http\Controllers\Admin\ArtikelController::class, 'destroy'])->name('artikel.destroy');
-    Route::put('artikel/{id}/toggle', [\App\Http\Controllers\Admin\ArtikelController::class, 'toggle'])->name('artikel.toggle');
+    Route::get('artikel', [\App\Http\Controllers\Admin\ArtikelController::class, 'index'])->middleware('can.aqwa:sportainment.artikel')->name('artikel.index');
+    Route::get('artikel/create', [\App\Http\Controllers\Admin\ArtikelController::class, 'create'])->middleware('can.aqwa:sportainment.artikel')->name('artikel.create');
+    Route::post('artikel', [\App\Http\Controllers\Admin\ArtikelController::class, 'store'])->middleware('can.aqwa:sportainment.artikel')->name('artikel.store');
+    Route::get('artikel/{id}/edit', [\App\Http\Controllers\Admin\ArtikelController::class, 'edit'])->middleware('can.aqwa:sportainment.artikel')->name('artikel.edit');
+    Route::put('artikel/{id}', [\App\Http\Controllers\Admin\ArtikelController::class, 'update'])->middleware('can.aqwa:sportainment.artikel')->name('artikel.update');
+    Route::delete('artikel/{id}', [\App\Http\Controllers\Admin\ArtikelController::class, 'destroy'])->middleware('can.aqwa:sportainment.artikel')->name('artikel.destroy');
+    Route::put('artikel/{id}/toggle', [\App\Http\Controllers\Admin\ArtikelController::class, 'toggle'])->middleware('can.aqwa:sportainment.artikel')->name('artikel.toggle');
 
     // Voucher
-    Route::get('diskon', [\App\Http\Controllers\Admin\DiskonController::class, 'index'])->name('diskon.index');
-    Route::post('diskon', [\App\Http\Controllers\Admin\DiskonController::class, 'store'])->name('diskon.store');
-    Route::put('diskon/{id}', [\App\Http\Controllers\Admin\DiskonController::class, 'update'])->name('diskon.update');
-    Route::delete('diskon/{id}', [\App\Http\Controllers\Admin\DiskonController::class, 'destroy'])->name('diskon.destroy');
-    Route::put('diskon/{id}/toggle', [\App\Http\Controllers\Admin\DiskonController::class, 'toggle'])->name('diskon.toggle');
+    Route::get('diskon', [\App\Http\Controllers\Admin\DiskonController::class, 'index'])->middleware('can.aqwa:sportainment.diskon')->name('diskon.index');
+    Route::post('diskon', [\App\Http\Controllers\Admin\DiskonController::class, 'store'])->middleware('can.aqwa:sportainment.diskon')->name('diskon.store');
+    Route::put('diskon/{id}', [\App\Http\Controllers\Admin\DiskonController::class, 'update'])->middleware('can.aqwa:sportainment.diskon')->name('diskon.update');
+    Route::delete('diskon/{id}', [\App\Http\Controllers\Admin\DiskonController::class, 'destroy'])->middleware('can.aqwa:sportainment.diskon')->name('diskon.destroy');
+    Route::put('diskon/{id}/toggle', [\App\Http\Controllers\Admin\DiskonController::class, 'toggle'])->middleware('can.aqwa:sportainment.diskon')->name('diskon.toggle');
 });
