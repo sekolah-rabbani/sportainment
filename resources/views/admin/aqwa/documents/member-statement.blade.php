@@ -605,7 +605,7 @@
 
   <p class="attach-title">LAMPIRAN SURAT PERNYATAAN</p>
   <p class="attach-sub">
-    Nomor Dokumen: {{ $documentNumber }}/AQW/{{ $issuedDate->format('m') }}/{{ $issuedDate->format('Y') }}
+    Nomor Dokumen: {{ $documentNumber }}
   </p>
 
   <table class="detail">
