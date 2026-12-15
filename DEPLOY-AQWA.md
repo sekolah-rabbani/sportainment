@@ -402,6 +402,39 @@ Folder yang **harus writable**:
 > jalankan `php artisan migrate --force` dari project aqwa sebelum mengubah
 > paket lewat admin.
 
+### 6.1g Batalkan pembayaran (salah verifikasi)
+
+Kalau admin salah memverifikasi pembayaran, pesanan bisa dikembalikan ke
+belum dibayar lewat panel **Batalkan pembayaran** di halaman detail pesanan.
+
+**Yang dilakukan saat pembatalan:**
+
+| Langkah | Efek |
+|---|---|
+| Baris pembayaran | Ditandai `void` (tidak dihapus, jejak tetap ada) |
+| Membership dari pesanan itu | Status jadi `cancelled` |
+| Dokumen transaksi | Dihapus |
+| Pesanan | Kembali `unpaid`, `paid_total = 0` |
+| Jejak | `cancelled_at`, `cancelled_by_name`, `cancel_reason` diisi |
+| Telegram | Info ke grup admin (`order.cancelled`) |
+
+**Ditolak kalau:**
+
+- Pesanan belum punya pembayaran (`paid_total = 0` dan status bukan `paid`)
+- Member sudah **check-in** memakai pesanan itu — kunjungannya sudah terpakai
+- Alasan pembatalan kosong
+
+**Migrasi:** `0001_01_01_000027_add_payment_cancellation` (project aqwa) —
+menambah kolom `cancelled_at`, `cancelled_by_name`, `cancel_reason` di `aq_orders`.
+
+```bash
+cd /path/ke/aqwa && php artisan migrate --force
+# Pastikan 0001_01_01_000027_add_payment_cancellation ... DONE
+```
+
+**Catatan:** setelah dibatalkan, pesanan bisa diverifikasi ulang seperti biasa.
+Riwayat pembatalan tetap terlihat di panel (waktu, admin, alasan).
+
 ### 6.1f User group / role & permission
 
 Akses admin tidak lagi hanya `is_admin` (1/0), tapi diatur lewat **role**
@@ -697,6 +730,8 @@ Kalau `null` atau 404 → isi `AQWA_SIBLING_PATH` di `.env`, lalu
 | Menu hilang setelah rilis role | User belum punya role | Buka `/admin/role`, tugaskan role |
 | 403 di semua menu admin | Role tidak punya izin yang sesuai | Atur izin role di `/admin/role` |
 | Tidak bisa buka `/admin/role` | Hanya pemegang `system.users` | Login sebagai superadmin |
+| Tombol "Batalkan pembayaran" tidak muncul | Pesanan belum punya pembayaran | Cek `paid_total` pesanan |
+| Pembatalan ditolak "sudah check-in" | Member sudah memakai pesanan untuk masuk | Sesuaikan manual bila memang perlu |
 | 403 di `/admin/aqwa` | `is_admin` bukan 1 | Lihat bagian **7** |
 | 500 di semua halaman | Cache lama | `php artisan optimize:clear` |
 

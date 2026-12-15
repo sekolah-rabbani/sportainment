@@ -120,6 +120,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::post('pesanan/{id}/verifikasi', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'verify'])->name('order.verify');
         Route::delete('pesanan/{id}/pembayaran/{paymentId}', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'deletePayment'])->name('order.payment.delete');
         Route::post('pesanan/{id}/tolak', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'reject'])->name('order.reject');
+        Route::post('pesanan/{id}/batalkan-pembayaran', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'cancelPayment'])->name('order.cancelPayment');
         Route::get('pesanan/{id}/bukti', [\App\Http\Controllers\Admin\Aqwa\OrderController::class, 'proof'])->name('order.proof');
 
         // Pengaturan notifikasi Telegram
