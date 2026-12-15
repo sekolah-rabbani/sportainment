@@ -570,11 +570,16 @@
   var methods = @json($methodOptions ?? []);
   var today = @json(now('Asia/Jakarta')->toDateString());
   var outstanding = {{ (int) $order->outstanding }};
+
+  // Metode default mengikuti metode yang dipilih member saat checkout,
+  // bukan selalu 'Bayar di Tempat'.
+  var defaultMethod = @json($order->payment_method_code ?? $order->payment_type ?? '');
   var index = 0;
 
   function rowTemplate(i) {
     var opts = methods.map(function (m) {
-      return '<option value="' + m.code + '">' + m.label + '</option>';
+      var sel = (m.code === defaultMethod) ? ' selected' : '';
+      return '<option value="' + m.code + '"' + sel + '>' + m.label + '</option>';
     }).join('');
 
     return ''
