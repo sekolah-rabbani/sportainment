@@ -28,6 +28,16 @@
                 <div class="nav-user-menu" id="userMenu">
                     <a href="{{ route('profile') }}">Profil Saya</a>
                     <a href="{{ route('order.index') }}">Pesanan Saya</a>
+                    <a href="{{ route('password.change') }}">Ganti Password</a>
+
+                    @if ((int) auth()->user()->is_admin === 1)
+                        <hr>
+                        <a href="{{ route('admin.dashboard') }}" class="nav-user-admin">
+                            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                            Dashboard Admin
+                        </a>
+                    @endif
+
                     <hr>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

@@ -338,6 +338,23 @@ figure { margin: 0; }
   margin: 6px 4px;
 }
 
+/* Pintu masuk dashboard admin — sengaja dibedakan dari menu biasa */
+.nav-user-menu a.nav-user-admin {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 2px 0;
+  background: linear-gradient(135deg, #17263b, #314766);
+  color: #fff;
+  border-radius: 10px;
+  box-shadow: 0 8px 18px rgba(16, 25, 39, .18), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.nav-user-menu a.nav-user-admin i { color: var(--lime); font-size: 11px; }
+.nav-user-menu a.nav-user-admin:hover {
+  background: linear-gradient(135deg, #1d3050, #3a5478);
+  color: #fff;
+}
+
 /* ---------- 6. BUTTONS + LINKS ---------- */
 .btn {
   display: inline-flex;
@@ -1590,6 +1607,12 @@ button.calendar-event:hover {
 
 /* ---------- 20. ACCOUNT / PROFILE / ORDER ---------- */
 .account-layout { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: start; }
+
+/* Halaman akun tanpa sidebar (lupa password, reset password) — kartu di tengah */
+.auth-narrow {
+  max-width: 520px;
+  margin: 0 auto;
+}
 .account-nav {
   display: flex;
   flex-direction: column;

@@ -21,8 +21,18 @@ Route::middleware(['guest'])->group(function () {
     Route::post('register', [UserController::class, 'customRegistration'])->name('register.post');
     Route::get('verification', [UserController::class, 'verification'])->name('verification');
     Route::post('verification', [UserController::class, 'verify_post'])->name('verify.post');
+
+    // Lupa password
+    Route::get('lupa-password', [\App\Http\Controllers\PasswordController::class, 'showRequest'])->name('password.request');
+    Route::post('lupa-password', [\App\Http\Controllers\PasswordController::class, 'sendLink'])->name('password.email');
+    Route::get('reset-password/{token}', [\App\Http\Controllers\PasswordController::class, 'showReset'])->name('password.reset');
+    Route::post('reset-password', [\App\Http\Controllers\PasswordController::class, 'reset'])->name('password.update');
 });
 
 Route::middleware('auth')->group(function () {
     Route::post('logout', [UserController::class, 'logout'])->name('logout');
+
+    // Ganti password dari dalam akun
+    Route::get('profil/password', [\App\Http\Controllers\PasswordController::class, 'showChange'])->name('password.change');
+    Route::put('profil/password', [\App\Http\Controllers\PasswordController::class, 'change'])->name('password.change.update');
 });
