@@ -281,6 +281,11 @@
     </form>
 
     <a class="back" href="{{ route('maintenance.index') }}">&larr; Kembali ke halaman utama</a>
+
+    <p style="margin:14px 0 0;text-align:center;font-size:.76rem;color:var(--muted)">
+      Lupa password?
+      <a href="{{ route('password.request') }}" style="color:var(--violet);font-weight:700">Atur ulang lewat email</a>
+    </p>
   </div>
 </main>
 
