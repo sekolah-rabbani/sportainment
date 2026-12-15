@@ -515,6 +515,29 @@
         @endif
       </div>
 
+      {{-- BUKTI TRANSFER (pesanan lunas) --}}
+      @if ($order->proof_path)
+        <div class="adm-card" style="margin-bottom:16px">
+          <div class="adm-card-head">
+            <h3>Bukti transfer dari member</h3>
+            <a class="adm-btn adm-btn-ghost adm-btn-sm" href="{{ route('admin.aqwa.order.proof', $order->id) }}"
+               target="_blank" rel="noopener">
+              <i class="fa-solid fa-up-right-from-square"></i> Buka penuh
+            </a>
+          </div>
+
+          <a href="{{ route('admin.aqwa.order.proof', $order->id) }}" target="_blank" rel="noopener"
+             style="display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff">
+            <img src="{{ route('admin.aqwa.order.proof', $order->id) }}" alt="Bukti transfer {{ $order->reference }}"
+                 style="display:block;width:100%;height:auto;max-height:420px;object-fit:contain">
+          </a>
+
+          <p style="font-size:11px;color:var(--muted);margin-top:6px">
+            Diunggah member saat mengonfirmasi pembayaran. Klik gambar untuk membuka ukuran penuh.
+          </p>
+        </div>
+      @endif
+
       <div class="adm-card">
         <div class="adm-card-head"><h3>Status</h3></div>
         <div class="aq-empty" style="padding:24px">
