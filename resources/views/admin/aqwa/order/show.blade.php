@@ -109,7 +109,7 @@
         @if ($order->paid_at)
           <div class="aq-member-row" style="border-color:var(--line)">
             <span style="color:var(--muted)">Dibayar</span>
-            <strong>{{ $order->paid_at->translatedFormat('d F Y H:i') }}</strong>
+            <strong>{{ $order->paid_at->translatedFormat('d F Y') }}</strong>
           </div>
         @endif
         @if ($order->verified_by_name)
