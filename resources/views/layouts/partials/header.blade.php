@@ -37,7 +37,7 @@
             </div>
         @else
             <a class="nav-book" href="{{ route('login') }}">
-                BOOK A SLOT <b aria-hidden="true">↗</b>
+                LOGIN <b aria-hidden="true">↗</b>
             </a>
         @endauth
     </nav>

@@ -24,20 +24,20 @@ class UserController extends Controller
 
             $user = User::where('email', $request->email)->first();
 
-            if ($user && $user->is_admin == '1') {
-                Auth::login($user);
+            // Password WAJIB benar untuk semua akun, termasuk admin.
+            // Sebelumnya admin bisa login tanpa memverifikasi password.
+            if (! $user || ! Hash::check($request->password, $user->password)) {
+                return redirect('login')->with('error', 'Email atau password salah.');
+            }
 
+            $request->session()->regenerate();
+            Auth::login($user);
+
+            if ((int) $user->is_admin === 1) {
                 return redirect()->intended('admin/dashboard');
             }
 
-            if ($user && Hash::check($request->password, $user->password)) {
-                $request->session()->regenerate();
-                Auth::login($user);
-
-                return redirect()->intended('/');
-            }
-
-            return redirect('login')->with('success', 'Login details are not valid');
+            return redirect()->intended('/');
         } catch (\Exception $th) {
             return redirect('login')->with('error', $th->getMessage());
         }
