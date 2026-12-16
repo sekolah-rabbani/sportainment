@@ -228,6 +228,77 @@ class EmployeeController extends Controller
     }
 
     /**
+     * Ubah relasi NIK ↔ akun: hubungan, NIK, atau status.
+     *
+     * Dipakai kalau admin salah menilai atau member salah memilih hubungan.
+     * Admin memperbaiki langsung di sini — member TIDAK perlu checkout ulang.
+     */
+    public function updateLink(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'nik' => ['required', 'string', 'max:30'],
+            'relation' => ['required', 'string', 'in:'.implode(',', array_keys(AqwaEmployeeLink::relationLabels()))],
+            'status' => ['required', 'string', 'in:pending,approved,rejected'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [
+            'nik.required' => 'NIK wajib diisi.',
+            'relation.required' => 'Hubungan wajib dipilih.',
+            'status.required' => 'Status wajib dipilih.',
+        ]);
+
+        $link = AqwaEmployeeLink::findOrFail($id);
+
+        $nik = strtoupper(preg_replace('/\s+/', '', trim($data['nik'])) ?? '');
+
+        // NIK harus ada di data HR.
+        $employee = $this->employees->byNiks([$nik])[$nik] ?? null;
+
+        if (! $employee) {
+            return back()->with('error', 'NIK '.$nik.' tidak ditemukan di data karyawan HR.');
+        }
+
+        // Kalau NIK dipindah, pastikan kuota NIK tujuan masih cukup.
+        if ($nik !== $link->nik) {
+            $others = AqwaEmployeeLink::where('nik', $nik)
+                ->where('id', '!=', $link->id)
+                ->where('status', '!=', AqwaEmployeeLink::STATUS_REJECTED)
+                ->count();
+
+            if ($others >= 2) {
+                return back()->with('error', 'NIK '.$nik.' sudah dipakai '.$others
+                    .' akun aktif (batas 2). Tidak bisa dipindah ke NIK itu.');
+            }
+        }
+
+        // Status approved juga harus menghormati kuota.
+        if ($data['status'] === AqwaEmployeeLink::STATUS_APPROVED) {
+            $others = AqwaEmployeeLink::where('nik', $nik)
+                ->where('id', '!=', $link->id)
+                ->where('status', '!=', AqwaEmployeeLink::STATUS_REJECTED)
+                ->count();
+
+            if ($others >= 2) {
+                return back()->with('error', 'Tidak bisa disetujui: NIK '.$nik
+                    .' sudah dipakai '.$others.' akun aktif (batas 2).');
+            }
+        }
+
+        $link->update([
+            'nik' => $nik,
+            'relation' => $data['relation'],
+            'status' => $data['status'],
+            'employee_name' => $employee->nama ?? $link->employee_name,
+            'reviewed_at' => now(),
+            'reviewed_by' => auth()->user()?->email ?? 'admin',
+            'review_note' => $data['note'] ?? null,
+        ]);
+
+        return back()->with('success', 'Relasi akun '.($link->user?->name ?? '-')
+            .' diperbarui: NIK '.$nik.', hubungan '.$link->relationLabel()
+            .', status '.$link->statusLabel().'.');
+    }
+
+    /**
      * Setujui relasi NIK ↔ akun. Setelah ini pembayaran KPK boleh diverifikasi.
      */
     public function approveLink(Request $request, int $id)

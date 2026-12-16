@@ -91,6 +91,63 @@
               </button>
             </form>
           </div>
+
+          {{-- PERBAIKI LANGSUNG: admin bisa ubah NIK, hubungan, dan status
+               tanpa membuat member checkout ulang. --}}
+          <details style="margin-top:10px">
+            <summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em">
+              Perbaiki relasi (ubah NIK / hubungan / status)
+            </summary>
+
+            <form method="POST" action="{{ route('admin.aqwa.employee.link.update', $link->id) }}"
+                  style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#f7f7fa">
+              @csrf
+              @method('PUT')
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px" class="aq-detail-grid">
+                <div>
+                  <label style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">NIK</label>
+                  <input type="text" name="nik" value="{{ $link->nik }}" required
+                         style="width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px">
+                </div>
+                <div>
+                  <label style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Hubungan</label>
+                  <select name="relation" required
+                          style="width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px">
+                    @foreach (\App\Models\Aqwa\AqwaEmployeeLink::relationLabels() as $value => $label)
+                      <option value="{{ $value }}" @selected($link->relation === $value)>{{ $label }}</option>
+                    @endforeach
+                  </select>
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px" class="aq-detail-grid">
+                <div>
+                  <label style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Status</label>
+                  <select name="status" required
+                          style="width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px">
+                    <option value="pending" @selected($link->isPending())>Menunggu verifikasi</option>
+                    <option value="approved" @selected($link->isApproved())>Disetujui</option>
+                    <option value="rejected" @selected($link->isRejected())>Ditolak</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Catatan</label>
+                  <input type="text" name="note" value="{{ $link->review_note }}" placeholder="Catatan admin (opsional)"
+                         style="width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px">
+                </div>
+              </div>
+
+              <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" style="width:100%;justify-content:center">
+                <i class="fa-solid fa-floppy-disk"></i> Simpan perbaikan
+              </button>
+
+              <p style="margin:8px 0 0;font-size:11px;line-height:1.5;color:var(--muted)">
+                Member tidak perlu checkout ulang. Pesanan KPK yang menunggu
+                akan otomatis bisa diverifikasi setelah status disetujui.
+              </p>
+            </form>
+          </details>
         </div>
       @endforeach
     </div>
@@ -162,6 +219,7 @@
                   <th>Status</th>
                   <th>Kode member</th>
                   <th>Terhubung sejak</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -192,6 +250,54 @@
                       @endif
                     </td>
                     <td class="num">{{ $link->created_at?->translatedFormat('d M Y') }}</td>
+                    <td>
+                      <details id="relasi-{{ $link->id }}">
+                        <summary class="adm-btn adm-btn-ghost adm-btn-sm" style="cursor:pointer;list-style:none">
+                          <i class="fa-solid fa-pen"></i>
+                        </summary>
+                        <form method="POST" action="{{ route('admin.aqwa.employee.link.update', $link->id) }}"
+                              style="margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#f7f7fa;min-width:260px">
+                          @csrf
+                          @method('PUT')
+
+                          <div style="margin-bottom:8px">
+                            <label style="display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px">NIK</label>
+                            <input type="text" name="nik" value="{{ $link->nik }}" required
+                                   style="width:100%;padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font-size:12px">
+                          </div>
+
+                          <div style="margin-bottom:8px">
+                            <label style="display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Hubungan</label>
+                            <select name="relation" required
+                                    style="width:100%;padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font-size:12px">
+                              @foreach (\App\Models\Aqwa\AqwaEmployeeLink::relationLabels() as $value => $label)
+                                <option value="{{ $value }}" @selected($link->relation === $value)>{{ $label }}</option>
+                              @endforeach
+                            </select>
+                          </div>
+
+                          <div style="margin-bottom:8px">
+                            <label style="display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Status</label>
+                            <select name="status" required
+                                    style="width:100%;padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font-size:12px">
+                              <option value="pending" @selected($link->isPending())>Menunggu verifikasi</option>
+                              <option value="approved" @selected($link->isApproved())>Disetujui</option>
+                              <option value="rejected" @selected($link->isRejected())>Ditolak</option>
+                            </select>
+                          </div>
+
+                          <div style="margin-bottom:8px">
+                            <label style="display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Catatan</label>
+                            <input type="text" name="note" value="{{ $link->review_note }}"
+                                   style="width:100%;padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font-size:12px">
+                          </div>
+
+                          <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" style="width:100%;justify-content:center">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan
+                          </button>
+                        </form>
+                      </details>
+                    </td>
                   </tr>
                 @endforeach
               </tbody>
