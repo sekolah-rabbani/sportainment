@@ -1,0 +1,204 @@
+<?php
+
+namespace App\Http\Controllers\Admin\Aqwa;
+
+use App\Http\Controllers\Controller;
+use App\Models\Aqwa\AqwaEmployeeLink;
+use App\Models\Aqwa\AqwaOrder;
+use App\Services\Aqwa\AqwaEmployeeService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Pengelolaan relasi NIK karyawan dengan akun AQWA + rekap KPK.
+ *
+ * Dipakai untuk:
+ *  - melihat akun AQWA mana saja yang terhubung ke satu NIK,
+ *  - memantau pesanan KPK yang belum diverifikasi,
+ *  - menarik rekap bulanan untuk disetor ke HCD.
+ */
+class EmployeeController extends Controller
+{
+    public function __construct(protected AqwaEmployeeService $employees) {}
+
+    public function index(Request $request)
+    {
+        $keyword = trim((string) $request->query('q', ''));
+
+        $links = AqwaEmployeeLink::with('user')
+            ->when($keyword !== '', function ($q) use ($keyword) {
+                $q->where(function ($sub) use ($keyword) {
+                    $sub->where('nik', 'like', '%'.$keyword.'%')
+                        ->orWhere('employee_name', 'like', '%'.$keyword.'%')
+                        ->orWhereHas('user', function ($u) use ($keyword) {
+                            $u->where('name', 'like', '%'.$keyword.'%')
+                                ->orWhere('email', 'like', '%'.$keyword.'%');
+                        });
+                });
+            })
+            ->orderBy('nik')
+            ->orderBy('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        // Data karyawan terkini dari HR (status kontrak bisa berubah).
+        $niks = $links->pluck('nik')->unique()->all();
+        $karyawan = $this->employees->byNiks($niks);
+        $emails = $this->employees->emailsByNiks($niks);
+
+        // Kelompokkan per NIK supaya terlihat siapa saja pemakai satu NIK.
+        $grouped = $links->getCollection()
+            ->groupBy('nik')
+            ->map(function ($rows, $nik) use ($karyawan, $emails) {
+                $hr = $karyawan[$nik] ?? null;
+
+                return [
+                    'nik' => $nik,
+                    'nama' => $hr->nama ?? $rows->first()->employee_name ?? '—',
+                    'kontrak' => $hr ? (int) $hr->kontrak : null,
+                    'email' => $emails[$nik] ?? $rows->first()->employee_email,
+                    'accounts' => $rows,
+                ];
+            })
+            ->values();
+
+        // Pesanan KPK yang belum diverifikasi.
+        $pending = AqwaOrder::with('user', 'plan')
+            ->whereNotNull('employee_nik')
+            ->where('status', 'unpaid')
+            ->orderByDesc('created_at')
+            ->limit(20)
+            ->get();
+
+        return view('admin.aqwa.employee.index', [
+            'grouped' => $grouped,
+            'links' => $links,
+            'keyword' => $keyword,
+            'pending' => $pending,
+            'period' => $this->currentPeriod(),
+        ]);
+    }
+
+    /**
+     * Rekap bulanan KPK untuk disetor ke HCD.
+     */
+    public function recap(Request $request)
+    {
+        $period = (string) $request->query('periode', $this->currentPeriod());
+
+        if (! preg_match('/^\d{4}-\d{2}$/', $period)) {
+            $period = $this->currentPeriod();
+        }
+
+        $orders = AqwaOrder::with('user', 'plan')
+            ->whereNotNull('employee_nik')
+            ->where('kpk_period', $period)
+            ->orderBy('employee_nik')
+            ->orderBy('id')
+            ->get();
+
+        $niks = $orders->pluck('employee_nik')->unique()->all();
+        $karyawan = $this->employees->byNiks($niks);
+
+        // Satu baris per NIK: total nilai yang akan dipotong dari gaji.
+        $rows = $orders->groupBy('employee_nik')->map(function ($group, $nik) use ($karyawan) {
+            $hr = $karyawan[$nik] ?? null;
+
+            return [
+                'nik' => $nik,
+                'nama' => $hr->nama ?? $group->first()->employee_name ?? '—',
+                'kontrak' => $hr ? (int) $hr->kontrak : null,
+                'orders' => $group,
+                'total' => (int) $group->sum('total'),
+                'lunas' => (int) $group->where('status', 'paid')->sum('total'),
+                'belum' => (int) $group->where('status', '!=', 'paid')->sum('total'),
+            ];
+        })->values();
+
+        return view('admin.aqwa.employee.recap', [
+            'period' => $period,
+            'rows' => $rows,
+            'orders' => $orders,
+            'totalSemua' => (int) $orders->sum('total'),
+            'totalLunas' => (int) $orders->where('status', 'paid')->sum('total'),
+            'periods' => $this->availablePeriods(),
+        ]);
+    }
+
+    /**
+     * Unduh rekap bulanan sebagai CSV (bisa dibuka di Excel).
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $period = (string) $request->query('periode', $this->currentPeriod());
+
+        if (! preg_match('/^\d{4}-\d{2}$/', $period)) {
+            $period = $this->currentPeriod();
+        }
+
+        $orders = AqwaOrder::with('user', 'plan')
+            ->whereNotNull('employee_nik')
+            ->where('kpk_period', $period)
+            ->orderBy('employee_nik')
+            ->orderBy('id')
+            ->get();
+
+        $niks = $orders->pluck('employee_nik')->unique()->all();
+        $karyawan = $this->employees->byNiks($niks);
+
+        $filename = 'rekap-kpk-'.$period.'.csv';
+
+        return Response::streamDownload(function () use ($orders, $karyawan) {
+            $out = fopen('php://output', 'w');
+
+            // BOM supaya Excel membaca UTF-8 dengan benar.
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'Periode', 'NIK', 'Nama Karyawan', 'Status Kontrak',
+                'Referensi', 'Pendaftar', 'Email Pendaftar', 'Paket',
+                'Nilai KPK', 'Status Pesanan', 'Tanggal Pesanan', 'Tanggal Lunas',
+            ]);
+
+            foreach ($orders as $order) {
+                $hr = $karyawan[$order->employee_nik] ?? null;
+
+                fputcsv($out, [
+                    $order->kpk_period,
+                    $order->employee_nik,
+                    $hr->nama ?? $order->employee_name,
+                    $hr ? ((int) $hr->kontrak === 1 ? 'Aktif' : 'Tidak aktif') : 'Tidak ditemukan',
+                    $order->reference,
+                    $order->user?->name,
+                    $order->user?->email,
+                    $order->plan?->name,
+                    (int) $order->total,
+                    $order->status_label,
+                    $order->created_at?->translatedFormat('d-m-Y H:i'),
+                    $order->paid_at?->translatedFormat('d-m-Y H:i'),
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    protected function currentPeriod(): string
+    {
+        return Carbon::now('Asia/Jakarta')->format('Y-m');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function availablePeriods(): array
+    {
+        return AqwaOrder::whereNotNull('kpk_period')
+            ->distinct()
+            ->orderByDesc('kpk_period')
+            ->pluck('kpk_period')
+            ->all();
+    }
+}

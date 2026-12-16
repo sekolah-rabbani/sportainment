@@ -36,6 +36,10 @@ class AqwaOrder extends Model
         'status',
         'payment_type',
         'payment_method',
+        'employee_nik',
+        'employee_name',
+        'employee_email',
+        'kpk_period',
         'payment_channel',
         'tripay_reference',
         'checkout_url',
@@ -212,6 +216,17 @@ class AqwaOrder extends Model
         return $this->payment_type === 'cash';
     }
 
+    /**
+     * Pesanan dibayar lewat KPK (Kredit Pembelanjaan Karyawan).
+     *
+     * KPK memakai payment_type 'cash' (tanpa payment gateway) tapi metode
+     * 'kpk', jadi pengecekannya lewat kolom employee_nik.
+     */
+    public function getIsKpkAttribute(): bool
+    {
+        return $this->employee_nik !== null && $this->employee_nik !== '';
+    }
+
     public function getIsVisitAttribute(): bool
     {
         return (bool) ($this->plan?->is_visit);
@@ -247,6 +262,10 @@ class AqwaOrder extends Model
      */
     public function getPaymentMethodLabelAttribute(): string
     {
+        if ($this->is_kpk) {
+            return 'KPK (Kredit Pembelanjaan Karyawan)';
+        }
+
         if ($this->payment_type === 'cash') {
             return 'Bayar di tempat';
         }

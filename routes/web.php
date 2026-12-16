@@ -167,6 +167,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         // Laporan
         Route::get('laporan', [\App\Http\Controllers\Admin\Aqwa\ReportController::class, 'index'])->middleware('can.aqwa:aqwa.report')->name('report.index');
 
+        // Karyawan & KPK
+        Route::get('karyawan', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'index'])->middleware('can.aqwa:aqwa.employee')->name('employee.index');
+        Route::get('karyawan/rekap', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'recap'])->middleware('can.aqwa:aqwa.employee')->name('employee.recap');
+        Route::get('karyawan/rekap/unduh', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'export'])->middleware('can.aqwa:aqwa.employee')->name('employee.export');
+
         // Konten
         Route::get('konten/fasilitas', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facility'])->middleware('can.aqwa:aqwa.content')->name('content.facility');
         Route::post('konten/fasilitas', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facilityStore'])->middleware('can.aqwa:aqwa.content')->name('content.facility.store');

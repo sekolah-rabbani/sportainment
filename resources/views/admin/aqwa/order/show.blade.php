@@ -161,6 +161,45 @@
       </div>
     </div>
 
+    {{-- DATA KARYAWAN (KPK) --}}
+    @if ($order->is_kpk)
+      <div class="adm-card" style="margin-bottom:16px">
+        <div class="adm-card-head">
+          <h3>Data karyawan (KPK)</h3>
+          <span class="aq-badge aq-badge-warn">Kredit Pembelanjaan Karyawan</span>
+        </div>
+
+        <div class="aq-member-rows" style="margin-top:0">
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">NIK</span>
+            <strong><code>{{ $order->employee_nik }}</code></strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Nama karyawan</span>
+            <strong>{{ $order->employee_name ?? '—' }}</strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Email karyawan</span>
+            <strong style="font-size:12px">{{ $order->employee_email ?? 'Belum terdaftar di HR' }}</strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Periode tagihan</span>
+            <strong>{{ $order->kpk_period ?? '—' }}</strong>
+          </div>
+        </div>
+
+        <p style="font-size:11.5px;line-height:1.6;color:var(--muted);margin:12px 0 0">
+          Nilai pesanan ini akan disetorkan ke HCD untuk dipotong dari gaji karyawan.
+          Hanya pesanan <strong>lunas</strong> yang boleh masuk rekap setoran.
+        </p>
+
+        <a href="{{ route('admin.aqwa.employee.recap', ['periode' => $order->kpk_period]) }}"
+           class="adm-btn adm-btn-ghost adm-btn-sm" style="margin-top:10px">
+          <i class="fa-solid fa-file-invoice-dollar"></i> Lihat rekap {{ $order->kpk_period }}
+        </a>
+      </div>
+    @endif
+
     {{-- MEMBERSHIP HASIL --}}
     @if ($order->memberships->count())
       <div class="adm-card" style="margin-bottom:16px">

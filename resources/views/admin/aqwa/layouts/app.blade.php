@@ -78,6 +78,11 @@
                     <i class="fa-solid fa-users"></i> Member
                 </a>
             @endif
+            @if ($can('aqwa.employee'))
+                <a href="{{ route('admin.aqwa.employee.index') }}" class="{{ request()->routeIs('admin.aqwa.employee.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-id-card"></i> Karyawan &amp; KPK
+                </a>
+            @endif
 
             @if ($can('aqwa.plan') || $can('aqwa.voucher') || $can('aqwa.report'))
                 <span class="adm-nav-label">Penjualan</span>
