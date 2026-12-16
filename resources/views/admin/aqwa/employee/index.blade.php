@@ -28,8 +28,10 @@
 
   <p style="font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 14px">
     Member mendeklarasikan hubungannya sendiri saat checkout. Admin memverifikasi
-    sebelum pembayaran KPK boleh diverifikasi. Nama yang dideklarasikan dibandingkan
-    otomatis dengan nama di data HR sebagai alat bantu.
+    sebelum pembayaran KPK boleh diverifikasi.
+    <strong>Cocok nama</strong> membandingkan nama akun AQWA dengan nama karyawan
+    di data HR — hanya untuk hubungan <em>diri sendiri</em>, karena nama keluarga
+    memang berbeda. Ini alat bantu, bukan keputusan otomatis.
   </p>
 
   @if ($pendingLinks->count())
