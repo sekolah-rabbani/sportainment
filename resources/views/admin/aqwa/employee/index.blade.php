@@ -29,9 +29,8 @@
   <p style="font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 14px">
     Member mendeklarasikan hubungannya sendiri saat checkout. Admin memverifikasi
     sebelum pembayaran KPK boleh diverifikasi.
-    <strong>Cocok nama</strong> membandingkan nama akun AQWA dengan nama karyawan
-    di data HR — hanya untuk hubungan <em>diri sendiri</em>, karena nama keluarga
-    memang berbeda. Ini alat bantu, bukan keputusan otomatis.
+    Untuk hubungan <em>diri sendiri</em>, nama akun dibandingkan otomatis dengan
+    nama karyawan di data HR sebagai alat bantu — bukan keputusan otomatis.
   </p>
 
   @if ($pendingLinks->count())
@@ -57,16 +56,17 @@
               <strong style="display:block;font-size:12.5px">{{ $link->relationLabel() }}</strong>
             </div>
 
-            <div style="flex:0 0 auto">
-              <small style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Cocok nama</small>
-              @if ($link->name_match === null)
-                <span class="aq-badge aq-badge-muted">Tidak relevan</span>
-              @else
+            {{-- "Cocok nama" hanya bermakna untuk hubungan "diri sendiri".
+                 Untuk keluarga, nama pasti berbeda dari nama karyawan, jadi
+                 badge-nya tidak ditampilkan sama sekali. --}}
+            @if ($link->claimsSelf())
+              <div style="flex:0 0 auto">
+                <small style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Cocok nama</small>
                 <span class="aq-badge {{ $link->name_match === 'exact' ? 'aq-badge-ok' : ($link->name_match === 'similar' ? 'aq-badge-warn' : 'aq-badge-danger') }}">
                   {{ $link->nameMatchLabel() }}
                 </span>
-              @endif
-            </div>
+              </div>
+            @endif
           </div>
 
           @if ($link->claimsSelf() && $link->name_match === 'different')
