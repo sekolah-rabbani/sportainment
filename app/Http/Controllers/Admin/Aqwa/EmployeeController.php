@@ -203,12 +203,12 @@ class EmployeeController extends Controller
 
         $link = AqwaEmployeeLink::findOrFail($id);
 
-        $link->update([
-            'status' => AqwaEmployeeLink::STATUS_APPROVED,
-            'reviewed_at' => now(),
-            'reviewed_by' => auth()->user()?->email ?? 'admin',
-            'review_note' => $data['note'] ?? null,
-        ]);
+        $result = app(\App\Services\Aqwa\AqwaEmployeeService::class)
+            ->approve($link, auth()->user()?->email ?? 'admin', $data['note'] ?? null);
+
+        if (! $result['ok']) {
+            return back()->with('error', $result['message']);
+        }
 
         return back()->with('success', 'Relasi NIK '.$link->nik.' disetujui. KPK untuk akun ini sudah bisa diverifikasi.');
     }

@@ -73,12 +73,41 @@ class AqwaEmployeeService
     }
 
     /**
+     * Setujui relasi NIK ↔ akun, dengan cek kuota 2 akun per NIK.
+     *
+     * @return array{ok: bool, message: string, link?: \App\Models\Aqwa\AqwaEmployeeLink}
+     */
+    public function approve(\App\Models\Aqwa\AqwaEmployeeLink $link, string $reviewer, ?string $note = null): array
+    {
+        $others = \App\Models\Aqwa\AqwaEmployeeLink::where('nik', $link->nik)
+            ->where('id', '!=', $link->id)
+            ->where('status', '!=', \App\Models\Aqwa\AqwaEmployeeLink::STATUS_REJECTED)
+            ->count();
+
+        if ($others >= 2) {
+            return [
+                'ok' => false,
+                'message' => 'Tidak bisa disetujui: NIK '.$link->nik.' sudah dipakai '
+                    .$others.' akun aktif (batas 2). Tolak salah satu relasi lain dulu.',
+            ];
+        }
+
+        $link->update([
+            'status' => \App\Models\Aqwa\AqwaEmployeeLink::STATUS_APPROVED,
+            'reviewed_at' => now(),
+            'reviewed_by' => $reviewer,
+            'review_note' => $note,
+        ]);
+
+        return ['ok' => true, 'message' => 'Relasi disetujui.', 'link' => $link];
+    }
+
+    /**
      * Cari karyawan berdasarkan NIK atau nama (untuk kotak pencarian admin).
      *
      * @return array<int, object>
      */
-    public function search(string $keyword, int $limit = 20): array
-    {
+    public function search(string $keyword, int $limit = 20): array    {
         $keyword = trim($keyword);
 
         if ($keyword === '') {

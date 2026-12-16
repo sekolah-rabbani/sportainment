@@ -6,16 +6,8 @@
 
 @section('content')
 
-@if (session('success'))
-  <div class="adm-alert adm-alert-ok" style="margin-bottom:16px">
-    <i class="fa-solid fa-circle-check"></i> <span>{{ session('success') }}</span>
-  </div>
-@endif
-@if (session('error'))
-  <div class="adm-alert adm-alert-danger" style="margin-bottom:16px">
-    <i class="fa-solid fa-circle-exclamation"></i> <span>{{ session('error') }}</span>
-  </div>
-@endif
+{{-- Pesan sukses/error sudah ditampilkan oleh layout admin AQWA.
+     Jangan diulang di sini supaya tidak muncul dua kali. --}}
 
 {{-- RELASI MENUNGGU PERSETUJUAN --}}
 <div class="adm-card" style="margin-bottom:16px">

@@ -53,6 +53,9 @@ class AppServiceProvider extends ServiceProvider
                         ->orWhere('payment_type', 'cash');
                 })
                 ->count());
+
+            // Relasi NIK karyawan yang menunggu persetujuan admin.
+            $view->with('navPendingEmployee', \App\Models\Aqwa\AqwaEmployeeLink::where('status', 'pending')->count());
         });
     }
 
