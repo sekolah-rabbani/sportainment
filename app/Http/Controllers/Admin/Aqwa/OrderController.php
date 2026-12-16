@@ -128,6 +128,24 @@ class OrderController extends Controller
             return back()->with('warning', 'Pesanan ini sudah lunas.');
         }
 
+        // KPK: relasi NIK harus disetujui admin dulu. Ini mencegah pembayaran
+        // KPK diverifikasi untuk akun yang belum jelas hubungannya.
+        if ($order->is_kpk) {
+            $link = \App\Models\Aqwa\AqwaEmployeeLink::where('user_id', $order->user_id)
+                ->where('nik', $order->employee_nik)
+                ->first();
+
+            if (! $link) {
+                return back()->with('error', 'Relasi NIK '.$order->employee_nik
+                    .' untuk akun ini tidak ditemukan. Setujui relasinya dulu di menu Karyawan & KPK.');
+            }
+
+            if (! $link->isApproved()) {
+                return back()->with('error', 'Relasi NIK '.$order->employee_nik.' masih berstatus "'
+                    .$link->statusLabel().'". Setujui dulu di menu Karyawan & KPK sebelum memverifikasi pembayaran KPK.');
+            }
+        }
+
         $data = $request->validate([
             'payments' => ['required', 'array', 'min:1'],
             'payments.*.method_code' => ['nullable', 'string', 'max:40'],

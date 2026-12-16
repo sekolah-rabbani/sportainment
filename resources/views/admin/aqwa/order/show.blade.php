@@ -163,6 +163,12 @@
 
     {{-- DATA KARYAWAN (KPK) --}}
     @if ($order->is_kpk)
+      @php
+        $kpkLink = \App\Models\Aqwa\AqwaEmployeeLink::where('user_id', $order->user_id)
+            ->where('nik', $order->employee_nik)
+            ->first();
+      @endphp
+
       <div class="adm-card" style="margin-bottom:16px">
         <div class="adm-card-head">
           <h3>Data karyawan (KPK)</h3>
@@ -186,17 +192,43 @@
             <span style="color:var(--muted)">Periode tagihan</span>
             <strong>{{ $order->kpk_period ?? '—' }}</strong>
           </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Hubungan dideklarasikan</span>
+            <strong>{{ $kpkLink?->relationLabel() ?? '—' }}</strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Status relasi</span>
+            <span class="aq-badge {{ $kpkLink?->isApproved() ? 'aq-badge-ok' : ($kpkLink?->isRejected() ? 'aq-badge-danger' : 'aq-badge-warn') }}">
+              {{ $kpkLink?->statusLabel() ?? 'Tidak ditemukan' }}
+            </span>
+          </div>
         </div>
+
+        @if ($kpkLink && ! $kpkLink->isApproved())
+          <div class="adm-alert adm-alert-warning" style="margin-top:12px">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>
+              Relasi NIK ini belum disetujui, jadi pembayaran KPK belum bisa diverifikasi.
+              Setujui dulu di menu Karyawan &amp; KPK.
+            </span>
+          </div>
+        @endif
 
         <p style="font-size:11.5px;line-height:1.6;color:var(--muted);margin:12px 0 0">
           Nilai pesanan ini akan disetorkan ke HCD untuk dipotong dari gaji karyawan.
           Hanya pesanan <strong>lunas</strong> yang boleh masuk rekap setoran.
         </p>
 
-        <a href="{{ route('admin.aqwa.employee.recap', ['periode' => $order->kpk_period]) }}"
-           class="adm-btn adm-btn-ghost adm-btn-sm" style="margin-top:10px">
-          <i class="fa-solid fa-file-invoice-dollar"></i> Lihat rekap {{ $order->kpk_period }}
-        </a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <a href="{{ route('admin.aqwa.employee.recap', ['periode' => $order->kpk_period]) }}"
+             class="adm-btn adm-btn-ghost adm-btn-sm">
+            <i class="fa-solid fa-file-invoice-dollar"></i> Lihat rekap {{ $order->kpk_period }}
+          </a>
+          <a href="{{ route('admin.aqwa.employee.index', ['q' => $order->employee_nik]) }}"
+             class="adm-btn adm-btn-ghost adm-btn-sm">
+            <i class="fa-solid fa-id-card"></i> Kelola relasi NIK
+          </a>
+        </div>
       </div>
     @endif
 

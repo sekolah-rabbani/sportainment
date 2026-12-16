@@ -6,6 +6,106 @@
 
 @section('content')
 
+@if (session('success'))
+  <div class="adm-alert adm-alert-ok" style="margin-bottom:16px">
+    <i class="fa-solid fa-circle-check"></i> <span>{{ session('success') }}</span>
+  </div>
+@endif
+@if (session('error'))
+  <div class="adm-alert adm-alert-danger" style="margin-bottom:16px">
+    <i class="fa-solid fa-circle-exclamation"></i> <span>{{ session('error') }}</span>
+  </div>
+@endif
+
+{{-- RELASI MENUNGGU PERSETUJUAN --}}
+<div class="adm-card" style="margin-bottom:16px">
+  <div class="adm-card-head">
+    <h3>Relasi menunggu persetujuan</h3>
+    <span class="aq-badge {{ $pendingLinks->count() ? 'aq-badge-warn' : 'aq-badge-muted' }}">
+      {{ $pendingLinks->count() }} menunggu
+    </span>
+  </div>
+
+  <p style="font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 14px">
+    Member mendeklarasikan hubungannya sendiri saat checkout. Admin memverifikasi
+    sebelum pembayaran KPK boleh diverifikasi. Nama yang dideklarasikan dibandingkan
+    otomatis dengan nama di data HR sebagai alat bantu.
+  </p>
+
+  @if ($pendingLinks->count())
+    <div style="display:flex;flex-direction:column;gap:12px">
+      @foreach ($pendingLinks as $link)
+        <div style="border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px">
+          <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+            <div style="flex:1 1 220px;min-width:0">
+              <strong style="display:block;font-size:13.5px">{{ $link->user?->name ?? '—' }}</strong>
+              <small style="color:var(--muted);font-size:11.5px">
+                {{ $link->user?->email }} &middot; {{ $link->user?->phone }}
+              </small>
+            </div>
+
+            <div style="flex:1 1 200px;min-width:0">
+              <small style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">NIK</small>
+              <code style="font-size:12px">{{ $link->nik }}</code>
+              <div style="font-size:11.5px;color:var(--muted)">{{ $link->employee_name ?? '—' }}</div>
+            </div>
+
+            <div style="flex:1 1 180px;min-width:0">
+              <small style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Deklarasi</small>
+              <strong style="display:block;font-size:12.5px">{{ $link->relationLabel() }}</strong>
+              <div style="font-size:11.5px;color:var(--muted)">{{ $link->declared_name ?? '—' }}</div>
+            </div>
+
+            <div style="flex:0 0 auto">
+              <small style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Cocok nama</small>
+              <span class="aq-badge {{ $link->name_match === 'exact' ? 'aq-badge-ok' : ($link->name_match === 'similar' ? 'aq-badge-warn' : 'aq-badge-danger') }}">
+                {{ $link->nameMatchLabel() }}
+              </span>
+            </div>
+          </div>
+
+          @if ($link->claimsSelf() && $link->name_match === 'different')
+            <div class="adm-alert adm-alert-warning" style="margin-bottom:12px">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>
+                Mengaku sebagai karyawan, tapi nama yang dideklarasikan berbeda dari nama di HR.
+                Periksa dulu sebelum menyetujui.
+              </span>
+            </div>
+          @endif
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="aq-detail-grid">
+            <form method="POST" action="{{ route('admin.aqwa.employee.link.approve', $link->id) }}">
+              @csrf
+              <input type="text" name="note" placeholder="Catatan (opsional)"
+                     style="width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px;margin-bottom:8px">
+              <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" style="width:100%;justify-content:center">
+                <i class="fa-solid fa-check"></i> Setujui
+              </button>
+            </form>
+
+            <form method="POST" action="{{ route('admin.aqwa.employee.link.reject', $link->id) }}"
+                  data-confirm="Tolak relasi ini? Member tidak bisa memakai KPK sampai diubah lagi.">
+              @csrf
+              <input type="text" name="note" required placeholder="Alasan penolakan (wajib)"
+                     style="width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:12.5px;margin-bottom:8px">
+              <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="width:100%;justify-content:center;color:var(--danger)">
+                <i class="fa-solid fa-xmark"></i> Tolak
+              </button>
+            </form>
+          </div>
+        </div>
+      @endforeach
+    </div>
+  @else
+    <div class="aq-empty" style="padding:24px">
+      <i class="fa-solid fa-circle-check"></i>
+      <h4>Tidak ada relasi menunggu</h4>
+      <p>Semua deklarasi hubungan sudah ditinjau.</p>
+    </div>
+  @endif
+</div>
+
 <div class="adm-card" style="margin-bottom:16px">
   <div class="adm-card-head">
     <h3>Relasi NIK karyawan dengan akun AQWA</h3>
@@ -62,6 +162,7 @@
                 <tr>
                   <th>Akun AQWA</th>
                   <th>Hubungan</th>
+                  <th>Status</th>
                   <th>Kode member</th>
                   <th>Terhubung sejak</th>
                 </tr>
@@ -74,9 +175,20 @@
                       <div style="font-size:11px;color:var(--muted)">{{ $link->user?->email }}</div>
                     </td>
                     <td>
-                      <span class="aq-badge {{ $link->relation === 'self' ? 'aq-badge-ok' : 'aq-badge-muted' }}">
+                      <span class="aq-badge {{ $link->claimsSelf() ? 'aq-badge-ok' : 'aq-badge-muted' }}">
                         {{ $link->relationLabel() }}
                       </span>
+                      @if ($link->declared_name)
+                        <div style="font-size:11px;color:var(--muted)">{{ $link->declared_name }}</div>
+                      @endif
+                    </td>
+                    <td>
+                      <span class="aq-badge {{ $link->isApproved() ? 'aq-badge-ok' : ($link->isRejected() ? 'aq-badge-danger' : 'aq-badge-warn') }}">
+                        {{ $link->statusLabel() }}
+                      </span>
+                      @if ($link->review_note)
+                        <div style="font-size:11px;color:var(--muted)">{{ $link->review_note }}</div>
+                      @endif
                     </td>
                     <td>
                       @if ($link->user?->member_code)

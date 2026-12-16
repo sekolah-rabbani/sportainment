@@ -72,11 +72,18 @@ class EmployeeController extends Controller
             ->limit(20)
             ->get();
 
+        // Relasi yang menunggu persetujuan admin.
+        $pendingLinks = AqwaEmployeeLink::with('user')
+            ->where('status', AqwaEmployeeLink::STATUS_PENDING)
+            ->orderBy('created_at')
+            ->get();
+
         return view('admin.aqwa.employee.index', [
             'grouped' => $grouped,
             'links' => $links,
             'keyword' => $keyword,
             'pending' => $pending,
+            'pendingLinks' => $pendingLinks,
             'period' => $this->currentPeriod(),
         ]);
     }
@@ -183,6 +190,50 @@ class EmployeeController extends Controller
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Setujui relasi NIK ↔ akun. Setelah ini pembayaran KPK boleh diverifikasi.
+     */
+    public function approveLink(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $link = AqwaEmployeeLink::findOrFail($id);
+
+        $link->update([
+            'status' => AqwaEmployeeLink::STATUS_APPROVED,
+            'reviewed_at' => now(),
+            'reviewed_by' => auth()->user()?->email ?? 'admin',
+            'review_note' => $data['note'] ?? null,
+        ]);
+
+        return back()->with('success', 'Relasi NIK '.$link->nik.' disetujui. KPK untuk akun ini sudah bisa diverifikasi.');
+    }
+
+    /**
+     * Tolak relasi NIK ↔ akun. KPK tidak boleh dipakai sampai diubah lagi.
+     */
+    public function rejectLink(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'note' => ['required', 'string', 'max:500'],
+        ], [
+            'note.required' => 'Alasan penolakan wajib diisi supaya member tahu.',
+        ]);
+
+        $link = AqwaEmployeeLink::findOrFail($id);
+
+        $link->update([
+            'status' => AqwaEmployeeLink::STATUS_REJECTED,
+            'reviewed_at' => now(),
+            'reviewed_by' => auth()->user()?->email ?? 'admin',
+            'review_note' => $data['note'],
+        ]);
+
+        return back()->with('success', 'Relasi NIK '.$link->nik.' ditolak.');
     }
 
     protected function currentPeriod(): string

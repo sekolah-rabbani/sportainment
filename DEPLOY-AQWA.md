@@ -617,11 +617,41 @@ php artisan config:cache
 1. Member masuk `/checkout`, isi NIK (mis. `Y20140310004`) di kolom kode voucher.
 2. Sistem cek `hr_karyawan` (kontrak = 1) dan kuota 2 akun per NIK.
 3. Paket otomatis pindah ke **1 Bulan**; KPK jadi satu-satunya metode pembayaran.
-4. Setelah "Buat Pesanan", member dapat halaman berisi QR + data pendaftaran
+4. Member **mendeklarasikan hubungan** (diri sendiri / suami-istri / anak / orang tua /
+   saudara / keluarga lainnya) + nama sesuai KTP.
+5. Relasi berstatus **pending** sampai admin menyetujui di menu Karyawan & KPK.
+6. Setelah "Buat Pesanan", member dapat halaman berisi QR + data pendaftaran
    (seperti bayar di tempat).
-5. Email notifikasi dikirim ke email karyawan di `mst_email_karyawan`
+7. Email notifikasi dikirim ke email karyawan di `mst_email_karyawan`
    (kalau ada) sebagai proteksi penyalahgunaan NIK.
-6. Admin verifikasi pembayaran seperti biasa; pesanan masuk rekap bulanan.
+8. Admin menyetujui relasi, lalu memverifikasi pembayaran seperti biasa.
+   **Verifikasi KPK diblokir selama relasi belum disetujui.**
+9. Pesanan masuk rekap bulanan.
+
+**Deklarasi hubungan (migration `0001_01_01_000030`):**
+
+Sistem **tidak lagi menebak** karyawan/keluarga dari urutan pendaftaran.
+Dulu akun pertama otomatis dicatat "karyawan", sehingga kalau istri mendaftar
+lebih dulu, dia tercatat sebagai karyawan. Sekarang member menyatakan sendiri.
+
+| Kolom `aq_employee_links` | Isi |
+|---|---|
+| `relation` | `self`, `spouse`, `child`, `parent`, `sibling`, `other` |
+| `status` | `pending`, `approved`, `rejected` |
+| `declared_name` | Nama yang diketik member |
+| `name_match` | `exact` / `similar` / `different` — pembanding otomatis dengan nama HR |
+| `reviewed_at`, `reviewed_by`, `review_note` | Jejak persetujuan admin |
+
+`name_match` hanya **alat bantu admin**, bukan keputusan otomatis. Admin tetap
+yang menyetujui. Relasi yang ditolak **tidak** memakan kuota 2 akun.
+
+**Perpanjangan bulan berikutnya:**
+
+Member yang sudah punya akun tinggal buka **Member → KPK Karyawan** untuk
+melihat status relasinya, lalu klik **Perpanjang / Beli Paket**. Checkout
+dengan NIK yang sama tidak menambah kuota dan tidak mengulang deklarasi.
+Kalau relasinya masih pending, pesanan tetap bisa dibuat tapi menunggu
+persetujuan admin sebelum bisa diverifikasi.
 
 **Penting:** hanya pesanan berstatus **lunas** yang boleh dipotong dari gaji.
 Rekap menampilkan kolom Lunas dan Belum supaya HCD tidak salah potong.
