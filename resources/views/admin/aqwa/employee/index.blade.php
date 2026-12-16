@@ -217,7 +217,6 @@
     <h3>Pesanan KPK menunggu verifikasi</h3>
     <small>{{ $pending->count() }} pesanan</small>
   </div>
-
   @if ($pending->count())
     <div class="aq-table-wrap">
       <table class="aq-table">
@@ -265,5 +264,69 @@
     </div>
   @endif
 </div>
+
+{{-- PESANAN KPK BERMASALAH: relasi ditolak / tidak ditemukan --}}
+@if ($blocked->count())
+  <div class="adm-card" style="margin-top:16px">
+    <div class="adm-card-head">
+      <h3>Pesanan KPK bermasalah</h3>
+      <span class="aq-badge aq-badge-danger">{{ $blocked->count() }} perlu tindakan</span>
+    </div>
+
+    <p style="font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 14px">
+      Pesanan ini <strong>tidak bisa diverifikasi</strong> karena relasi NIK-nya
+      ditolak atau tidak ditemukan. Tolak pesanannya supaya member tahu dan bisa
+      checkout ulang dengan NIK yang benar.
+    </p>
+
+    <div class="aq-table-wrap">
+      <table class="aq-table">
+        <thead>
+          <tr>
+            <th>Referensi</th>
+            <th>Pendaftar</th>
+            <th>NIK</th>
+            <th>Status relasi</th>
+            <th>Nilai</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach ($blocked as $order)
+            @php
+              $badLink = \App\Models\Aqwa\AqwaEmployeeLink::where('user_id', $order->user_id)
+                  ->where('nik', $order->employee_nik)
+                  ->first();
+            @endphp
+            <tr>
+              <td><code style="font-size:11px">{{ $order->reference }}</code></td>
+              <td>
+                <strong>{{ $order->user?->name ?? '—' }}</strong>
+                <div style="font-size:11px;color:var(--muted)">{{ $order->user?->phone }}</div>
+              </td>
+              <td><code style="font-size:11px">{{ $order->employee_nik }}</code></td>
+              <td>
+                @if ($badLink)
+                  <span class="aq-badge aq-badge-danger">{{ $badLink->statusLabel() }}</span>
+                  @if ($badLink->review_note)
+                    <div style="font-size:11px;color:var(--muted)">{{ $badLink->review_note }}</div>
+                  @endif
+                @else
+                  <span class="aq-badge aq-badge-muted">Tidak ditemukan</span>
+                @endif
+              </td>
+              <td class="num">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
+              <td>
+                <a href="{{ route('admin.aqwa.order.show', $order->id) }}" class="adm-btn adm-btn-ghost adm-btn-sm">
+                  Detail
+                </a>
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+@endif
 
 @endsection

@@ -65,9 +65,43 @@ class EmployeeController extends Controller
             ->values();
 
         // Pesanan KPK yang belum diverifikasi.
+        //
+        // Hanya pesanan yang relasinya MASIH BISA disetujui (pending atau
+        // sudah approved). Pesanan yang relasinya ditolak tidak ditampilkan
+        // di sini karena tidak bisa diverifikasi — muncul di bagian
+        // "Pesanan KPK bermasalah" untuk ditolak/dibatalkan.
         $pending = AqwaOrder::with('user', 'plan')
             ->whereNotNull('employee_nik')
             ->where('status', 'unpaid')
+            ->whereExists(function ($q) {
+                $q->select(\Illuminate\Support\Facades\DB::raw(1))
+                    ->from('aq_employee_links')
+                    ->whereColumn('aq_employee_links.user_id', 'aq_orders.user_id')
+                    ->whereColumn('aq_employee_links.nik', 'aq_orders.employee_nik')
+                    ->whereIn('aq_employee_links.status', [
+                        AqwaEmployeeLink::STATUS_PENDING,
+                        AqwaEmployeeLink::STATUS_APPROVED,
+                    ]);
+            })
+            ->orderByDesc('created_at')
+            ->limit(20)
+            ->get();
+
+        // Pesanan KPK yang tidak bisa diverifikasi karena relasinya ditolak
+        // atau tidak ditemukan. Perlu tindakan admin: tolak pesanannya.
+        $blocked = AqwaOrder::with('user', 'plan')
+            ->whereNotNull('employee_nik')
+            ->where('status', 'unpaid')
+            ->whereNotExists(function ($q) {
+                $q->select(\Illuminate\Support\Facades\DB::raw(1))
+                    ->from('aq_employee_links')
+                    ->whereColumn('aq_employee_links.user_id', 'aq_orders.user_id')
+                    ->whereColumn('aq_employee_links.nik', 'aq_orders.employee_nik')
+                    ->whereIn('aq_employee_links.status', [
+                        AqwaEmployeeLink::STATUS_PENDING,
+                        AqwaEmployeeLink::STATUS_APPROVED,
+                    ]);
+            })
             ->orderByDesc('created_at')
             ->limit(20)
             ->get();
@@ -83,6 +117,7 @@ class EmployeeController extends Controller
             'links' => $links,
             'keyword' => $keyword,
             'pending' => $pending,
+            'blocked' => $blocked,
             'pendingLinks' => $pendingLinks,
             'period' => $this->currentPeriod(),
         ]);

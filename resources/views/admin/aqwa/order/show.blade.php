@@ -208,8 +208,14 @@
           <div class="adm-alert adm-alert-warning" style="margin-top:12px">
             <i class="fa-solid fa-triangle-exclamation"></i>
             <span>
-              Relasi NIK ini belum disetujui, jadi pembayaran KPK belum bisa diverifikasi.
-              Setujui dulu di menu Karyawan &amp; KPK.
+              @if ($kpkLink->isRejected())
+                Relasi NIK ini <strong>ditolak</strong>, jadi pembayaran KPK tidak bisa
+                diverifikasi. Tolak pesanan ini supaya member bisa checkout ulang
+                dengan NIK yang benar.
+              @else
+                Relasi NIK ini belum disetujui, jadi pembayaran KPK belum bisa diverifikasi.
+                Setujui dulu di menu Karyawan &amp; KPK.
+              @endif
             </span>
           </div>
         @endif
