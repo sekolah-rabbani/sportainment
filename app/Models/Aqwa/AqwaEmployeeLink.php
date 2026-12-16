@@ -100,6 +100,9 @@ class AqwaEmployeeLink extends Model
 
     /**
      * Label hasil pencocokan nama (alat bantu admin).
+     *
+     * null berarti tidak relevan — hanya dihitung untuk hubungan
+     * "diri sendiri", karena nama keluarga pasti berbeda dari nama karyawan.
      */
     public function nameMatchLabel(): string
     {
@@ -107,7 +110,7 @@ class AqwaEmployeeLink extends Model
             'exact' => 'Sama persis',
             'similar' => 'Mirip',
             'different' => 'Berbeda',
-            default => 'Tidak dicek',
+            default => 'Tidak relevan',
         };
     }
 

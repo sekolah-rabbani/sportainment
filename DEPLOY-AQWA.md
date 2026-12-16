@@ -618,7 +618,7 @@ php artisan config:cache
 2. Sistem cek `hr_karyawan` (kontrak = 1) dan kuota 2 akun per NIK.
 3. Paket otomatis pindah ke **1 Bulan**; KPK jadi satu-satunya metode pembayaran.
 4. Member **mendeklarasikan hubungan** (diri sendiri / suami-istri / anak / orang tua /
-   saudara / keluarga lainnya) + nama sesuai KTP.
+   saudara / keluarga lainnya). Nama tidak ditanyakan — admin memakai nama akun.
 5. Relasi berstatus **pending** sampai admin menyetujui di menu Karyawan & KPK.
 6. Setelah "Buat Pesanan", member dapat halaman berisi QR + data pendaftaran
    (seperti bayar di tempat).
@@ -638,12 +638,18 @@ lebih dulu, dia tercatat sebagai karyawan. Sekarang member menyatakan sendiri.
 |---|---|
 | `relation` | `self`, `spouse`, `child`, `parent`, `sibling`, `other` |
 | `status` | `pending`, `approved`, `rejected` |
-| `declared_name` | Nama yang diketik member |
-| `name_match` | `exact` / `similar` / `different` — pembanding otomatis dengan nama HR |
+| `declared_name` | Nama akun AQWA (otomatis, bukan input member) |
+| `name_match` | `exact` / `similar` / `different` untuk `self`; `NULL` untuk keluarga |
 | `reviewed_at`, `reviewed_by`, `review_note` | Jejak persetujuan admin |
 
-`name_match` hanya **alat bantu admin**, bukan keputusan otomatis. Admin tetap
-yang menyetujui. Relasi yang ditolak **tidak** memakan kuota 2 akun.
+Member **tidak** diminta mengisi nama. Admin memverifikasi memakai nama akun
+AQWA yang sudah ada. Untuk hubungan "diri sendiri", nama akun dibandingkan
+otomatis dengan `hr_karyawan.nama` sebagai sinyal tambahan.
+
+`name_match` hanya **alat bantu admin**, bukan keputusan otomatis. Untuk
+hubungan keluarga nilainya `NULL` ("Tidak relevan") karena nama keluarga
+pasti berbeda dari nama karyawan. Admin tetap yang menyetujui. Relasi yang
+ditolak **tidak** memakan kuota 2 akun.
 
 **Perpanjangan bulan berikutnya:**
 

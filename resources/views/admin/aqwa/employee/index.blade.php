@@ -53,14 +53,17 @@
             <div style="flex:1 1 180px;min-width:0">
               <small style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Deklarasi</small>
               <strong style="display:block;font-size:12.5px">{{ $link->relationLabel() }}</strong>
-              <div style="font-size:11.5px;color:var(--muted)">{{ $link->declared_name ?? '—' }}</div>
             </div>
 
             <div style="flex:0 0 auto">
               <small style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Cocok nama</small>
-              <span class="aq-badge {{ $link->name_match === 'exact' ? 'aq-badge-ok' : ($link->name_match === 'similar' ? 'aq-badge-warn' : 'aq-badge-danger') }}">
-                {{ $link->nameMatchLabel() }}
-              </span>
+              @if ($link->name_match === null)
+                <span class="aq-badge aq-badge-muted">Tidak relevan</span>
+              @else
+                <span class="aq-badge {{ $link->name_match === 'exact' ? 'aq-badge-ok' : ($link->name_match === 'similar' ? 'aq-badge-warn' : 'aq-badge-danger') }}">
+                  {{ $link->nameMatchLabel() }}
+                </span>
+              @endif
             </div>
           </div>
 
@@ -68,7 +71,7 @@
             <div class="adm-alert adm-alert-warning" style="margin-bottom:12px">
               <i class="fa-solid fa-triangle-exclamation"></i>
               <span>
-                Mengaku sebagai karyawan, tapi nama yang dideklarasikan berbeda dari nama di HR.
+                Mengaku sebagai karyawan, tapi nama akun berbeda dari nama di HR.
                 Periksa dulu sebelum menyetujui.
               </span>
             </div>
@@ -178,9 +181,6 @@
                       <span class="aq-badge {{ $link->claimsSelf() ? 'aq-badge-ok' : 'aq-badge-muted' }}">
                         {{ $link->relationLabel() }}
                       </span>
-                      @if ($link->declared_name)
-                        <div style="font-size:11px;color:var(--muted)">{{ $link->declared_name }}</div>
-                      @endif
                     </td>
                     <td>
                       <span class="aq-badge {{ $link->isApproved() ? 'aq-badge-ok' : ($link->isRejected() ? 'aq-badge-danger' : 'aq-badge-warn') }}">
