@@ -190,6 +190,205 @@ class RecapDataController extends Controller
     }
 
     /* ==================================================================
+     | VOUCHER
+     | ================================================================== */
+
+    public function vouchers(Request $request)
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->voucherRows($from, $to);
+
+        return view('admin.aqwa.recap.vouchers', [
+            'rows' => $rows,
+            'summary' => $this->data->voucherSummary($rows),
+            'from' => $from,
+            'to' => $to,
+            'periodLabel' => $this->data->periodLabel($from, $to),
+        ]);
+    }
+
+    public function vouchersExport(Request $request): StreamedResponse
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->voucherRows($from, $to);
+        $summary = $this->data->voucherSummary($rows);
+
+        $excel = new AqwaRecapExcel(
+            titles: ['REKAP PEMAKAIAN VOUCHER', 'MEMBER AQWA GYM', 'SPORTAINMENT RABBANI'],
+            headers: ['No', 'Kode Voucher', 'Nama', 'Tipe', 'Sumber', 'Pemakaian', 'Total Diskon', 'Pendapatan', 'Member'],
+            widths: [4, 18, 22, 22, 12, 12, 15, 15, 30],
+            sheetTitle: 'Voucher',
+        );
+
+        $excel->period($this->data->periodLabel($from, $to))->header();
+
+        foreach ($rows as $row) {
+            $excel->row([
+                $row['no'], $row['code'], $row['name'], $row['type_label'], $row['source'],
+                $row['used'], $row['discount'], $row['revenue'], $row['members'],
+            ], align: ['center', 'center', 'left', 'left', 'center', 'center', 'right', 'right', 'left'],
+                formats: ['', '', '', '', '', '#,##0', '#,##0', '#,##0', '']);
+        }
+
+        $excel->total([
+            'TOTAL', $summary['codes'].' kode', '', '', '', $summary['used'], $summary['discount'], $summary['revenue'], '',
+        ], formats: ['', '', '', '', '', '#,##0', '#,##0', '#,##0', '']);
+
+        return $this->download($excel->build(), 'Rekap-Voucher-'.$from->format('Ymd').'-'.$to->format('Ymd').'.xlsx');
+    }
+
+    /* ==================================================================
+     | REFERRAL
+     | ================================================================== */
+
+    public function referrals(Request $request)
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->referralRows($from, $to);
+
+        return view('admin.aqwa.recap.referrals', [
+            'rows' => $rows,
+            'summary' => $this->data->referralSummary($rows),
+            'from' => $from,
+            'to' => $to,
+            'periodLabel' => $this->data->periodLabel($from, $to),
+        ]);
+    }
+
+    public function referralsExport(Request $request): StreamedResponse
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->referralRows($from, $to);
+        $summary = $this->data->referralSummary($rows);
+
+        $excel = new AqwaRecapExcel(
+            titles: ['REKAP REFERRAL', 'MEMBER AQWA GYM', 'SPORTAINMENT RABBANI'],
+            headers: ['No', 'Tanggal', 'Pengajak', 'Kode Pengajak', 'Diajak', 'Kode Diajak', 'Kode Dipakai', 'Status', 'Voucher Diberikan'],
+            widths: [4, 12, 22, 15, 22, 15, 18, 16, 18],
+            sheetTitle: 'Referral',
+        );
+
+        $excel->period($this->data->periodLabel($from, $to))->header();
+
+        foreach ($rows as $row) {
+            $excel->row([
+                $row['no'], $row['date']?->format('d/m/Y'), $row['referrer'], $row['referrer_code'],
+                $row['referee'], $row['referee_code'], $row['code_used'], $row['status'], $row['voucher_code'],
+            ], align: ['center', 'center', 'left', 'center', 'left', 'center', 'center', 'center', 'center']);
+        }
+
+        $excel->total([
+            'TOTAL', $summary['total'].' referral', '', '', '', '', '', $summary['rewarded'].' diberi hadiah', '',
+        ]);
+
+        return $this->download($excel->build(), 'Rekap-Referral-'.$from->format('Ymd').'-'.$to->format('Ymd').'.xlsx');
+    }
+
+    /* ==================================================================
+     | PENDAPATAN PER METODE
+     | ================================================================== */
+
+    public function revenue(Request $request)
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->revenueRows($from, $to);
+
+        return view('admin.aqwa.recap.revenue', [
+            'rows' => $rows,
+            'summary' => $this->data->revenueSummary($rows),
+            'from' => $from,
+            'to' => $to,
+            'periodLabel' => $this->data->periodLabel($from, $to),
+        ]);
+    }
+
+    public function revenueExport(Request $request): StreamedResponse
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->revenueRows($from, $to);
+        $summary = $this->data->revenueSummary($rows);
+
+        $excel = new AqwaRecapExcel(
+            titles: ['REKAP PENDAPATAN', 'PER METODE PEMBAYARAN', 'SPORTAINMENT RABBANI'],
+            headers: ['No', 'Metode Pembayaran', 'Jumlah Pesanan', 'Bruto', 'Diskon', 'Netto', 'Paket'],
+            widths: [4, 30, 15, 16, 15, 16, 30],
+            sheetTitle: 'Pendapatan',
+        );
+
+        $excel->period($this->data->periodLabel($from, $to))->header();
+
+        foreach ($rows as $row) {
+            $excel->row([
+                $row['method'], $row['orders'], $row['gross'], $row['discount'], $row['net'], $row['plans'],
+            ], align: ['left', 'center', 'right', 'right', 'right', 'left'],
+                formats: ['', '#,##0', '#,##0', '#,##0', '#,##0', '']);
+        }
+
+        $excel->total([
+            'TOTAL', $summary['orders'], $summary['gross'], $summary['discount'], $summary['net'], '',
+        ], formats: ['', '#,##0', '#,##0', '#,##0', '#,##0', '']);
+
+        return $this->download($excel->build(), 'Rekap-Pendapatan-'.$from->format('Ymd').'-'.$to->format('Ymd').'.xlsx');
+    }
+
+    /* ==================================================================
+     | MEMBER AKAN KADALUWARSA
+     | ================================================================== */
+
+    public function expiring(Request $request)
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->expiringRows($from, $to);
+
+        return view('admin.aqwa.recap.expiring', [
+            'rows' => $rows,
+            'summary' => $this->data->expiringSummary($rows),
+            'from' => $from,
+            'to' => $to,
+            'periodLabel' => $this->data->periodLabel($from, $to),
+        ]);
+    }
+
+    public function expiringExport(Request $request): StreamedResponse
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->expiringRows($from, $to);
+        $summary = $this->data->expiringSummary($rows);
+
+        $excel = new AqwaRecapExcel(
+            titles: ['REKAP MEMBER AKAN KADALUWARSA', 'MEMBER AQWA GYM', 'SPORTAINMENT RABBANI'],
+            headers: ['No', 'Nama Lengkap', 'Kode Member', 'Ikhwan / Akhwat', 'Nomor HP', 'Paket', 'Mulai', 'Berakhir', 'Sisa Hari', 'Status'],
+            widths: [4, 24, 15, 15, 16, 14, 12, 12, 11, 14],
+            sheetTitle: 'Kadaluwarsa',
+        );
+
+        $excel->period($this->data->periodLabel($from, $to))->header();
+
+        foreach ($rows as $row) {
+            $excel->row([
+                $row['no'], $row['name'], $row['member_code'], $row['gender_label'], $row['phone'],
+                $row['plan'], $row['starts_at']?->format('d/m/Y'), $row['ends_at']?->format('d/m/Y'),
+                $row['days_left'], $row['status'],
+            ], align: ['center', 'left', 'center', 'center', 'left', 'left', 'center', 'center', 'center', 'center'],
+                formats: ['', '', '', '', '', '', '', '', '#,##0', '']);
+        }
+
+        $excel->total([
+            'TOTAL', $summary['total'].' member', '', '', '', '', '', '', '', $summary['this_week'].' habis minggu ini',
+        ], formats: ['', '', '', '', '', '', '', '', '', '']);
+
+        return $this->download($excel->build(), 'Rekap-Kadaluwarsa-'.$from->format('Ymd').'-'.$to->format('Ymd').'.xlsx');
+    }
+
+    /* ==================================================================
      | BANTUAN
      | ================================================================== */
 

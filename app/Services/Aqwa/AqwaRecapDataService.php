@@ -227,6 +227,209 @@ class AqwaRecapDataService
     }
 
     /* ==================================================================
+     | VOUCHER
+     | ================================================================== */
+
+    /**
+     * Rekap pemakaian voucher dalam periode (berdasarkan pesanan lunas).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function voucherRows(Carbon $from, Carbon $to): Collection
+    {
+        $orders = AqwaOrder::with('user')
+            ->whereNotNull('voucher_id')
+            ->where('status', 'paid')
+            ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->orderBy('paid_at')
+            ->get();
+
+        return $orders->groupBy('voucher_id')->values()->map(function (Collection $group, int $i) {
+            $first = $group->first();
+            $voucher = \App\Models\Aqwa\AqwaVoucher::find($first->voucher_id);
+
+            return [
+                'no' => $i + 1,
+                'code' => $first->voucher_code ?? $voucher?->code ?? '-',
+                'name' => $voucher?->name ?? '-',
+                'type_label' => $voucher
+                    ? ($voucher->type === 'percent'
+                        ? $voucher->value.'%'.($voucher->max_discount ? ' (maks Rp'.number_format($voucher->max_discount, 0, ',', '.').')' : '')
+                        : 'Rp'.number_format($voucher->value, 0, ',', '.'))
+                    : '-',
+                'source' => $voucher?->source ?? '-',
+                'used' => $group->count(),
+                'discount' => (int) $group->sum('discount'),
+                'revenue' => (int) $group->sum('total'),
+                'members' => $group->pluck('user.name')->filter()->unique()->implode(', '),
+            ];
+        })->sortByDesc('used')->values();
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array{codes: int, used: int, discount: int, revenue: int}
+     */
+    public function voucherSummary(Collection $rows): array
+    {
+        return [
+            'codes' => $rows->count(),
+            'used' => (int) $rows->sum('used'),
+            'discount' => (int) $rows->sum('discount'),
+            'revenue' => (int) $rows->sum('revenue'),
+        ];
+    }
+
+    /* ==================================================================
+     | REFERRAL
+     | ================================================================== */
+
+    /**
+     * Rekap referral dalam periode.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function referralRows(Carbon $from, Carbon $to): Collection
+    {
+        $rows = \App\Models\Aqwa\AqwaReferral::with(['referrer', 'referee', 'voucher'])
+            ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->orderBy('created_at')
+            ->get();
+
+        return $rows->values()->map(function ($r, int $i) {
+            return [
+                'no' => $i + 1,
+                'date' => $r->created_at,
+                'referrer' => $r->referrer?->name ?? '-',
+                'referrer_code' => $r->referrer?->member_code ?? '-',
+                'referee' => $r->referee?->name ?? '-',
+                'referee_code' => $r->referee?->member_code ?? '-',
+                'code_used' => $r->code_used ?? '-',
+                'status' => match ($r->status) {
+                    'rewarded' => 'Diberi hadiah',
+                    'skipped' => 'Dilewati',
+                    default => 'Menunggu',
+                },
+                'voucher_code' => $r->voucher?->code ?? '-',
+                'rewarded_at' => $r->rewarded_at,
+            ];
+        });
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array{total: int, rewarded: int, pending: int, skipped: int}
+     */
+    public function referralSummary(Collection $rows): array
+    {
+        return [
+            'total' => $rows->count(),
+            'rewarded' => $rows->where('status', 'Diberi hadiah')->count(),
+            'pending' => $rows->where('status', 'Menunggu')->count(),
+            'skipped' => $rows->where('status', 'Dilewati')->count(),
+        ];
+    }
+
+    /* ==================================================================
+     | PENDAPATAN PER METODE
+     | ================================================================== */
+
+    /**
+     * Rekap pendapatan per metode pembayaran.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function revenueRows(Carbon $from, Carbon $to): Collection
+    {
+        $orders = AqwaOrder::with('plan')
+            ->where('status', 'paid')
+            ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->get();
+
+        return $orders->groupBy(fn ($o) => $o->payment_method_label)->map(function (Collection $group, string $label) {
+            // Ganti em dash dengan tanda hubung biasa supaya aman di Excel
+            // (beberapa pembaca Excel menampilkan karakter rusak).
+            $label = str_replace(["\u{2014}", "\u{2013}"], '-', $label);
+
+            return [
+                'method' => $label,
+                'orders' => $group->count(),
+                'gross' => (int) $group->sum('base_amount'),
+                'discount' => (int) $group->sum('discount'),
+                'net' => (int) $group->sum('total'),
+                'plans' => $group->pluck('plan.name')->filter()->unique()->implode(', '),
+            ];
+        })->sortByDesc('net')->values();
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array{orders: int, gross: int, discount: int, net: int}
+     */
+    public function revenueSummary(Collection $rows): array
+    {
+        return [
+            'orders' => (int) $rows->sum('orders'),
+            'gross' => (int) $rows->sum('gross'),
+            'discount' => (int) $rows->sum('discount'),
+            'net' => (int) $rows->sum('net'),
+        ];
+    }
+
+    /* ==================================================================
+     | MEMBER AKAN KADALUWARSA
+     | ================================================================== */
+
+    /**
+     * Member yang masa aktifnya berakhir dalam rentang tanggal.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function expiringRows(Carbon $from, Carbon $to): Collection
+    {
+        $rows = AqwaMembership::with(['user', 'plan'])
+            ->where('status', '!=', 'cancelled')
+            ->whereBetween('ends_at', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('ends_at')
+            ->get();
+
+        return $rows->values()->map(function (AqwaMembership $m, int $i) {
+            $daysLeft = (int) Carbon::now('Asia/Jakarta')->startOfDay()
+                ->diffInDays($m->ends_at->copy()->startOfDay(), false);
+
+            return [
+                'no' => $i + 1,
+                'name' => $m->user?->name ?? '-',
+                'member_code' => $m->member_code,
+                'gender_label' => match ($m->user?->gender) {
+                    'ikhwan' => 'Ikhwan',
+                    'akhwat' => 'Akhwat',
+                    default => '-',
+                },
+                'phone' => $m->user?->phone ?? '-',
+                'plan' => $m->plan?->name ?? '-',
+                'starts_at' => $m->starts_at,
+                'ends_at' => $m->ends_at,
+                'days_left' => $daysLeft,
+                'status' => $m->status_label,
+            ];
+        });
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array{total: int, this_week: int, already_expired: int}
+     */
+    public function expiringSummary(Collection $rows): array
+    {
+        return [
+            'total' => $rows->count(),
+            'this_week' => $rows->filter(fn ($r) => $r['days_left'] >= 0 && $r['days_left'] <= 7)->count(),
+            'already_expired' => $rows->filter(fn ($r) => $r['days_left'] < 0)->count(),
+        ];
+    }
+
+    /* ==================================================================
      | BANTUAN
      | ================================================================== */
 
