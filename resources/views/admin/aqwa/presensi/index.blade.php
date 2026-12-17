@@ -97,17 +97,38 @@
       <div class="aq-member-card">
         <div class="aq-member-card-top">
           @if ($u->memberPhotoExists())
-            <img src="{{ route('admin.aqwa.member.image.photo', $u->id) }}" alt="Foto {{ $u->name }}"
-                 style="flex:0 0 auto;width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--aq-yellow)">
+            {{-- Foto besar supaya wajah jelas terlihat admin. Klik untuk
+                 membuka ukuran penuh (lightbox). --}}
+            <button type="button" class="aq-member-photo"
+                    data-photo-src="{{ route('admin.aqwa.member.image.photo', $u->id) }}"
+                    data-photo-name="{{ $u->name }}"
+                    aria-label="Perbesar foto {{ $u->name }}">
+              <img src="{{ route('admin.aqwa.member.image.photo', $u->id) }}" alt="Foto {{ $u->name }}">
+              <span class="aq-member-photo-zoom" aria-hidden="true">
+                <i class="fa-solid fa-expand"></i>
+              </span>
+            </button>
           @else
-            <span class="aq-avatar">{{ $u->initials }}</span>
+            <span class="aq-avatar aq-avatar--lg">{{ $u->initials }}</span>
           @endif
-          <div style="min-width:0">
+          <div class="aq-member-identity">
             <h3>{{ $u->name }}</h3>
             <div class="aq-member-meta">
               {{ $u->gender_label }}
               @if ($u->phone) &middot; {{ $u->phone }} @endif
             </div>
+            @if ($hasil['membership'])
+              <div class="aq-member-meta" style="margin-top:6px">
+                <span class="aq-badge aq-badge-ok" style="font-size:9.5px">
+                  {{ $hasil['membership']->member_code }}
+                </span>
+              </div>
+            @endif
+            @unless ($u->memberPhotoExists())
+              <div class="aq-member-meta" style="margin-top:6px;font-size:11px;color:rgba(255,255,255,.45)">
+                Foto member belum ada
+              </div>
+            @endunless
           </div>
         </div>
 
@@ -475,6 +496,54 @@
   if (stopBtn) stopBtn.addEventListener('click', stop);
 
   window.addEventListener('beforeunload', stop);
+})();
+</script>
+
+{{-- Lightbox foto member: klik foto di kartu hasil pencarian untuk
+     melihat ukuran penuh. --}}
+<div class="aq-lightbox" id="aqPhotoLightbox" role="dialog" aria-modal="true" aria-label="Foto member">
+  <button type="button" class="aq-lightbox-close" id="aqPhotoClose" aria-label="Tutup">&times;</button>
+  <img src="" alt="" id="aqPhotoFull">
+  <p class="aq-lightbox-caption" id="aqPhotoCaption"></p>
+</div>
+
+<script>
+(function () {
+  var box = document.getElementById('aqPhotoLightbox');
+  var img = document.getElementById('aqPhotoFull');
+  var caption = document.getElementById('aqPhotoCaption');
+  var closeBtn = document.getElementById('aqPhotoClose');
+
+  if (!box || !img) return;
+
+  function open(src, name) {
+    img.src = src;
+    img.alt = 'Foto ' + (name || 'member');
+    caption.textContent = name || '';
+    box.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function close() {
+    box.classList.remove('is-open');
+    img.src = '';
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('click', function (e) {
+    var trigger = e.target.closest('.aq-member-photo');
+    if (trigger) {
+      open(trigger.dataset.photoSrc, trigger.dataset.photoName);
+      return;
+    }
+
+    // Klik di luar gambar atau tombol tutup.
+    if (e.target === box || e.target === closeBtn) close();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && box.classList.contains('is-open')) close();
+  });
 })();
 </script>
 @endpush

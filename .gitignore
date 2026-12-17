@@ -4,6 +4,9 @@
 /public/admin/build
 /public/admin/dist
 /public/admin/plugins
+# Upload member AQWA (foto, tanda tangan) — jangan masuk repo
+/public/assets/img/aqwa/members
+/public/assets/img/aqwa/signatures
 /storage/*.key
 /storage/fonts
 /vendor
