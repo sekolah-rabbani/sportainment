@@ -136,8 +136,7 @@
 
             @if ($can('aqwa.referral') || $can('aqwa.telegram'))
                 <span class="adm-nav-label">Pengaturan</span>
-            @endif
-            @if ($can('aqwa.referral'))
+            @endif            @if ($can('aqwa.referral'))
                 <a href="{{ route('admin.aqwa.referral.index') }}" class="{{ request()->routeIs('admin.aqwa.referral.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-user-group"></i> Referral &amp; Voucher
                 </a>
@@ -145,6 +144,12 @@
             @if ($can('aqwa.telegram'))
                 <a href="{{ route('admin.aqwa.telegram.index') }}" class="{{ request()->routeIs('admin.aqwa.telegram.*') ? 'active' : '' }}">
                     <i class="fa-brands fa-telegram"></i> Notifikasi Telegram
+                </a>
+                <a href="{{ route('admin.aqwa.email.index') }}" class="{{ request()->routeIs('admin.aqwa.email.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-envelope"></i> Log Email
+                    @if (($navFailedEmail ?? 0) > 0)
+                        <span class="badge-count">{{ $navFailedEmail }}</span>
+                    @endif
                 </a>
             @endif
         </nav>

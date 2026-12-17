@@ -126,7 +126,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
         // Pengaturan notifikasi Telegram
         Route::get('telegram', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'index'])->middleware('can.aqwa:aqwa.telegram')->name('telegram.index');
-        Route::put('telegram', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'update'])->name('telegram.update');
+        Route::get('log-email', [\App\Http\Controllers\Admin\Aqwa\EmailLogController::class, 'index'])->middleware('can.aqwa:aqwa.telegram')->name('email.index');
+        Route::post('log-email/{id}/kirim-ulang', [\App\Http\Controllers\Admin\Aqwa\EmailLogController::class, 'retry'])->middleware('can.aqwa:aqwa.telegram')->name('email.retry');        Route::put('telegram', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'update'])->name('telegram.update');
         Route::post('telegram/tes', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'test'])->name('telegram.test');
         Route::delete('telegram/log', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'clearLogs'])->name('telegram.clear');
 

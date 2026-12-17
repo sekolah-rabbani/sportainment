@@ -3,6 +3,7 @@
 namespace App\Services\Aqwa;
 
 use App\Mail\AqwaAdminActionMail;
+use App\Models\Aqwa\AqwaEmailLog;
 use App\Models\Aqwa\AqwaEmployeeLink;
 use App\Models\Aqwa\AqwaMembership;
 use App\Models\Aqwa\AqwaOrder;
@@ -17,66 +18,53 @@ use Throwable;
  * pembayaran, membatalkan, menolak, memperpanjang, atau menyetujui relasi
  * NIK. Sekarang semua aksi itu mengirim email dan tercatat di aq_email_logs.
  *
- * Semua pengiriman dibungkus try/catch supaya kegagalan email tidak pernah
- * menggagalkan aksi admin itu sendiri.
+ * Semua method mengembalikan bool: true kalau email benar-benar terkirim.
+ * Kegagalan tidak pernah dilempar ke pemanggil supaya aksi admin tetap
+ * berhasil walau SMTP bermasalah.
  */
 class AqwaAdminNotifier
 {
     public function __construct(protected AqwaMailService $mail) {}
 
-    /**
-     * URL halaman pesanan di project AQWA (situs member).
-     *
-     * Route-nya ada di project lain, jadi tidak bisa memakai route().
-     * Diambil dari config aqwa.public_url supaya bisa dibedakan
-     * lokal/production.
-     */
+    /* ==================================================================
+     | URL (halaman member ada di project AQWA, bukan di sini)
+     | ================================================================== */
+
+    protected function baseUrl(): string
+    {
+        return rtrim((string) config('aqwa.public_url', 'https://aqwa.sportainmentrabbani.id'), '/');
+    }
+
     protected function orderUrl(AqwaOrder $order): string
     {
-        return rtrim((string) config('aqwa.public_url', 'https://aqwa.sportainmentrabbani.id'), '/')
-            .'/checkout/'.$order->reference;
+        return $this->baseUrl().'/checkout/'.$order->reference;
     }
 
-    /**
-     * URL halaman KPK di project AQWA.
-     */
     protected function kpkUrl(): string
     {
-        return rtrim((string) config('aqwa.public_url', 'https://aqwa.sportainmentrabbani.id'), '/')
-            .'/member/kpk';
+        return $this->baseUrl().'/member/kpk';
     }
 
-    /**
-     * URL dashboard member di project AQWA.
-     */
     protected function dashboardUrl(): string
     {
-        return rtrim((string) config('aqwa.public_url', 'https://aqwa.sportainmentrabbani.id'), '/')
-            .'/dashboard';
+        return $this->baseUrl().'/dashboard';
     }
 
-    /**
-     * URL halaman checkout (buat pesanan baru) di project AQWA.
-     */
     protected function checkoutUrl(): string
     {
-        return rtrim((string) config('aqwa.public_url', 'https://aqwa.sportainmentrabbani.id'), '/')
-            .'/checkout';
+        return $this->baseUrl().'/checkout';
     }
 
     /* ==================================================================
      | PESANAN
      | ================================================================== */
 
-    /**
-     * Pembayaran diverifikasi / pesanan lunas.
-     */
-    public function paymentVerified(AqwaOrder $order, ?AqwaMembership $membership = null): void
+    public function paymentVerified(AqwaOrder $order, ?AqwaMembership $membership = null): bool
     {
         $order->loadMissing('user', 'plan');
 
         if (! $order->user) {
-            return;
+            return false;
         }
 
         $rows = AqwaAdminActionMail::orderRows($order);
@@ -86,11 +74,11 @@ class AqwaAdminNotifier
             $rows[] = [
                 'label' => 'Masa aktif',
                 'value' => $membership->starts_at->translatedFormat('d M Y')
-                    .' â€“ '.$membership->ends_at->translatedFormat('d M Y'),
+                    .' - '.$membership->ends_at->translatedFormat('d M Y'),
             ];
         }
 
-        $this->send($order->user, 'payment-verified', [
+        return $this->send($order->user, 'payment-verified', [
             'title' => 'Pembayaran kamu sudah diverifikasi',
             'intro' => 'pembayaran untuk pesanan di bawah ini sudah kami terima dan verifikasi.',
             'rows' => $rows,
@@ -100,18 +88,15 @@ class AqwaAdminNotifier
         ]);
     }
 
-    /**
-     * Pembayaran dibatalkan admin (salah verifikasi).
-     */
-    public function paymentCancelled(AqwaOrder $order, ?string $reason = null): void
+    public function paymentCancelled(AqwaOrder $order, ?string $reason = null): bool
     {
         $order->loadMissing('user', 'plan');
 
         if (! $order->user) {
-            return;
+            return false;
         }
 
-        $this->send($order->user, 'payment-cancelled', [
+        return $this->send($order->user, 'payment-cancelled', [
             'title' => 'Pembayaran pesanan dibatalkan',
             'intro' => 'pembayaran untuk pesanan di bawah ini dibatalkan oleh admin, '
                 .'sehingga pesanan kembali berstatus belum dibayar.',
@@ -123,18 +108,15 @@ class AqwaAdminNotifier
         ]);
     }
 
-    /**
-     * Pesanan ditolak admin.
-     */
-    public function orderRejected(AqwaOrder $order, ?string $reason = null): void
+    public function orderRejected(AqwaOrder $order, ?string $reason = null): bool
     {
         $order->loadMissing('user', 'plan');
 
         if (! $order->user) {
-            return;
+            return false;
         }
 
-        $this->send($order->user, 'order-rejected', [
+        return $this->send($order->user, 'order-rejected', [
             'title' => 'Pesanan kamu ditolak',
             'intro' => 'pesanan di bawah ini tidak bisa kami proses.',
             'rows' => AqwaAdminActionMail::orderRows($order),
@@ -149,15 +131,12 @@ class AqwaAdminNotifier
      | MEMBERSHIP
      | ================================================================== */
 
-    /**
-     * Perpanjangan dibuat admin â€” member perlu menyelesaikan pembayaran.
-     */
-    public function renewalCreated(AqwaOrder $order): void
+    public function renewalCreated(AqwaOrder $order): bool
     {
         $order->loadMissing('user', 'plan');
 
         if (! $order->user) {
-            return;
+            return false;
         }
 
         $rows = AqwaAdminActionMail::orderRows($order);
@@ -166,7 +145,7 @@ class AqwaAdminNotifier
             $rows[] = ['label' => 'Periode tagihan', 'value' => (string) $order->kpk_period];
         }
 
-        $this->send($order->user, 'membership-renewed', [
+        return $this->send($order->user, 'membership-renewed', [
             'title' => 'Perpanjangan membership sudah dibuat',
             'intro' => 'admin sudah membuatkan perpanjangan membership untuk kamu. '
                 .'Silakan selesaikan pembayaran supaya masa aktif langsung bertambah.',
@@ -178,27 +157,24 @@ class AqwaAdminNotifier
         ]);
     }
 
-    /**
-     * Membership langsung diaktifkan admin (mis. KPK sudah disetujui HCD).
-     */
-    public function membershipActivated(AqwaMembership $membership, ?string $note = null): void
+    public function membershipActivated(AqwaMembership $membership, ?string $note = null): bool
     {
         $membership->loadMissing('user', 'plan');
 
         if (! $membership->user) {
-            return;
+            return false;
         }
 
-        $this->send($membership->user, 'membership-activated', [
+        return $this->send($membership->user, 'membership-activated', [
             'title' => 'Membership kamu sudah aktif',
             'intro' => 'admin sudah mengaktifkan membership untuk kamu.',
             'rows' => [
                 ['label' => 'Kode member', 'value' => (string) $membership->member_code],
-                ['label' => 'Paket', 'value' => (string) ($membership->plan?->name ?? 'â€”')],
+                ['label' => 'Paket', 'value' => (string) ($membership->plan?->name ?? '-')],
                 [
                     'label' => 'Masa aktif',
                     'value' => $membership->starts_at->translatedFormat('d M Y')
-                        .' â€“ '.$membership->ends_at->translatedFormat('d M Y'),
+                        .' - '.$membership->ends_at->translatedFormat('d M Y'),
                 ],
                 ['label' => 'Durasi', 'value' => $membership->total_days.' hari'],
             ],
@@ -209,29 +185,26 @@ class AqwaAdminNotifier
         ]);
     }
 
-    /**
-     * Status membership diubah admin (aktif / menunggu / kadaluwarsa / batal).
-     */
-    public function membershipStatusChanged(AqwaMembership $membership, string $oldStatus): void
+    public function membershipStatusChanged(AqwaMembership $membership, string $oldStatus): bool
     {
         $membership->loadMissing('user', 'plan');
 
         if (! $membership->user) {
-            return;
+            return false;
         }
 
-        $this->send($membership->user, 'membership-status', [
+        return $this->send($membership->user, 'membership-status', [
             'title' => 'Status membership kamu diperbarui',
             'intro' => 'admin mengubah status membership kamu.',
             'rows' => [
                 ['label' => 'Kode member', 'value' => (string) $membership->member_code],
-                ['label' => 'Paket', 'value' => (string) ($membership->plan?->name ?? 'â€”')],
+                ['label' => 'Paket', 'value' => (string) ($membership->plan?->name ?? '-')],
                 ['label' => 'Status sebelumnya', 'value' => ucfirst($oldStatus)],
                 ['label' => 'Status sekarang', 'value' => $membership->status_label],
                 [
                     'label' => 'Masa aktif',
                     'value' => $membership->starts_at->translatedFormat('d M Y')
-                        .' â€“ '.$membership->ends_at->translatedFormat('d M Y'),
+                        .' - '.$membership->ends_at->translatedFormat('d M Y'),
                 ],
             ],
             'actionLabel' => 'Buka dashboard',
@@ -244,24 +217,21 @@ class AqwaAdminNotifier
      | RELASI NIK (KPK)
      | ================================================================== */
 
-    /**
-     * Relasi NIK disetujui admin.
-     */
-    public function relationApproved(AqwaEmployeeLink $link, ?string $note = null): void
+    public function relationApproved(AqwaEmployeeLink $link, ?string $note = null): bool
     {
         $link->loadMissing('user');
 
         if (! $link->user) {
-            return;
+            return false;
         }
 
-        $this->send($link->user, 'relation-approved', [
+        return $this->send($link->user, 'relation-approved', [
             'title' => 'Relasi NIK kamu disetujui',
             'intro' => 'admin sudah menyetujui relasi NIK karyawan untuk akun kamu. '
                 .'Kamu sekarang bisa memakai KPK untuk paket 1 Bulan.',
             'rows' => [
                 ['label' => 'NIK', 'value' => (string) $link->nik],
-                ['label' => 'Nama karyawan', 'value' => (string) ($link->employee_name ?? 'â€”')],
+                ['label' => 'Nama karyawan', 'value' => (string) ($link->employee_name ?? '-')],
                 ['label' => 'Hubungan', 'value' => $link->relationLabel()],
             ],
             'note' => $note,
@@ -271,23 +241,20 @@ class AqwaAdminNotifier
         ]);
     }
 
-    /**
-     * Relasi NIK ditolak admin.
-     */
-    public function relationRejected(AqwaEmployeeLink $link, ?string $note = null): void
+    public function relationRejected(AqwaEmployeeLink $link, ?string $note = null): bool
     {
         $link->loadMissing('user');
 
         if (! $link->user) {
-            return;
+            return false;
         }
 
-        $this->send($link->user, 'relation-rejected', [
+        return $this->send($link->user, 'relation-rejected', [
             'title' => 'Relasi NIK kamu ditolak',
             'intro' => 'admin belum bisa menyetujui relasi NIK karyawan untuk akun kamu.',
             'rows' => [
                 ['label' => 'NIK', 'value' => (string) $link->nik],
-                ['label' => 'Nama karyawan', 'value' => (string) ($link->employee_name ?? 'â€”')],
+                ['label' => 'Nama karyawan', 'value' => (string) ($link->employee_name ?? '-')],
                 ['label' => 'Hubungan', 'value' => $link->relationLabel()],
             ],
             'note' => $note,
@@ -295,6 +262,45 @@ class AqwaAdminNotifier
             'actionUrl' => $this->kpkUrl(),
             'tone' => 'danger',
         ]);
+    }
+
+    /* ==================================================================
+     | KIRIM ULANG
+     | ================================================================== */
+
+    /**
+     * Kirim ulang email yang gagal berdasarkan template-nya.
+     *
+     * Hanya template notifikasi admin yang didukung. Template lain
+     * (mis. reset password) butuh token baru, tidak bisa dibangun ulang.
+     */
+    public function retryByTemplate(AqwaEmailLog $log, AqwaUser $user): bool
+    {
+        $order = AqwaOrder::with('user', 'plan')
+            ->where('user_id', $user->id)
+            ->orderByDesc('id')
+            ->first();
+
+        $membership = AqwaMembership::with('user', 'plan')
+            ->where('user_id', $user->id)
+            ->orderByDesc('id')
+            ->first();
+
+        $link = AqwaEmployeeLink::with('user')
+            ->where('user_id', $user->id)
+            ->first();
+
+        return match ((string) $log->template) {
+            'admin-payment-verified' => $order ? $this->paymentVerified($order, $membership) : false,
+            'admin-payment-cancelled' => $order ? $this->paymentCancelled($order, $order->cancel_reason) : false,
+            'admin-order-rejected' => $order ? $this->orderRejected($order, $order->admin_note) : false,
+            'admin-membership-renewed' => $order ? $this->renewalCreated($order) : false,
+            'admin-membership-activated' => $membership ? $this->membershipActivated($membership) : false,
+            'admin-membership-status' => $membership ? $this->membershipStatusChanged($membership, (string) $membership->status) : false,
+            'admin-relation-approved' => $link ? $this->relationApproved($link, $link->review_note) : false,
+            'admin-relation-rejected' => $link ? $this->relationRejected($link, $link->review_note) : false,
+            default => false,
+        };
     }
 
     /* ==================================================================
@@ -306,7 +312,7 @@ class AqwaAdminNotifier
      *
      * @param  array{title: string, intro: string, rows?: array, note?: ?string, actionLabel?: ?string, actionUrl?: ?string, tone?: string}  $data
      */
-    protected function send(AqwaUser $user, string $kind, array $data): void
+    protected function send(AqwaUser $user, string $kind, array $data): bool
     {
         $email = trim((string) $user->email);
 
@@ -316,11 +322,11 @@ class AqwaAdminNotifier
                 'kind' => $kind,
             ]);
 
-            return;
+            return false;
         }
 
         try {
-            $this->mail->send($user, new AqwaAdminActionMail(
+            return $this->mail->send($user, new AqwaAdminActionMail(
                 user: $user,
                 kind: $kind,
                 title: $data['title'],
@@ -337,6 +343,8 @@ class AqwaAdminNotifier
                 'kind' => $kind,
                 'error' => $e->getMessage(),
             ]);
+
+            return false;
         }
     }
 }

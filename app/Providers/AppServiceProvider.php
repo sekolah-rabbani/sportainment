@@ -56,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
 
             // Relasi NIK karyawan yang menunggu persetujuan admin.
             $view->with('navPendingEmployee', \App\Models\Aqwa\AqwaEmployeeLink::where('status', 'pending')->count());
+
+            // Email notifikasi yang gagal terkirim (perlu perhatian admin).
+            $view->with('navFailedEmail', \App\Models\Aqwa\AqwaEmailLog::where('status', 'failed')->count());
         });
     }
 
