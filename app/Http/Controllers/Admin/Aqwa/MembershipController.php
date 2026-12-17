@@ -109,6 +109,21 @@ class MembershipController extends Controller
         // Paket 1 bulan (satu-satunya yang boleh KPK).
         $monthlyPlan = $plans->first(fn ($p) => ! $p->is_visit && (int) $p->duration_months === 1);
 
+        // Metode pembayaran yang bisa dipilih admin, dikelompokkan supaya
+        // admin bisa memilih bank spesifik (BCA Syariah, BSI, dst).
+        $paymentMethods = \App\Models\Aqwa\AqwaPaymentMethod::query()
+            ->where('is_visible', true)
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn ($m) => [
+                'code' => $m->code,
+                'name' => $m->name,
+                'type' => $m->type,
+                'type_label' => $m->type_label,
+                'is_available' => (bool) $m->is_available,
+            ])
+            ->values();
+
         // Apakah perpanjangan berikutnya masih dalam 1 bulan ke depan?
         // KPK hanya relevan untuk tagihan bulanan, bukan paket panjang.
         $nextStart = $semuaMembership
@@ -132,7 +147,8 @@ class MembershipController extends Controller
             'employee',
             'monthlyPlan',
             'nextStart',
-            'kpkEligible'
+            'kpkEligible',
+            'paymentMethods'
         ));
     }
 
@@ -149,7 +165,7 @@ class MembershipController extends Controller
 
         $data = $request->validate([
             'plan_id' => ['required', 'integer', 'exists:aq_mst_plans,id'],
-            'method' => ['required', 'in:kpk,cash,manual'],
+            'method' => ['required', 'string', 'max:40'],
             'note' => ['nullable', 'string', 'max:500'],
             'activate_now' => ['nullable', 'boolean'],
         ], [
@@ -164,8 +180,17 @@ class MembershipController extends Controller
             return back()->with('error', 'Member untuk membership ini tidak ditemukan.');
         }
 
+        // Metode harus salah satu yang tersedia di database (kpk / cash /
+        // bca_syariah / bsi / qris_static / ...). Ini supaya metode yang
+        // tercatat sama persis dengan pilihan admin.
+        $method = \App\Models\Aqwa\AqwaPaymentMethod::where('code', $data['method'])->first();
+
+        if (! $method) {
+            return back()->with('error', 'Metode pembayaran "'.$data['method'].'" tidak dikenal.');
+        }
+
         $result = app(\App\Services\Aqwa\AqwaRenewalService::class)
-            ->createOrder($user, $plan, $data['method'], $data['note'] ?? null);
+            ->createOrder($user, $plan, $method->code, $data['note'] ?? null);
 
         if (! $result['ok']) {
             return back()->with('error', $result['message']);

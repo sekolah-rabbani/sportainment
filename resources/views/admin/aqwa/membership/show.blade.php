@@ -225,8 +225,13 @@
               @if ($kpkEligible)
                 <option value="kpk">KPK (Kredit Pembelanjaan Karyawan)</option>
               @endif
-              <option value="cash">Bayar di Tempat (tunai)</option>
-              <option value="manual">Transfer Manual</option>
+
+              @foreach ($paymentMethods as $pm)
+                @continue($pm['code'] === 'kpk')
+                <option value="{{ $pm['code'] }}">
+                  {{ $pm['name'] }} ({{ $pm['type_label'] }}){{ $pm['is_available'] ? '' : ' — tidak tersedia' }}
+                </option>
+              @endforeach
             </select>
 
             @if ($kpkEligible)
@@ -239,6 +244,14 @@
                 KPK tidak ditampilkan: {{ $employeeLink->isApproved() ? 'tagihan berikutnya masih lebih dari 1 bulan ke depan' : 'relasi NIK belum disetujui' }}.
               </p>
             @endif
+
+            <p style="margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#f7f7fa;font-size:11px;line-height:1.55;color:var(--muted)">
+              <strong style="color:var(--ink)">Catatan:</strong>
+              metode yang dipilih di sini menjadi
+              <strong>status pembayaran</strong> di akun member (mis. "Transfer Manual — BCA Syariah").
+              Member hanya melihat statusnya, tidak bisa mengubahnya.
+              Admin bisa memilih bank spesifik supaya instruksi transfer di halaman pesanan member tepat.
+            </p>
           </div>
 
           <div>

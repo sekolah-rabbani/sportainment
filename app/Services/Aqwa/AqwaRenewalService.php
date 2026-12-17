@@ -81,6 +81,15 @@ class AqwaRenewalService
             ? AqwaEmployeeLink::where('user_id', $user->id)->first()
             : null;
 
+        // payment_type HARUS mengikuti metode yang dipilih, bukan selalu 'cash'.
+        // Kalau salah, halaman pesanan menampilkan panel "Bayar di Tempat"
+        // padahal metodenya transfer manual.
+        $paymentType = match ($method) {
+            'kpk', 'cash' => 'cash',
+            'manual' => 'manual',
+            default => 'manual',
+        };
+
         $order = AqwaOrder::create([
             'reference' => $this->reference(),
             'user_id' => $user->id,
@@ -91,7 +100,7 @@ class AqwaRenewalService
             'fee' => 0,
             'total' => $plan->effective_price,
             'status' => 'unpaid',
-            'payment_type' => 'cash',
+            'payment_type' => $paymentType,
             'payment_method' => $method,
             'employee_nik' => $link?->nik,
             'employee_name' => $link?->employee_name,
