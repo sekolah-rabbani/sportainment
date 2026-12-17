@@ -67,9 +67,10 @@
                 <a href="{{ route('admin.aqwa.order.index') }}" class="{{ request()->routeIs('admin.aqwa.order.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-receipt"></i> Pesanan
                     @if (($navUnpaidOrder ?? 0) > 0)
-                        {{-- Angka besar: total belum bayar. Angka kecil: yang perlu tindakan. --}}
+                        {{-- Selalu dua angka supaya tidak membingungkan:
+                             total belum bayar / perlu tindakan admin. --}}
                         <span class="badge-count" title="{{ $navUnpaidOrder }} belum bayar, {{ $navPendingOrder ?? 0 }} perlu tindakan">
-                            {{ $navUnpaidOrder }}@if (($navPendingOrder ?? 0) > 0)<span style="opacity:.65;font-size:9px">/{{ $navPendingOrder }}</span>@endif
+                            {{ $navUnpaidOrder }}<span style="opacity:.65;font-size:9px">/{{ $navPendingOrder ?? 0 }}</span>
                         </span>
                     @endif
                 </a>
@@ -109,6 +110,9 @@
             @if ($can('aqwa.report'))
                 <a href="{{ route('admin.aqwa.report.index') }}" class="{{ request()->routeIs('admin.aqwa.report.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-chart-line"></i> Laporan
+                </a>
+                <a href="{{ route('admin.aqwa.recap.index') }}" class="{{ request()->routeIs('admin.aqwa.recap.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-file-excel"></i> Rekap Penerimaan
                 </a>
             @endif
 
