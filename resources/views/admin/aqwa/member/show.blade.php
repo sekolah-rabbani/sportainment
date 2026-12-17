@@ -189,7 +189,7 @@
                     <td>{{ $o->plan?->name ?? '—' }}</td>
                     <td class="num">Rp {{ number_format($o->total, 0, ',', '.') }}</td>
                     <td>
-                      <span class="aq-badge {{ $o->status === 'paid' ? 'aq-badge-ok' : ($o->status === 'failed' ? 'aq-badge-danger' : 'aq-badge-warn') }}">
+                      <span class="aq-badge {{ $o->status_badge }}">
                         {{ $o->status_label }}
                       </span>
                     </td>

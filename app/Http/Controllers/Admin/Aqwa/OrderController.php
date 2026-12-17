@@ -19,7 +19,8 @@ class OrderController extends Controller
     {
         $query = AqwaOrder::with('user', 'plan');
 
-        $status = $request->query('status', 'all');
+        // Default: tampilkan yang belum bayar, karena itu yang perlu ditindak.
+        $status = $request->query('status', 'unpaid');
 
         if ($status !== 'all') {
             $query->where('status', $status);

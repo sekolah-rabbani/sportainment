@@ -261,15 +261,35 @@ class AqwaOrder extends Model
         return (bool) ($this->plan?->is_visit);
     }
 
+    /**
+     * Label status pesanan.
+     *
+     * 'failed' dipakai untuk pesanan yang DITOLAK admin (bukan kegagalan
+     * sistem), jadi labelnya "Ditolak" supaya tidak menyesatkan.
+     */
     public function getStatusLabelAttribute(): string
     {
         return match ($this->status) {
             'unpaid' => 'Belum bayar',
             'paid' => 'Lunas',
-            'failed' => 'Gagal',
+            'failed' => 'Ditolak',
             'expired' => 'Kedaluwarsa',
             'refunded' => 'Dikembalikan',
-            default => ucfirst($this->status),
+            default => ucfirst((string) $this->status),
+        };
+    }
+
+    /**
+     * Varian badge untuk label di atas, supaya warna konsisten.
+     */
+    public function getStatusBadgeAttribute(): string
+    {
+        return match ($this->status) {
+            'paid' => 'aq-badge-ok',
+            'unpaid' => 'aq-badge-warn',
+            'failed' => 'aq-badge-danger',
+            'refunded' => 'aq-badge-danger',
+            default => 'aq-badge-muted',
         };
     }
 

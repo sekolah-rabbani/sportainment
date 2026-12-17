@@ -48,6 +48,10 @@
     <div class="aq-stat-label">Kedaluwarsa</div>
     <div class="aq-stat-value">{{ number_format($hitung['expired'], 0, ',', '.') }}</div>
   </div>
+  <div class="aq-stat">
+    <div class="aq-stat-label">Ditolak</div>
+    <div class="aq-stat-value">{{ number_format($hitung['failed'], 0, ',', '.') }}</div>
+  </div>
 </div>
 
 <div class="adm-card">
@@ -63,7 +67,7 @@
       <option value="unpaid" @selected($status === 'unpaid')>Belum bayar</option>
       <option value="paid" @selected($status === 'paid')>Lunas</option>
       <option value="expired" @selected($status === 'expired')>Kedaluwarsa</option>
-      <option value="failed" @selected($status === 'failed')>Gagal</option>
+      <option value="failed" @selected($status === 'failed')>Ditolak</option>
     </select>
     <select name="payment">
       <option value="">Semua metode</option>
