@@ -104,18 +104,28 @@
                     data-photo-name="{{ $u->name }}"
                     aria-label="Perbesar foto {{ $u->name }}">
               <img src="{{ route('admin.aqwa.member.image.photo', $u->id) }}" alt="Foto {{ $u->name }}">
+              <span class="aq-member-photo-zoom" aria-hidden="true">
+                <i class="fa-solid fa-expand"></i>
+              </span>
             </button>
           @else
-            <span class="aq-avatar">{{ $u->initials }}</span>
+            <span class="aq-avatar aq-avatar--lg">{{ $u->initials }}</span>
           @endif
-          <div style="min-width:0">
+          <div class="aq-member-identity">
             <h3>{{ $u->name }}</h3>
             <div class="aq-member-meta">
               {{ $u->gender_label }}
               @if ($u->phone) &middot; {{ $u->phone }} @endif
             </div>
+            @if ($hasil['membership'])
+              <div class="aq-member-meta" style="margin-top:6px">
+                <span class="aq-badge aq-badge-ok" style="font-size:9.5px">
+                  {{ $hasil['membership']->member_code }}
+                </span>
+              </div>
+            @endif
             @unless ($u->memberPhotoExists())
-              <div class="aq-member-meta" style="margin-top:4px;font-size:11px;color:rgba(255,255,255,.45)">
+              <div class="aq-member-meta" style="margin-top:6px;font-size:11px;color:rgba(255,255,255,.45)">
                 Foto member belum ada
               </div>
             @endunless
