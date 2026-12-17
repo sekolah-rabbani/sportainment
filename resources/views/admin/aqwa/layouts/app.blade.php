@@ -156,6 +156,9 @@
                 <a href="{{ route('admin.aqwa.content.hours') }}" class="{{ request()->routeIs('admin.aqwa.content.hours*') ? 'active' : '' }}">
                     <i class="fa-solid fa-clock"></i> Jam Operasional
                 </a>
+                <a href="{{ route('admin.aqwa.closure.index') }}" class="{{ request()->routeIs('admin.aqwa.closure.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-calendar-xmark"></i> Penutupan Gym
+                </a>
                 <a href="{{ route('admin.aqwa.content.payment') }}" class="{{ request()->routeIs('admin.aqwa.content.payment*') ? 'active' : '' }}">
                     <i class="fa-solid fa-credit-card"></i> Metode Bayar
                 </a>
