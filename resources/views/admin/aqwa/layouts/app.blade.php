@@ -94,7 +94,7 @@
                 </a>
             @endif
 
-            @if ($can('aqwa.plan') || $can('aqwa.voucher') || $can('aqwa.report'))
+            @if ($can('aqwa.plan') || $can('aqwa.voucher'))
                 <span class="adm-nav-label">Penjualan</span>
             @endif
             @if ($can('aqwa.plan'))
@@ -107,12 +107,35 @@
                     <i class="fa-solid fa-ticket"></i> Voucher
                 </a>
             @endif
+
             @if ($can('aqwa.report'))
+                <span class="adm-nav-label">Rekap &amp; Laporan</span>
                 <a href="{{ route('admin.aqwa.report.index') }}" class="{{ request()->routeIs('admin.aqwa.report.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-chart-line"></i> Laporan
                 </a>
-                <a href="{{ route('admin.aqwa.recap.index') }}" class="{{ request()->routeIs('admin.aqwa.recap.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.aqwa.recap.index') }}" class="{{ request()->routeIs('admin.aqwa.recap.index') || request()->routeIs('admin.aqwa.recap.export') ? 'active' : '' }}">
                     <i class="fa-solid fa-file-excel"></i> Rekap Penerimaan
+                </a>
+                <a href="{{ route('admin.aqwa.recap.attendance') }}" class="{{ request()->routeIs('admin.aqwa.recap.attendance*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-calendar-check"></i> Rekap Presensi
+                </a>
+                <a href="{{ route('admin.aqwa.recap.members') }}" class="{{ request()->routeIs('admin.aqwa.recap.members*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-users"></i> Rekap Member
+                </a>
+                <a href="{{ route('admin.aqwa.recap.kpk') }}" class="{{ request()->routeIs('admin.aqwa.recap.kpk*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-money-bill-transfer"></i> Rekap KPK
+                </a>
+                <a href="{{ route('admin.aqwa.recap.vouchers') }}" class="{{ request()->routeIs('admin.aqwa.recap.vouchers*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-ticket"></i> Rekap Voucher
+                </a>
+                <a href="{{ route('admin.aqwa.recap.referrals') }}" class="{{ request()->routeIs('admin.aqwa.recap.referrals*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-user-group"></i> Rekap Referral
+                </a>
+                <a href="{{ route('admin.aqwa.recap.revenue') }}" class="{{ request()->routeIs('admin.aqwa.recap.revenue*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-coins"></i> Rekap Pendapatan
+                </a>
+                <a href="{{ route('admin.aqwa.recap.expiring') }}" class="{{ request()->routeIs('admin.aqwa.recap.expiring*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-hourglass-end"></i> Rekap Kadaluwarsa
                 </a>
             @endif
 
