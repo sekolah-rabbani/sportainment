@@ -148,6 +148,104 @@ class EmployeeController extends Controller
     }
 
     /**
+     * Daftar semua akun yang terikat NIK karyawan, lengkap dengan jadwal
+     * tagihan KPK. Dipakai admin untuk memantau siapa yang perlu diperpanjang
+     * bulan depan dan siapa yang tidak.
+     */
+    public function linked(Request $request)
+    {
+        $keyword = trim((string) $request->query('q', ''));
+        $filter = (string) $request->query('filter', 'all');
+
+        $links = AqwaEmployeeLink::with('user')
+            ->when($keyword !== '', function ($q) use ($keyword) {
+                $q->where(function ($sub) use ($keyword) {
+                    $sub->where('nik', 'like', '%'.$keyword.'%')
+                        ->orWhere('employee_name', 'like', '%'.$keyword.'%')
+                        ->orWhereHas('user', function ($u) use ($keyword) {
+                            $u->where('name', 'like', '%'.$keyword.'%')
+                                ->orWhere('email', 'like', '%'.$keyword.'%');
+                        });
+                });
+            })
+            ->when($filter === 'approved', fn ($q) => $q->where('status', AqwaEmployeeLink::STATUS_APPROVED))
+            ->when($filter === 'pending', fn ($q) => $q->where('status', AqwaEmployeeLink::STATUS_PENDING))
+            ->when($filter === 'rejected', fn ($q) => $q->where('status', AqwaEmployeeLink::STATUS_REJECTED))
+            ->orderBy('nik')
+            ->get();
+
+        $userIds = $links->pluck('user_id')->all();
+
+        // Membership terakhir per akun.
+        $membershipByUser = \App\Models\Aqwa\AqwaMembership::with('plan')
+            ->whereIn('user_id', $userIds)
+            ->where('status', '!=', 'cancelled')
+            ->orderByDesc('ends_at')
+            ->get()
+            ->groupBy('user_id')
+            ->map(fn ($rows) => $rows->first());
+
+        // Pesanan KPK yang belum dibayar per akun.
+        $unpaidByUser = AqwaOrder::with('plan')
+            ->whereIn('user_id', $userIds)
+            ->whereNotNull('employee_nik')
+            ->where('status', 'unpaid')
+            ->orderBy('created_at')
+            ->get()
+            ->groupBy('user_id');
+
+        // Data karyawan terkini.
+        $karyawan = $this->employees->byNiks($links->pluck('nik')->unique()->all());
+
+        $today = Carbon::now('Asia/Jakarta')->startOfDay();
+        $batas = $today->copy()->addDays(30);
+
+        $rows = $links->map(function ($link) use ($membershipByUser, $unpaidByUser, $karyawan, $today, $batas) {
+            $ms = $membershipByUser[$link->user_id] ?? null;
+            $hr = $karyawan[$link->nik] ?? null;
+
+            // Tagihan berikutnya = sehari setelah membership terakhir habis.
+            $nextStart = $ms
+                ? $ms->ends_at->copy()->startOfDay()->addDay()
+                : $today->copy();
+
+            $unpaid = $unpaidByUser[$link->user_id] ?? collect();
+
+            return [
+                'link' => $link,
+                'user' => $link->user,
+                'membership' => $ms,
+                'next_start' => $nextStart,
+                'next_period' => $nextStart->format('Y-m'),
+                'unpaid' => $unpaid,
+                'kontrak' => $hr ? (int) $hr->kontrak : null,
+                'nama_hr' => $hr->nama ?? $link->employee_name,
+                // Perlu ditagih bulan ini kalau tagihan berikutnya <= 30 hari.
+                'due_soon' => $nextStart->lte($batas),
+                'kpk_ready' => $link->isApproved() && $nextStart->lte($batas),
+            ];
+        });
+
+        // Urutkan: yang perlu ditagih dulu.
+        $rows = $rows->sortByDesc(fn ($r) => ($r['due_soon'] ? 1 : 0) * 2 + ($r['unpaid']->count() ? 1 : 0))->values();
+
+        $ringkasan = [
+            'total' => $rows->count(),
+            'due_soon' => $rows->where('due_soon', true)->count(),
+            'unpaid' => $rows->filter(fn ($r) => $r['unpaid']->count() > 0)->count(),
+            'pending' => $rows->filter(fn ($r) => $r['link']->isPending())->count(),
+        ];
+
+        return view('admin.aqwa.employee.linked', [
+            'rows' => $rows,
+            'keyword' => $keyword,
+            'filter' => $filter,
+            'ringkasan' => $ringkasan,
+            'period' => $this->currentPeriod(),
+        ]);
+    }
+
+    /**
      * Rekap bulanan KPK untuk disetor ke HCD.
      */
     public function recap(Request $request)

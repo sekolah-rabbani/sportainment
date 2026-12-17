@@ -79,11 +79,14 @@
                 </a>
             @endif
             @if ($can('aqwa.employee'))
-                <a href="{{ route('admin.aqwa.employee.index') }}" class="{{ request()->routeIs('admin.aqwa.employee.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.aqwa.employee.index') }}" class="{{ request()->routeIs('admin.aqwa.employee.index') || request()->routeIs('admin.aqwa.employee.recap') ? 'active' : '' }}">
                     <i class="fa-solid fa-id-card"></i> Karyawan &amp; KPK
                     @if (($navPendingEmployee ?? 0) > 0)
                         <span class="badge-count">{{ $navPendingEmployee }}</span>
                     @endif
+                </a>
+                <a href="{{ route('admin.aqwa.employee.linked') }}" class="{{ request()->routeIs('admin.aqwa.employee.linked') ? 'active' : '' }}">
+                    <i class="fa-solid fa-list-check"></i> Akun Terikat NIK
                 </a>
             @endif
 

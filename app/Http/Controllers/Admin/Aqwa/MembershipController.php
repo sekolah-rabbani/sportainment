@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin\Aqwa;
 
 use App\Http\Controllers\Controller;
 use App\Models\Aqwa\AqwaAttendance;
+use App\Models\Aqwa\AqwaEmployeeLink;
 use App\Models\Aqwa\AqwaMembership;
 use App\Models\Aqwa\AqwaPlan;
 use App\Services\Aqwa\AqwaAttendanceService;
+use App\Services\Aqwa\AqwaEmployeeService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -98,11 +100,39 @@ class MembershipController extends Controller
 
         $plans = AqwaPlan::where('is_active', true)->orderBy('sort_order')->get();
 
+        // Data karyawan kalau akun ini terhubung ke NIK.
+        $employeeLink = AqwaEmployeeLink::where('user_id', $membership->user_id)->first();
+        $employee = $employeeLink
+            ? (app(AqwaEmployeeService::class)->byNiks([$employeeLink->nik])[$employeeLink->nik] ?? null)
+            : null;
+
+        // Paket 1 bulan (satu-satunya yang boleh KPK).
+        $monthlyPlan = $plans->first(fn ($p) => ! $p->is_visit && (int) $p->duration_months === 1);
+
+        // Apakah perpanjangan berikutnya masih dalam 1 bulan ke depan?
+        // KPK hanya relevan untuk tagihan bulanan, bukan paket panjang.
+        $nextStart = $semuaMembership
+            ->where('status', '!=', 'cancelled')
+            ->max('ends_at');
+        $nextStart = $nextStart
+            ? \Carbon\Carbon::parse($nextStart, 'Asia/Jakarta')->startOfDay()->addDay()
+            : $this->attendance->now()->startOfDay();
+
+        $kpkEligible = $employeeLink
+            && $employeeLink->isApproved()
+            && $monthlyPlan !== null
+            && $nextStart->lte($this->attendance->now()->startOfDay()->addMonth());
+
         return view('admin.aqwa.membership.show', compact(
             'membership',
             'riwayat',
             'semuaMembership',
-            'plans'
+            'plans',
+            'employeeLink',
+            'employee',
+            'monthlyPlan',
+            'nextStart',
+            'kpkEligible'
         ));
     }
 

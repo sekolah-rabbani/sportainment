@@ -59,6 +59,52 @@
       </div>
     </div>
 
+    {{-- DATA KARYAWAN (kalau akun ini terhubung ke NIK) --}}
+    @if ($employeeLink)
+      <div class="adm-card" style="margin-bottom:16px">
+        <div class="adm-card-head">
+          <h3>Data karyawan</h3>
+          <span class="aq-badge {{ $employeeLink->isApproved() ? 'aq-badge-ok' : ($employeeLink->isRejected() ? 'aq-badge-danger' : 'aq-badge-warn') }}">
+            {{ $employeeLink->statusLabel() }}
+          </span>
+        </div>
+
+        <div class="aq-member-rows" style="margin-top:0">
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">NIK</span>
+            <strong><code>{{ $employeeLink->nik }}</code></strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Nama karyawan</span>
+            <strong>{{ $employee?->nama ?? $employeeLink->employee_name ?? '—' }}</strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Status kontrak</span>
+            <strong>
+              @if ($employee)
+                {{ (int) $employee->kontrak === 1 ? 'Aktif' : 'Tidak aktif' }}
+              @else
+                <span style="color:var(--muted)">Tidak ditemukan di HR</span>
+              @endif
+            </strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Hubungan</span>
+            <strong>{{ $employeeLink->relationLabel() }}</strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Email karyawan</span>
+            <strong style="font-size:12px">{{ $employeeLink->employee_email ?? 'Belum terdaftar di HR' }}</strong>
+          </div>
+        </div>
+
+        <a href="{{ route('admin.aqwa.employee.index', ['q' => $employeeLink->nik]) }}"
+           class="adm-btn adm-btn-ghost adm-btn-sm" style="margin-top:10px">
+          <i class="fa-solid fa-id-card"></i> Kelola relasi NIK
+        </a>
+      </div>
+    @endif
+
     {{-- RIWAYAT PRESENSI --}}
     <div class="adm-card" style="margin-bottom:16px">
       <div class="adm-card-head">
@@ -163,7 +209,7 @@
             <select name="plan_id" required
                     style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
               @foreach ($plans as $plan)
-                <option value="{{ $plan->id }}" @selected((int) $plan->duration_months === 1)>
+                <option value="{{ $plan->id }}" @selected($monthlyPlan && $plan->id === $monthlyPlan->id)>
                   {{ $plan->name }} — {{ $plan->duration_label }}
                 </option>
               @endforeach
@@ -176,13 +222,23 @@
             </label>
             <select name="method" required
                     style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
-              <option value="kpk">KPK (Kredit Pembelanjaan Karyawan)</option>
+              @if ($kpkEligible)
+                <option value="kpk">KPK (Kredit Pembelanjaan Karyawan)</option>
+              @endif
               <option value="cash">Bayar di Tempat (tunai)</option>
               <option value="manual">Transfer Manual</option>
             </select>
-            <p style="margin:6px 0 0;font-size:11px;line-height:1.5;color:var(--muted)">
-              KPK hanya untuk paket 1 Bulan dan akun yang relasi NIK-nya sudah disetujui.
-            </p>
+
+            @if ($kpkEligible)
+              <p style="margin:6px 0 0;font-size:11px;line-height:1.5;color:var(--muted)">
+                KPK tersedia karena akun ini terhubung ke NIK karyawan dan
+                tagihan berikutnya jatuh dalam 1 bulan ke depan.
+              </p>
+            @elseif ($employeeLink)
+              <p style="margin:6px 0 0;font-size:11px;line-height:1.5;color:var(--muted)">
+                KPK tidak ditampilkan: {{ $employeeLink->isApproved() ? 'tagihan berikutnya masih lebih dari 1 bulan ke depan' : 'relasi NIK belum disetujui' }}.
+              </p>
+            @endif
           </div>
 
           <div>
@@ -212,51 +268,6 @@
     </div>
 
     {{-- PERPANJANG LANGSUNG (tanpa pesanan) --}}
-    <div class="adm-card" style="margin-bottom:16px">
-      <div class="adm-card-head">
-        <h3>Perpanjang langsung</h3>
-        <span class="aq-badge aq-badge-warn">Tanpa pesanan</span>
-      </div>
-
-      <p style="font-size:11.5px;line-height:1.6;color:var(--muted);margin:0 0 12px">
-        Menambah masa aktif tanpa membuat pesanan. Dipakai untuk koreksi data.
-        Periode tidak boleh beririsan dengan membership lain.
-      </p>
-
-      <form method="POST" action="{{ route('admin.aqwa.membership.extend', $membership->id) }}">
-        @csrf
-
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <div>
-            <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
-              Paket
-            </label>
-            <select name="plan_id" required
-                    style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
-              @foreach ($plans as $plan)
-                <option value="{{ $plan->id }}">{{ $plan->name }} — {{ $plan->duration_label }}</option>
-              @endforeach
-            </select>
-          </div>
-
-          <div>
-            <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
-              Mulai dari
-            </label>
-            <select name="mode" required
-                    style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
-              <option value="stack">Setelah membership terakhir habis</option>
-              <option value="now">Mulai hari ini</option>
-            </select>
-          </div>
-
-          <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="justify-content:center">
-            <i class="fa-solid fa-plus"></i> Perpanjang langsung
-          </button>
-        </div>
-      </form>
-    </div>
-
     {{-- UBAH STATUS --}}
     <div class="adm-card">
       <div class="adm-card-head"><h3>Ubah status</h3></div>

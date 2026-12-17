@@ -170,6 +170,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
         // Karyawan & KPK
         Route::get('karyawan', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'index'])->middleware('can.aqwa:aqwa.employee')->name('employee.index');
+        Route::get('karyawan/terikat', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'linked'])->middleware('can.aqwa:aqwa.employee')->name('employee.linked');
         Route::get('karyawan/rekap', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'recap'])->middleware('can.aqwa:aqwa.employee')->name('employee.recap');
         Route::get('karyawan/rekap/unduh', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'export'])->middleware('can.aqwa:aqwa.employee')->name('employee.export');
         Route::post('karyawan/relasi/{id}/setujui', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'approveLink'])->middleware('can.aqwa:aqwa.employee')->name('employee.link.approve');
