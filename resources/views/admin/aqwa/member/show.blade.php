@@ -132,7 +132,7 @@
                   <td class="num">{{ $m->starts_at->format('d M Y') }}</td>
                   <td class="num">{{ $m->ends_at->format('d M Y') }}</td>
                   <td>
-                    <span class="aq-badge {{ $m->is_active ? 'aq-badge-ok' : 'aq-badge-muted' }}">
+                    <span class="aq-badge {{ $m->status_badge }}">
                       {{ $m->status_label }}
                     </span>
                   </td>

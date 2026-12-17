@@ -41,7 +41,7 @@
         <div class="aq-member-row" style="border-color:var(--line)">
           <span style="color:var(--muted)">Status</span>
           <strong>
-            <span class="aq-badge {{ $membership->is_active ? 'aq-badge-ok' : 'aq-badge-muted' }}">
+            <span class="aq-badge {{ $membership->status_badge }}">
               {{ $membership->status_label }}
             </span>
           </strong>
@@ -126,7 +126,7 @@
                 <td class="num">{{ $m->starts_at->format('d M Y') }}</td>
                 <td class="num">{{ $m->ends_at->format('d M Y') }}</td>
                 <td>
-                  <span class="aq-badge {{ $m->is_active ? 'aq-badge-ok' : 'aq-badge-muted' }}">
+                  <span class="aq-badge {{ $m->status_badge }}">
                     {{ $m->status_label }}
                   </span>
                 </td>

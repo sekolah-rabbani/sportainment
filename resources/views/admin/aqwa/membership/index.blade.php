@@ -85,7 +85,7 @@
               <td class="num">{{ $m->ends_at->format('d M Y') }}</td>
               <td class="num">{{ $m->days_left }} hari</td>
               <td>
-                <span class="aq-badge {{ $m->is_active ? 'aq-badge-ok' : ($m->status === 'active' ? 'aq-badge-danger' : 'aq-badge-muted') }}">
+                <span class="aq-badge {{ $m->status_badge }}">
                   {{ $m->status_label }}
                 </span>
               </td>

@@ -69,20 +69,65 @@ class AqwaMembership extends Model
             ?? max(1, (int) $this->starts_at->diffInDays($this->ends_at));
     }
 
+    /**
+     * Label status untuk tampilan.
+     *
+     * Semua label memakai Bahasa Indonesia dan menangani setiap kombinasi
+     * status + tanggal, supaya tidak pernah muncul "Active" (fallback
+     * `ucfirst`) yang berbeda warna badge dari "Aktif".
+     */
     public function getStatusLabelAttribute(): string
     {
+        $today = Carbon::now('Asia/Jakarta')->startOfDay();
+
+        // Sedang berjalan.
         if ($this->is_active) {
             return 'Aktif';
         }
 
-        if ($this->status === 'active' && $this->ends_at->isPast()) {
+        // Sudah dibatalkan / belum mulai / sudah lewat.
+        if ($this->status === 'cancelled') {
+            return 'Dibatalkan';
+        }
+
+        if ($this->status === 'pending') {
+            return 'Menunggu';
+        }
+
+        if ($this->status === 'expired') {
             return 'Kadaluwarsa';
         }
 
+        // status = 'active' tapi tidak sedang berjalan.
+        if ($this->status === 'active') {
+            if ($this->ends_at->lt($today)) {
+                return 'Kadaluwarsa';
+            }
+
+            if ($this->starts_at->gt($today)) {
+                return 'Akan datang';
+            }
+        }
+
         return match ($this->status) {
-            'pending' => 'Menunggu',
-            'cancelled' => 'Dibatalkan',
-            default => ucfirst($this->status),
+            'active' => 'Aktif',
+            default => ucfirst((string) $this->status),
+        };
+    }
+
+    /**
+     * Varian badge untuk label di atas, supaya warna selalu konsisten
+     * dengan teksnya.
+     */
+    public function getStatusBadgeAttribute(): string
+    {
+        return match ($this->status_label) {
+            'Aktif' => 'aq-badge-ok',
+            'Akan datang' => 'aq-badge-warn',
+            'Menunggu' => 'aq-badge-warn',
+            'Kadaluwarsa' => 'aq-badge-muted',
+            'Dibatalkan' => 'aq-badge-danger',
+            default => 'aq-badge-muted',
         };
     }
 }
