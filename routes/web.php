@@ -236,6 +236,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::put('konten/jam/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hoursUpdate'])->middleware('can.aqwa:aqwa.content')->name('content.hours.update');
         Route::delete('konten/jam/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'hoursDestroy'])->middleware('can.aqwa:aqwa.content')->name('content.hours.destroy');
 
+        Route::get('konten/tutup', [\App\Http\Controllers\Admin\Aqwa\ClosureController::class, 'index'])->middleware('can.aqwa:aqwa.content')->name('closure.index');
+        Route::post('konten/tutup', [\App\Http\Controllers\Admin\Aqwa\ClosureController::class, 'store'])->middleware('can.aqwa:aqwa.content')->name('closure.store');
+        Route::put('konten/tutup/{id}', [\App\Http\Controllers\Admin\Aqwa\ClosureController::class, 'update'])->middleware('can.aqwa:aqwa.content')->name('closure.update');
+        Route::delete('konten/tutup/{id}', [\App\Http\Controllers\Admin\Aqwa\ClosureController::class, 'destroy'])->middleware('can.aqwa:aqwa.content')->name('closure.destroy');
+
         Route::get('konten/metode-bayar', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'payment'])->middleware('can.aqwa:aqwa.content')->name('content.payment');
         Route::post('konten/metode-bayar', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'paymentStore'])->middleware('can.aqwa:aqwa.content')->name('content.payment.store');
         Route::put('konten/metode-bayar/{id}', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'paymentUpdate'])->middleware('can.aqwa:aqwa.content')->name('content.payment.update');
