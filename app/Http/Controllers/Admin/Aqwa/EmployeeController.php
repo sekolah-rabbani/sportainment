@@ -415,6 +415,15 @@ class EmployeeController extends Controller
             'review_note' => $data['note'] ?? null,
         ]);
 
+        // Email ke member sesuai status akhirnya.
+        $notifier = app(\App\Services\Aqwa\AqwaAdminNotifier::class);
+
+        if ($data['status'] === AqwaEmployeeLink::STATUS_APPROVED) {
+            $notifier->relationApproved($link->fresh(), $data['note'] ?? null);
+        } elseif ($data['status'] === AqwaEmployeeLink::STATUS_REJECTED) {
+            $notifier->relationRejected($link->fresh(), $data['note'] ?? null);
+        }
+
         return back()->with('success', 'Relasi akun '.($link->user?->name ?? '-')
             .' diperbarui: NIK '.$nik.', hubungan '.$link->relationLabel()
             .', status '.$link->statusLabel().'.');
@@ -438,6 +447,10 @@ class EmployeeController extends Controller
             return back()->with('error', $result['message']);
         }
 
+        // Email ke member: relasi NIK disetujui.
+        app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+            ->relationApproved($link->fresh(), $data['note'] ?? null);
+
         return back()->with('success', 'Relasi NIK '.$link->nik.' disetujui. KPK untuk akun ini sudah bisa diverifikasi.');
     }
 
@@ -460,6 +473,10 @@ class EmployeeController extends Controller
             'reviewed_by' => auth()->user()?->email ?? 'admin',
             'review_note' => $data['note'],
         ]);
+
+        // Email ke member: relasi NIK ditolak.
+        app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+            ->relationRejected($link->fresh(), $data['note']);
 
         return back()->with('success', 'Relasi NIK '.$link->nik.' ditolak.');
     }

@@ -311,6 +311,10 @@ class OrderController extends Controller
             \Log::warning('Telegram verifikasi gagal', ['error' => $e->getMessage()]);
         }
 
+        // Email ke member: pembayaran sudah diverifikasi.
+        app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+            ->paymentVerified($order, $order->memberships()->latest('id')->first());
+
         return back()->with('success', $message);
     }
 
@@ -432,12 +436,15 @@ class OrderController extends Controller
             \Log::warning('Telegram pembatalan gagal', ['error' => $e->getMessage()]);
         }
 
+        // Email ke member: pembayaran dibatalkan.
+        app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+            ->paymentCancelled($order, $data['reason']);
+
         return back()->with(
             'success',
             'Pembayaran dibatalkan. Pesanan kembali ke belum dibayar dan membership yang terlanjur aktif sudah dibatalkan.'
         );
     }
-
     public function reject(Request $request, int $id)
     {
         $order = AqwaOrder::findOrFail($id);
@@ -470,6 +477,10 @@ class OrderController extends Controller
         } catch (\Throwable $e) {
             \Log::warning('Telegram penolakan gagal', ['error' => $e->getMessage()]);
         }
+
+        // Email ke member: pesanan ditolak.
+        app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+            ->orderRejected($order, $data['note']);
 
         return back()->with('success', 'Pesanan ditolak.');
     }

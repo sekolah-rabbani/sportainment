@@ -198,10 +198,18 @@ class MembershipController extends Controller
 
         $order = $result['order'];
 
+        // Email ke member: perpanjangan sudah dibuat, silakan bayar.
+        app(\App\Services\Aqwa\AqwaAdminNotifier::class)->renewalCreated($order);
+
         // Admin boleh langsung mengaktifkan (mis. KPK sudah disetujui HCD).
         if ($request->boolean('activate_now')) {
             $activate = app(\App\Services\Aqwa\AqwaRenewalService::class)
                 ->activate($order, null, auth()->user()?->email);
+
+            if ($activate['ok'] && isset($activate['membership'])) {
+                app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+                    ->membershipActivated($activate['membership'], $data['note'] ?? null);
+            }
 
             return back()->with(
                 $activate['ok'] ? 'success' : 'error',
@@ -289,7 +297,18 @@ class MembershipController extends Controller
             'ends_at' => $end->toDateString(),
             'duration_days' => $days,
             'status' => 'active',
+            'source' => 'admin',
+            'created_by' => auth()->user()?->email,
         ]);
+
+        // Email ke member: masa aktif sudah ditambah.
+        $baru = AqwaMembership::where('user_id', $membership->user_id)
+            ->orderByDesc('id')
+            ->first();
+
+        if ($baru) {
+            app(\App\Services\Aqwa\AqwaAdminNotifier::class)->membershipActivated($baru);
+        }
 
         return back()->with('success', 'Membership diperpanjang: '.$plan->name
             .' ('.$start->format('d M Y').' – '.$end->format('d M Y').').'
@@ -304,7 +323,15 @@ class MembershipController extends Controller
             'status' => ['required', 'in:pending,active,expired,cancelled'],
         ]);
 
+        $oldStatus = (string) $membership->status;
+
         $membership->update(['status' => $data['status']]);
+
+        // Email ke member: status membership berubah.
+        if ($oldStatus !== $data['status']) {
+            app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+                ->membershipStatusChanged($membership->fresh(), $oldStatus);
+        }
 
         return back()->with('success', 'Status membership diubah menjadi '.$membership->status_label.'.');
     }
