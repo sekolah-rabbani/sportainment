@@ -66,8 +66,11 @@
             @if ($can('aqwa.order'))
                 <a href="{{ route('admin.aqwa.order.index') }}" class="{{ request()->routeIs('admin.aqwa.order.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-receipt"></i> Pesanan
-                    @if (($navPendingOrder ?? 0) > 0)
-                        <span class="badge-count">{{ $navPendingOrder }}</span>
+                    @if (($navUnpaidOrder ?? 0) > 0)
+                        {{-- Angka besar: total belum bayar. Angka kecil: yang perlu tindakan. --}}
+                        <span class="badge-count" title="{{ $navUnpaidOrder }} belum bayar, {{ $navPendingOrder ?? 0 }} perlu tindakan">
+                            {{ $navUnpaidOrder }}@if (($navPendingOrder ?? 0) > 0)<span style="opacity:.65;font-size:9px">/{{ $navPendingOrder }}</span>@endif
+                        </span>
                     @endif
                 </a>
             @endif

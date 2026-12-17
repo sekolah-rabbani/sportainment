@@ -52,10 +52,7 @@ class OrderController extends Controller
             'failed' => AqwaOrder::where('status', 'failed')->count(),
         ];
 
-        $menungguVerifikasi = AqwaOrder::where('status', 'unpaid')
-            ->whereIn('payment_type', ['cash', 'manual'])
-            ->whereNotNull('claimed_paid_at')
-            ->count();
+        $menungguVerifikasi = AqwaOrder::needsAdminAction()->count();
 
         return view('admin.aqwa.order.index', compact(
             'orders',

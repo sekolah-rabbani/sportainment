@@ -2,6 +2,7 @@
 
 namespace App\Models\Aqwa;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -180,6 +181,34 @@ class AqwaOrder extends Model
     public function paymentMethod(): BelongsTo
     {
         return $this->belongsTo(AqwaPaymentMethod::class, 'payment_method', 'code');
+    }
+
+    /**
+     * Pesanan yang PERLU TINDAKAN admin sekarang:
+     * belum lunas DAN (sudah dikonfirmasi member ATAU tunai/KPK yang
+     * menunggu verifikasi di tempat).
+     *
+     * Dipakai bersama oleh badge sidebar dan halaman daftar pesanan supaya
+     * angkanya selalu sama.
+     */
+    public function scopeNeedsAdminAction(Builder $query): Builder
+    {
+        return $query->where('status', 'unpaid')
+            ->where(function ($q) {
+                $q->whereNotNull('claimed_paid_at')
+                    ->orWhereIn('payment_type', ['cash']);
+            });
+    }
+
+    /**
+     * Pesanan belum bayar yang member belum konfirmasi — admin belum bisa
+     * berbuat apa-apa selain menunggu.
+     */
+    public function scopeAwaitingMember(Builder $query): Builder
+    {
+        return $query->where('status', 'unpaid')
+            ->whereNull('claimed_paid_at')
+            ->where('payment_type', '!=', 'cash');
     }
 
     /**

@@ -47,12 +47,12 @@ class AppServiceProvider extends ServiceProvider
 
             // Pesanan yang perlu tindakan admin: belum lunas dan sudah
             // dikonfirmasi user (atau tunai yang menunggu verifikasi).
-            $view->with('navPendingOrder', \App\Models\Aqwa\AqwaOrder::where('status', 'unpaid')
-                ->where(function ($q) {
-                    $q->whereNotNull('claimed_paid_at')
-                        ->orWhere('payment_type', 'cash');
-                })
-                ->count());
+            // Memakai scope yang sama dengan halaman daftar pesanan supaya
+            // angkanya selalu konsisten.
+            $view->with('navPendingOrder', \App\Models\Aqwa\AqwaOrder::needsAdminAction()->count());
+
+            // Total pesanan belum bayar (termasuk yang member belum konfirmasi).
+            $view->with('navUnpaidOrder', \App\Models\Aqwa\AqwaOrder::where('status', 'unpaid')->count());
 
             // Relasi NIK karyawan yang menunggu persetujuan admin.
             $view->with('navPendingEmployee', \App\Models\Aqwa\AqwaEmployeeLink::where('status', 'pending')->count());
