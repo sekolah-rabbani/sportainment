@@ -111,8 +111,17 @@
                 <a href="{{ route('admin.aqwa.report.index') }}" class="{{ request()->routeIs('admin.aqwa.report.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-chart-line"></i> Laporan
                 </a>
-                <a href="{{ route('admin.aqwa.recap.index') }}" class="{{ request()->routeIs('admin.aqwa.recap.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.aqwa.recap.index') }}" class="{{ request()->routeIs('admin.aqwa.recap.index') || request()->routeIs('admin.aqwa.recap.export') ? 'active' : '' }}">
                     <i class="fa-solid fa-file-excel"></i> Rekap Penerimaan
+                </a>
+                <a href="{{ route('admin.aqwa.recap.attendance') }}" class="{{ request()->routeIs('admin.aqwa.recap.attendance*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-calendar-check"></i> Rekap Presensi
+                </a>
+                <a href="{{ route('admin.aqwa.recap.members') }}" class="{{ request()->routeIs('admin.aqwa.recap.members*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-users"></i> Rekap Member
+                </a>
+                <a href="{{ route('admin.aqwa.recap.kpk') }}" class="{{ request()->routeIs('admin.aqwa.recap.kpk*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-money-bill-transfer"></i> Rekap KPK
                 </a>
             @endif
 

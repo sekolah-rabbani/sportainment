@@ -173,6 +173,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('rekap-penerimaan', [\App\Http\Controllers\Admin\Aqwa\RecapController::class, 'index'])->middleware('can.aqwa:aqwa.report')->name('recap.index');
         Route::get('rekap-penerimaan/unduh', [\App\Http\Controllers\Admin\Aqwa\RecapController::class, 'export'])->middleware('can.aqwa:aqwa.report')->name('recap.export');
 
+        // Rekap Presensi
+        Route::get('rekap-presensi', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'attendance'])->middleware('can.aqwa:aqwa.report')->name('recap.attendance');
+        Route::get('rekap-presensi/unduh', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'attendanceExport'])->middleware('can.aqwa:aqwa.report')->name('recap.attendance.export');
+
+        // Rekap Member
+        Route::get('rekap-member', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'members'])->middleware('can.aqwa:aqwa.report')->name('recap.members');
+        Route::get('rekap-member/unduh', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'membersExport'])->middleware('can.aqwa:aqwa.report')->name('recap.members.export');
+
+        // Rekap KPK
+        Route::get('rekap-kpk', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'kpk'])->middleware('can.aqwa:aqwa.report')->name('recap.kpk');
+        Route::get('rekap-kpk/unduh', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'kpkExport'])->middleware('can.aqwa:aqwa.report')->name('recap.kpk.export');
+
         // Karyawan & KPK
         Route::get('karyawan', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'index'])->middleware('can.aqwa:aqwa.employee')->name('employee.index');
         Route::get('karyawan/terikat', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'linked'])->middleware('can.aqwa:aqwa.employee')->name('employee.linked');
