@@ -169,6 +169,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         // Laporan
         Route::get('laporan', [\App\Http\Controllers\Admin\Aqwa\ReportController::class, 'index'])->middleware('can.aqwa:aqwa.report')->name('report.index');
 
+        // Rekap Penerimaan (format HCD)
+        Route::get('rekap-penerimaan', [\App\Http\Controllers\Admin\Aqwa\RecapController::class, 'index'])->middleware('can.aqwa:aqwa.report')->name('recap.index');
+        Route::get('rekap-penerimaan/unduh', [\App\Http\Controllers\Admin\Aqwa\RecapController::class, 'export'])->middleware('can.aqwa:aqwa.report')->name('recap.export');
+
         // Karyawan & KPK
         Route::get('karyawan', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'index'])->middleware('can.aqwa:aqwa.employee')->name('employee.index');
         Route::get('karyawan/terikat', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'linked'])->middleware('can.aqwa:aqwa.employee')->name('employee.linked');

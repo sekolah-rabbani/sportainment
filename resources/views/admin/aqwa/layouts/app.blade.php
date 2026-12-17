@@ -110,6 +110,9 @@
                 <a href="{{ route('admin.aqwa.report.index') }}" class="{{ request()->routeIs('admin.aqwa.report.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-chart-line"></i> Laporan
                 </a>
+                <a href="{{ route('admin.aqwa.recap.index') }}" class="{{ request()->routeIs('admin.aqwa.recap.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-file-excel"></i> Rekap Penerimaan
+                </a>
             @endif
 
             @if ($can('aqwa.content'))
