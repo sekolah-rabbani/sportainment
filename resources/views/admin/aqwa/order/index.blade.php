@@ -13,6 +13,24 @@
   </div>
 @endif
 
+@php
+  $totalUnpaid = $hitung['unpaid'];
+  $belumKonfirmasi = max(0, $totalUnpaid - $menungguVerifikasi);
+@endphp
+
+@if ($totalUnpaid > 0)
+  <div class="adm-alert adm-alert-info" style="margin-bottom:16px">
+    <i class="fa-solid fa-circle-info"></i>
+    <span>
+      <strong>{{ $totalUnpaid }}</strong> pesanan belum bayar:
+      <strong>{{ $menungguVerifikasi }}</strong> perlu tindakan admin,
+      <strong>{{ $belumKonfirmasi }}</strong> menunggu konfirmasi member.
+      Angka di sidebar menampilkan <strong>{{ $totalUnpaid }}/{{ $menungguVerifikasi }}</strong>
+      (total belum bayar / perlu tindakan).
+    </span>
+  </div>
+@endif
+
 <div class="aq-stats">
   <div class="aq-stat is-dark">
     <div class="aq-stat-label">Total pesanan</div>
@@ -30,6 +48,10 @@
     <div class="aq-stat-label">Kedaluwarsa</div>
     <div class="aq-stat-value">{{ number_format($hitung['expired'], 0, ',', '.') }}</div>
   </div>
+  <div class="aq-stat">
+    <div class="aq-stat-label">Ditolak</div>
+    <div class="aq-stat-value">{{ number_format($hitung['failed'], 0, ',', '.') }}</div>
+  </div>
 </div>
 
 <div class="adm-card">
@@ -45,7 +67,7 @@
       <option value="unpaid" @selected($status === 'unpaid')>Belum bayar</option>
       <option value="paid" @selected($status === 'paid')>Lunas</option>
       <option value="expired" @selected($status === 'expired')>Kedaluwarsa</option>
-      <option value="failed" @selected($status === 'failed')>Gagal</option>
+      <option value="failed" @selected($status === 'failed')>Ditolak</option>
     </select>
     <select name="payment">
       <option value="">Semua metode</option>

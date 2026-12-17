@@ -112,6 +112,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('membership', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'index'])->middleware('can.aqwa:aqwa.membership')->name('membership.index');
         Route::get('membership/{id}', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'show'])->name('membership.show');
         Route::post('membership/{id}/perpanjang', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'extend'])->name('membership.extend');
+        Route::post('membership/{id}/perpanjang-kpk', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'renew'])->name('membership.renew');
         Route::put('membership/{id}/status', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'updateStatus'])->name('membership.status');
 
         // Pesanan & pembayaran
@@ -125,7 +126,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
         // Pengaturan notifikasi Telegram
         Route::get('telegram', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'index'])->middleware('can.aqwa:aqwa.telegram')->name('telegram.index');
-        Route::put('telegram', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'update'])->name('telegram.update');
+        Route::get('log-email', [\App\Http\Controllers\Admin\Aqwa\EmailLogController::class, 'index'])->middleware('can.aqwa:aqwa.telegram')->name('email.index');
+        Route::post('log-email/{id}/kirim-ulang', [\App\Http\Controllers\Admin\Aqwa\EmailLogController::class, 'retry'])->middleware('can.aqwa:aqwa.telegram')->name('email.retry');        Route::put('telegram', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'update'])->name('telegram.update');
         Route::post('telegram/tes', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'test'])->name('telegram.test');
         Route::delete('telegram/log', [\App\Http\Controllers\Admin\Aqwa\TelegramController::class, 'clearLogs'])->name('telegram.clear');
 
@@ -166,6 +168,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
         // Laporan
         Route::get('laporan', [\App\Http\Controllers\Admin\Aqwa\ReportController::class, 'index'])->middleware('can.aqwa:aqwa.report')->name('report.index');
+
+        // Karyawan & KPK
+        Route::get('karyawan', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'index'])->middleware('can.aqwa:aqwa.employee')->name('employee.index');
+        Route::get('karyawan/terikat', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'linked'])->middleware('can.aqwa:aqwa.employee')->name('employee.linked');
+        Route::get('karyawan/rekap', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'recap'])->middleware('can.aqwa:aqwa.employee')->name('employee.recap');
+        Route::get('karyawan/rekap/unduh', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'export'])->middleware('can.aqwa:aqwa.employee')->name('employee.export');
+        Route::post('karyawan/relasi/{id}/setujui', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'approveLink'])->middleware('can.aqwa:aqwa.employee')->name('employee.link.approve');
+        Route::post('karyawan/relasi/{id}/tolak', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'rejectLink'])->middleware('can.aqwa:aqwa.employee')->name('employee.link.reject');
+        Route::put('karyawan/relasi/{id}', [\App\Http\Controllers\Admin\Aqwa\EmployeeController::class, 'updateLink'])->middleware('can.aqwa:aqwa.employee')->name('employee.link.update');
 
         // Konten
         Route::get('konten/fasilitas', [\App\Http\Controllers\Admin\Aqwa\ContentController::class, 'facility'])->middleware('can.aqwa:aqwa.content')->name('content.facility');

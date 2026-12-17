@@ -105,6 +105,107 @@
       </form>
     </div>
 
+    {{-- DATA KARYAWAN + RIWAYAT KPK --}}
+    @if ($employeeLink)
+      <div class="adm-card" style="margin-bottom:16px">
+        <div class="adm-card-head">
+          <h3>Data karyawan</h3>
+          <span class="aq-badge {{ $employeeLink->isApproved() ? 'aq-badge-ok' : ($employeeLink->isRejected() ? 'aq-badge-danger' : 'aq-badge-warn') }}">
+            {{ $employeeLink->statusLabel() }}
+          </span>
+        </div>
+
+        <div class="aq-member-rows" style="margin-top:0">
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">NIK</span>
+            <strong><code>{{ $employeeLink->nik }}</code></strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Nama karyawan</span>
+            <strong>{{ $employee?->nama ?? $employeeLink->employee_name ?? '—' }}</strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Status kontrak</span>
+            <strong>
+              @if ($employee)
+                {{ (int) $employee->kontrak === 1 ? 'Aktif' : 'Tidak aktif' }}
+              @else
+                <span style="color:var(--muted)">Tidak ditemukan di HR</span>
+              @endif
+            </strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Hubungan</span>
+            <strong>{{ $employeeLink->relationLabel() }}</strong>
+          </div>
+          <div class="aq-member-row" style="border-color:var(--line)">
+            <span style="color:var(--muted)">Email karyawan</span>
+            <strong style="font-size:12px">{{ $employeeLink->employee_email ?? 'Belum terdaftar di HR' }}</strong>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <a href="{{ route('admin.aqwa.employee.index', ['q' => $employeeLink->nik]) }}"
+             class="adm-btn adm-btn-ghost adm-btn-sm">
+            <i class="fa-solid fa-id-card"></i> Kelola relasi NIK
+          </a>
+          @if ($memberships->count())
+            <a href="{{ route('admin.aqwa.membership.show', $memberships->first()->id) }}"
+               class="adm-btn adm-btn-primary adm-btn-sm">
+              <i class="fa-solid fa-rotate"></i> Perpanjang
+            </a>
+          @endif
+        </div>
+      </div>
+
+      {{-- RIWAYAT TAGIHAN KPK --}}
+      <div class="adm-card" style="margin-bottom:16px">
+        <div class="adm-card-head">
+          <h3>Riwayat tagihan KPK</h3>
+          <small>{{ $kpkOrders->count() }} pesanan</small>
+        </div>
+
+        @if ($kpkOrders->count())
+          <div class="aq-table-wrap">
+            <table class="aq-table">
+              <thead>
+                <tr>
+                  <th>Periode</th>
+                  <th>Referensi</th>
+                  <th>Paket</th>
+                  <th>Nilai</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @foreach ($kpkOrders as $o)
+                  <tr>
+                    <td class="num">{{ $o->kpk_period ?? '—' }}</td>
+                    <td>
+                      <a href="{{ route('admin.aqwa.order.show', $o->id) }}" style="text-decoration:underline;font-size:11.5px">
+                        {{ $o->reference }}
+                      </a>
+                    </td>
+                    <td>{{ $o->plan?->name ?? '—' }}</td>
+                    <td class="num">Rp {{ number_format($o->total, 0, ',', '.') }}</td>
+                    <td>
+                      <span class="aq-badge {{ $o->status_badge }}">
+                        {{ $o->status_label }}
+                      </span>
+                    </td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+        @else
+          <p style="font-size:12px;color:var(--muted);margin:0">
+            Belum ada tagihan KPK untuk akun ini.
+          </p>
+        @endif
+      </div>
+    @endif
+
     {{-- MEMBERSHIP --}}
     <div class="adm-card" style="margin-bottom:16px">
       <div class="adm-card-head">
@@ -132,7 +233,7 @@
                   <td class="num">{{ $m->starts_at->format('d M Y') }}</td>
                   <td class="num">{{ $m->ends_at->format('d M Y') }}</td>
                   <td>
-                    <span class="aq-badge {{ $m->is_active ? 'aq-badge-ok' : 'aq-badge-muted' }}">
+                    <span class="aq-badge {{ $m->status_badge }}">
                       {{ $m->status_label }}
                     </span>
                   </td>

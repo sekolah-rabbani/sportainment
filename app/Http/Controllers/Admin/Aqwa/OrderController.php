@@ -19,7 +19,8 @@ class OrderController extends Controller
     {
         $query = AqwaOrder::with('user', 'plan');
 
-        $status = $request->query('status', 'all');
+        // Default: tampilkan yang belum bayar, karena itu yang perlu ditindak.
+        $status = $request->query('status', 'unpaid');
 
         if ($status !== 'all') {
             $query->where('status', $status);
@@ -52,10 +53,7 @@ class OrderController extends Controller
             'failed' => AqwaOrder::where('status', 'failed')->count(),
         ];
 
-        $menungguVerifikasi = AqwaOrder::where('status', 'unpaid')
-            ->whereIn('payment_type', ['cash', 'manual'])
-            ->whereNotNull('claimed_paid_at')
-            ->count();
+        $menungguVerifikasi = AqwaOrder::needsAdminAction()->count();
 
         return view('admin.aqwa.order.index', compact(
             'orders',
@@ -126,6 +124,24 @@ class OrderController extends Controller
 
         if ($order->status === 'paid' && $order->payment_status === 'paid') {
             return back()->with('warning', 'Pesanan ini sudah lunas.');
+        }
+
+        // KPK: relasi NIK harus disetujui admin dulu. Ini mencegah pembayaran
+        // KPK diverifikasi untuk akun yang belum jelas hubungannya.
+        if ($order->is_kpk) {
+            $link = \App\Models\Aqwa\AqwaEmployeeLink::where('user_id', $order->user_id)
+                ->where('nik', $order->employee_nik)
+                ->first();
+
+            if (! $link) {
+                return back()->with('error', 'Relasi NIK '.$order->employee_nik
+                    .' untuk akun ini tidak ditemukan. Setujui relasinya dulu di menu Karyawan & KPK.');
+            }
+
+            if (! $link->isApproved()) {
+                return back()->with('error', 'Relasi NIK '.$order->employee_nik.' masih berstatus "'
+                    .$link->statusLabel().'". Setujui dulu di menu Karyawan & KPK sebelum memverifikasi pembayaran KPK.');
+            }
         }
 
         $data = $request->validate([
@@ -295,6 +311,10 @@ class OrderController extends Controller
             \Log::warning('Telegram verifikasi gagal', ['error' => $e->getMessage()]);
         }
 
+        // Email ke member: pembayaran sudah diverifikasi.
+        app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+            ->paymentVerified($order, $order->memberships()->latest('id')->first());
+
         return back()->with('success', $message);
     }
 
@@ -416,12 +436,15 @@ class OrderController extends Controller
             \Log::warning('Telegram pembatalan gagal', ['error' => $e->getMessage()]);
         }
 
+        // Email ke member: pembayaran dibatalkan.
+        app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+            ->paymentCancelled($order, $data['reason']);
+
         return back()->with(
             'success',
             'Pembayaran dibatalkan. Pesanan kembali ke belum dibayar dan membership yang terlanjur aktif sudah dibatalkan.'
         );
     }
-
     public function reject(Request $request, int $id)
     {
         $order = AqwaOrder::findOrFail($id);
@@ -454,6 +477,10 @@ class OrderController extends Controller
         } catch (\Throwable $e) {
             \Log::warning('Telegram penolakan gagal', ['error' => $e->getMessage()]);
         }
+
+        // Email ke member: pesanan ditolak.
+        app(\App\Services\Aqwa\AqwaAdminNotifier::class)
+            ->orderRejected($order, $data['note']);
 
         return back()->with('success', 'Pesanan ditolak.');
     }

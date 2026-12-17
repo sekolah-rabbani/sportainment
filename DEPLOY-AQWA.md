@@ -566,6 +566,102 @@ di project **aqwa**. Jalankan migrasi dari project aqwa lebih dulu.
 **Tidak perlu migrasi di project ini** — semua kolom baru ada di tabel aqwa
 yang dimigrasikan dari project aqwa.
 
+### 6.1g Karyawan & KPK (Kredit Pembelanjaan Karyawan)
+
+Menu baru di admin AQWA: **Pelanggan → Karyawan & KPK**.
+
+**Isi halaman:**
+
+| Bagian | Fungsi |
+|---|---|
+| Relasi NIK ↔ akun AQWA | Siapa saja pemakai satu NIK (maks 2 akun), status kontrak terkini dari HR |
+| Pesanan KPK menunggu verifikasi | Daftar pesanan KPK yang belum lunas, langsung ke detail |
+| Rekap KPK bulanan | Total per NIK untuk disetor ke HCD, bisa unduh CSV |
+
+**Izin baru:** `aqwa.employee` (diberikan ke superadmin & admin utama).
+
+**Wajib: koneksi database internal HR di `.env` production.**
+
+```dotenv
+DB_INTERNAL_CONNECTION=mysql
+DB_INTERNAL_HOST=127.0.0.1
+DB_INTERNAL_PORT=3306
+DB_INTERNAL_DATABASE=sistem_sekolah_new
+DB_INTERNAL_USERNAME=...
+DB_INTERNAL_PASSWORD=...
+```
+
+Koneksi ini **hanya untuk baca**. Jangan pernah menjalankan
+`migrate`/`db:wipe` dengan `--database=internal`.
+
+Setelah mengubah `.env`:
+
+```bash
+php artisan config:clear
+php artisan config:cache
+```
+
+**Tabel & kolom baru (dibuat oleh project aqwa):**
+
+| Objek | Isi |
+|---|---|
+| `aq_employee_links` | Relasi NIK ↔ `aq_users.id`, hubungan (`self`/`family`), arsip nama & email |
+| `aq_orders.employee_nik` | NIK karyawan untuk pesanan KPK |
+| `aq_orders.employee_name` | Nama karyawan saat pesanan dibuat |
+| `aq_orders.employee_email` | Email karyawan saat pesanan dibuat |
+| `aq_orders.kpk_period` | Periode tagihan `YYYY-MM` untuk rekap HCD |
+| `aq_mst_payment_methods` baris `kpk` | Metode pembayaran KPK |
+
+**Alur singkat:**
+
+1. Member masuk `/checkout`, isi NIK (mis. `Y20140310004`) di kolom kode voucher.
+2. Sistem cek `hr_karyawan` (kontrak = 1) dan kuota 2 akun per NIK.
+3. Paket otomatis pindah ke **1 Bulan**; KPK jadi satu-satunya metode pembayaran.
+4. Member **mendeklarasikan hubungan** (diri sendiri / suami-istri / anak / orang tua /
+   saudara / keluarga lainnya). Nama tidak ditanyakan — admin memakai nama akun.
+5. Relasi berstatus **pending** sampai admin menyetujui di menu Karyawan & KPK.
+6. Setelah "Buat Pesanan", member dapat halaman berisi QR + data pendaftaran
+   (seperti bayar di tempat).
+7. Email notifikasi dikirim ke email karyawan di `mst_email_karyawan`
+   (kalau ada) sebagai proteksi penyalahgunaan NIK.
+8. Admin menyetujui relasi, lalu memverifikasi pembayaran seperti biasa.
+   **Verifikasi KPK diblokir selama relasi belum disetujui.**
+9. Pesanan masuk rekap bulanan.
+
+**Deklarasi hubungan (migration `0001_01_01_000030`):**
+
+Sistem **tidak lagi menebak** karyawan/keluarga dari urutan pendaftaran.
+Dulu akun pertama otomatis dicatat "karyawan", sehingga kalau istri mendaftar
+lebih dulu, dia tercatat sebagai karyawan. Sekarang member menyatakan sendiri.
+
+| Kolom `aq_employee_links` | Isi |
+|---|---|
+| `relation` | `self`, `spouse`, `child`, `parent`, `sibling`, `other` |
+| `status` | `pending`, `approved`, `rejected` |
+| `declared_name` | Nama akun AQWA (otomatis, bukan input member) |
+| `name_match` | `exact` / `similar` / `different` untuk `self`; `NULL` untuk keluarga |
+| `reviewed_at`, `reviewed_by`, `review_note` | Jejak persetujuan admin |
+
+Member **tidak** diminta mengisi nama. Admin memverifikasi memakai nama akun
+AQWA yang sudah ada. Untuk hubungan "diri sendiri", nama akun dibandingkan
+otomatis dengan `hr_karyawan.nama` sebagai sinyal tambahan.
+
+`name_match` hanya **alat bantu admin**, bukan keputusan otomatis. Untuk
+hubungan keluarga nilainya `NULL` ("Tidak relevan") karena nama keluarga
+pasti berbeda dari nama karyawan. Admin tetap yang menyetujui. Relasi yang
+ditolak **tidak** memakan kuota 2 akun.
+
+**Perpanjangan bulan berikutnya:**
+
+Member yang sudah punya akun tinggal buka **Member → KPK Karyawan** untuk
+melihat status relasinya, lalu klik **Perpanjang / Beli Paket**. Checkout
+dengan NIK yang sama tidak menambah kuota dan tidak mengulang deklarasi.
+Kalau relasinya masih pending, pesanan tetap bisa dibuat tapi menunggu
+persetujuan admin sebelum bisa diverifikasi.
+
+**Penting:** hanya pesanan berstatus **lunas** yang boleh dipotong dari gaji.
+Rekap menampilkan kolom Lunas dan Belum supaya HCD tidak salah potong.
+
 ### 6.2 Migrasi lama yang tabelnya sudah ada
 
 **Sudah diperbaiki di rilis ini.** Empat migrasi bawaan Laravel berikut

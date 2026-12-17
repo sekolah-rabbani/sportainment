@@ -95,6 +95,20 @@ class MemberController extends Controller
             'total_belanja' => (int) AqwaOrder::where('user_id', $user->id)->where('status', 'paid')->sum('total'),
         ];
 
+        // Data karyawan kalau akun ini terhubung ke NIK.
+        $employeeLink = \App\Models\Aqwa\AqwaEmployeeLink::where('user_id', $user->id)->first();
+        $employee = $employeeLink
+            ? (app(\App\Services\Aqwa\AqwaEmployeeService::class)->byNiks([$employeeLink->nik])[$employeeLink->nik] ?? null)
+            : null;
+
+        // Riwayat tagihan KPK (pesanan dengan NIK) untuk pemantauan bulanan.
+        $kpkOrders = AqwaOrder::with('plan')
+            ->where('user_id', $user->id)
+            ->whereNotNull('employee_nik')
+            ->orderByDesc('created_at')
+            ->limit(24)
+            ->get();
+
         return view('admin.aqwa.member.show', compact(
             'user',
             'memberships',
@@ -102,7 +116,10 @@ class MemberController extends Controller
             'attendances',
             'status',
             'statistik',
-            'documents'
+            'documents',
+            'employeeLink',
+            'employee',
+            'kpkOrders'
         ));
     }
 

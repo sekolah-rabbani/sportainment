@@ -2,6 +2,7 @@
 
 namespace App\Models\Aqwa;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -36,6 +37,10 @@ class AqwaOrder extends Model
         'status',
         'payment_type',
         'payment_method',
+        'employee_nik',
+        'employee_name',
+        'employee_email',
+        'kpk_period',
         'payment_channel',
         'tripay_reference',
         'checkout_url',
@@ -179,6 +184,34 @@ class AqwaOrder extends Model
     }
 
     /**
+     * Pesanan yang PERLU TINDAKAN admin sekarang:
+     * belum lunas DAN (sudah dikonfirmasi member ATAU tunai/KPK yang
+     * menunggu verifikasi di tempat).
+     *
+     * Dipakai bersama oleh badge sidebar dan halaman daftar pesanan supaya
+     * angkanya selalu sama.
+     */
+    public function scopeNeedsAdminAction(Builder $query): Builder
+    {
+        return $query->where('status', 'unpaid')
+            ->where(function ($q) {
+                $q->whereNotNull('claimed_paid_at')
+                    ->orWhereIn('payment_type', ['cash']);
+            });
+    }
+
+    /**
+     * Pesanan belum bayar yang member belum konfirmasi — admin belum bisa
+     * berbuat apa-apa selain menunggu.
+     */
+    public function scopeAwaitingMember(Builder $query): Builder
+    {
+        return $query->where('status', 'unpaid')
+            ->whereNull('claimed_paid_at')
+            ->where('payment_type', '!=', 'cash');
+    }
+
+    /**
      * Kode metode pembayaran, termasuk fallback ke meta untuk order lama.
      */
     public function getPaymentMethodCodeAttribute(): ?string
@@ -212,20 +245,51 @@ class AqwaOrder extends Model
         return $this->payment_type === 'cash';
     }
 
+    /**
+     * Pesanan dibayar lewat KPK (Kredit Pembelanjaan Karyawan).
+     *
+     * KPK memakai payment_type 'cash' (tanpa payment gateway) tapi metode
+     * 'kpk', jadi pengecekannya lewat kolom employee_nik.
+     */
+    public function getIsKpkAttribute(): bool
+    {
+        return $this->employee_nik !== null && $this->employee_nik !== '';
+    }
+
     public function getIsVisitAttribute(): bool
     {
         return (bool) ($this->plan?->is_visit);
     }
 
+    /**
+     * Label status pesanan.
+     *
+     * 'failed' dipakai untuk pesanan yang DITOLAK admin (bukan kegagalan
+     * sistem), jadi labelnya "Ditolak" supaya tidak menyesatkan.
+     */
     public function getStatusLabelAttribute(): string
     {
         return match ($this->status) {
             'unpaid' => 'Belum bayar',
             'paid' => 'Lunas',
-            'failed' => 'Gagal',
+            'failed' => 'Ditolak',
             'expired' => 'Kedaluwarsa',
             'refunded' => 'Dikembalikan',
-            default => ucfirst($this->status),
+            default => ucfirst((string) $this->status),
+        };
+    }
+
+    /**
+     * Varian badge untuk label di atas, supaya warna konsisten.
+     */
+    public function getStatusBadgeAttribute(): string
+    {
+        return match ($this->status) {
+            'paid' => 'aq-badge-ok',
+            'unpaid' => 'aq-badge-warn',
+            'failed' => 'aq-badge-danger',
+            'refunded' => 'aq-badge-danger',
+            default => 'aq-badge-muted',
         };
     }
 
@@ -247,6 +311,10 @@ class AqwaOrder extends Model
      */
     public function getPaymentMethodLabelAttribute(): string
     {
+        if ($this->is_kpk) {
+            return 'KPK (Kredit Pembelanjaan Karyawan)';
+        }
+
         if ($this->payment_type === 'cash') {
             return 'Bayar di tempat';
         }

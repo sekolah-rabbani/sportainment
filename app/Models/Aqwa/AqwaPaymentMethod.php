@@ -51,6 +51,7 @@ class AqwaPaymentMethod extends Model
             'bank_transfer' => 'Transfer Bank',
             'qris' => 'QRIS',
             'cash' => 'Bayar di Tempat',
+            'kpk' => 'KPK',
             'ewallet' => 'E-Wallet',
             default => ucfirst(str_replace('_', ' ', (string) $this->type)),
         };

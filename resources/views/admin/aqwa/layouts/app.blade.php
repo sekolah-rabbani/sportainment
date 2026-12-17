@@ -66,8 +66,11 @@
             @if ($can('aqwa.order'))
                 <a href="{{ route('admin.aqwa.order.index') }}" class="{{ request()->routeIs('admin.aqwa.order.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-receipt"></i> Pesanan
-                    @if (($navPendingOrder ?? 0) > 0)
-                        <span class="badge-count">{{ $navPendingOrder }}</span>
+                    @if (($navUnpaidOrder ?? 0) > 0)
+                        {{-- Angka besar: total belum bayar. Angka kecil: yang perlu tindakan. --}}
+                        <span class="badge-count" title="{{ $navUnpaidOrder }} belum bayar, {{ $navPendingOrder ?? 0 }} perlu tindakan">
+                            {{ $navUnpaidOrder }}@if (($navPendingOrder ?? 0) > 0)<span style="opacity:.65;font-size:9px">/{{ $navPendingOrder }}</span>@endif
+                        </span>
                     @endif
                 </a>
             @endif
@@ -76,6 +79,17 @@
                 <span class="adm-nav-label">Pelanggan</span>
                 <a href="{{ route('admin.aqwa.member.index') }}" class="{{ request()->routeIs('admin.aqwa.member.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-users"></i> Member
+                </a>
+            @endif
+            @if ($can('aqwa.employee'))
+                <a href="{{ route('admin.aqwa.employee.index') }}" class="{{ request()->routeIs('admin.aqwa.employee.index') || request()->routeIs('admin.aqwa.employee.recap') ? 'active' : '' }}">
+                    <i class="fa-solid fa-id-card"></i> Karyawan &amp; KPK
+                    @if (($navPendingEmployee ?? 0) > 0)
+                        <span class="badge-count">{{ $navPendingEmployee }}</span>
+                    @endif
+                </a>
+                <a href="{{ route('admin.aqwa.employee.linked') }}" class="{{ request()->routeIs('admin.aqwa.employee.linked') ? 'active' : '' }}">
+                    <i class="fa-solid fa-list-check"></i> Akun Terikat NIK
                 </a>
             @endif
 
@@ -122,8 +136,7 @@
 
             @if ($can('aqwa.referral') || $can('aqwa.telegram'))
                 <span class="adm-nav-label">Pengaturan</span>
-            @endif
-            @if ($can('aqwa.referral'))
+            @endif            @if ($can('aqwa.referral'))
                 <a href="{{ route('admin.aqwa.referral.index') }}" class="{{ request()->routeIs('admin.aqwa.referral.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-user-group"></i> Referral &amp; Voucher
                 </a>
@@ -131,6 +144,12 @@
             @if ($can('aqwa.telegram'))
                 <a href="{{ route('admin.aqwa.telegram.index') }}" class="{{ request()->routeIs('admin.aqwa.telegram.*') ? 'active' : '' }}">
                     <i class="fa-brands fa-telegram"></i> Notifikasi Telegram
+                </a>
+                <a href="{{ route('admin.aqwa.email.index') }}" class="{{ request()->routeIs('admin.aqwa.email.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-envelope"></i> Log Email
+                    @if (($navFailedEmail ?? 0) > 0)
+                        <span class="badge-count">{{ $navFailedEmail }}</span>
+                    @endif
                 </a>
             @endif
         </nav>
