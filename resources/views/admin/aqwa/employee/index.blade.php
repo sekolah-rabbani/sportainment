@@ -218,7 +218,7 @@
                   <th>Hubungan</th>
                   <th>Status</th>
                   <th>Kode member</th>
-                  <th>Terhubung sejak</th>
+                  <th>Membership terakhir</th>
                   <th></th>
                 </tr>
               </thead>
@@ -249,9 +249,32 @@
                         <span style="color:var(--muted)">—</span>
                       @endif
                     </td>
-                    <td class="num">{{ $link->created_at?->translatedFormat('d M Y') }}</td>
+                    <td class="num">
+                      @php $ms = $membershipByUser[$link->user_id] ?? null; @endphp
+                      @if ($ms)
+                        <div style="font-size:11.5px;line-height:1.5">
+                          {{ $ms->ends_at->translatedFormat('d M Y') }}
+                          <span class="aq-badge {{ $ms->status_badge }}" style="font-size:9.5px">
+                            {{ $ms->status_label }}
+                          </span>
+                        </div>
+                        <div style="font-size:10.5px;color:var(--muted)">
+                          {{ $ms->plan?->name ?? '—' }}
+                          @if ($ms->source === 'admin') &middot; dibuat admin @endif
+                        </div>
+                      @else
+                        <span style="color:var(--muted)">Belum ada</span>
+                      @endif
+                    </td>
                     <td>
-                      <details id="relasi-{{ $link->id }}">
+                      <div style="display:flex;gap:6px;align-items:flex-start">
+                        @if ($ms)
+                          <a href="{{ route('admin.aqwa.membership.show', $ms->id) }}"
+                             class="adm-btn adm-btn-primary adm-btn-sm" title="Perpanjang membership">
+                            <i class="fa-solid fa-rotate"></i>
+                          </a>
+                        @endif
+                        <details id="relasi-{{ $link->id }}">
                         <summary class="adm-btn adm-btn-ghost adm-btn-sm" style="cursor:pointer;list-style:none">
                           <i class="fa-solid fa-pen"></i>
                         </summary>
@@ -296,7 +319,8 @@
                             <i class="fa-solid fa-floppy-disk"></i> Simpan
                           </button>
                         </form>
-                      </details>
+                        </details>
+                      </div>
                     </td>
                   </tr>
                 @endforeach

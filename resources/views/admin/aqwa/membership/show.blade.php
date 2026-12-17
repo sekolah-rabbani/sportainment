@@ -139,9 +139,89 @@
   </div>
 
   <div>
-    {{-- PERPANJANG --}}
+    {{-- PERPANJANG (buat pesanan untuk member) --}}
     <div class="adm-card" style="margin-bottom:16px">
-      <div class="adm-card-head"><h3>Perpanjang</h3></div>
+      <div class="adm-card-head">
+        <h3>Perpanjang</h3>
+        <span class="aq-badge aq-badge-muted">Member membayar sendiri</span>
+      </div>
+
+      <p style="font-size:11.5px;line-height:1.6;color:var(--muted);margin:0 0 12px">
+        Membuat <strong>pesanan perpanjangan</strong> yang muncul di akun member.
+        Member menyelesaikan pembayaran sendiri, lalu admin verifikasi seperti biasa.
+        Nomor member tidak berubah.
+      </p>
+
+      <form method="POST" action="{{ route('admin.aqwa.membership.renew', $membership->id) }}">
+        @csrf
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+              Paket
+            </label>
+            <select name="plan_id" required
+                    style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+              @foreach ($plans as $plan)
+                <option value="{{ $plan->id }}" @selected((int) $plan->duration_months === 1)>
+                  {{ $plan->name }} — {{ $plan->duration_label }}
+                </option>
+              @endforeach
+            </select>
+          </div>
+
+          <div>
+            <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+              Metode pembayaran
+            </label>
+            <select name="method" required
+                    style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+              <option value="kpk">KPK (Kredit Pembelanjaan Karyawan)</option>
+              <option value="cash">Bayar di Tempat (tunai)</option>
+              <option value="manual">Transfer Manual</option>
+            </select>
+            <p style="margin:6px 0 0;font-size:11px;line-height:1.5;color:var(--muted)">
+              KPK hanya untuk paket 1 Bulan dan akun yang relasi NIK-nya sudah disetujui.
+            </p>
+          </div>
+
+          <div>
+            <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+              Catatan untuk member <em style="font-weight:600;text-transform:none;letter-spacing:0">(opsional)</em>
+            </label>
+            <input type="text" name="note" maxlength="500" placeholder="Mis. perpanjangan KPK Februari"
+                   style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+          </div>
+
+          <label style="display:flex;align-items:flex-start;gap:9px;font-size:12px;cursor:pointer;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff">
+            <input type="checkbox" name="activate_now" value="1" style="margin-top:2px">
+            <span>
+              <strong style="display:block">Langsung aktifkan sekarang</strong>
+              <small style="color:var(--muted);font-size:11px">
+                Pakai kalau pembayaran sudah pasti (mis. KPK sudah disetujui HCD).
+                Kalau tidak dicentang, member membayar sendiri dulu.
+              </small>
+            </span>
+          </label>
+
+          <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" style="justify-content:center">
+            <i class="fa-solid fa-plus"></i> Buat perpanjangan
+          </button>
+        </div>
+      </form>
+    </div>
+
+    {{-- PERPANJANG LANGSUNG (tanpa pesanan) --}}
+    <div class="adm-card" style="margin-bottom:16px">
+      <div class="adm-card-head">
+        <h3>Perpanjang langsung</h3>
+        <span class="aq-badge aq-badge-warn">Tanpa pesanan</span>
+      </div>
+
+      <p style="font-size:11.5px;line-height:1.6;color:var(--muted);margin:0 0 12px">
+        Menambah masa aktif tanpa membuat pesanan. Dipakai untuk koreksi data.
+        Periode tidak boleh beririsan dengan membership lain.
+      </p>
 
       <form method="POST" action="{{ route('admin.aqwa.membership.extend', $membership->id) }}">
         @csrf
@@ -165,13 +245,13 @@
             </label>
             <select name="mode" required
                     style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
-              <option value="stack">Setelah membership lama habis</option>
+              <option value="stack">Setelah membership terakhir habis</option>
               <option value="now">Mulai hari ini</option>
             </select>
           </div>
 
-          <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm" style="justify-content:center">
-            <i class="fa-solid fa-plus"></i> Perpanjang
+          <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm" style="justify-content:center">
+            <i class="fa-solid fa-plus"></i> Perpanjang langsung
           </button>
         </div>
       </form>

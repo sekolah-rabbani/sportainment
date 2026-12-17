@@ -107,7 +107,66 @@ class MembershipController extends Controller
     }
 
     /**
-     * Perpanjang membership. Aturan: mulai setelah yang lama habis (stacking).
+     * Buat pesanan perpanjangan (termasuk KPK) untuk seorang member.
+     *
+     * Pesanan dibuat berstatus belum dibayar supaya MEMBER bisa melihat dan
+     * menyelesaikan pembayaran di akunnya. Membership baru aktif setelah
+     * pembayaran diverifikasi.
+     */
+    public function renew(Request $request, int $id)
+    {
+        $membership = AqwaMembership::with('user')->findOrFail($id);
+
+        $data = $request->validate([
+            'plan_id' => ['required', 'integer', 'exists:aq_mst_plans,id'],
+            'method' => ['required', 'in:kpk,cash,manual'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'activate_now' => ['nullable', 'boolean'],
+        ], [
+            'plan_id.required' => 'Pilih paket perpanjangan.',
+            'method.required' => 'Pilih metode pembayaran.',
+        ]);
+
+        $plan = AqwaPlan::findOrFail($data['plan_id']);
+        $user = $membership->user;
+
+        if (! $user) {
+            return back()->with('error', 'Member untuk membership ini tidak ditemukan.');
+        }
+
+        $result = app(\App\Services\Aqwa\AqwaRenewalService::class)
+            ->createOrder($user, $plan, $data['method'], $data['note'] ?? null);
+
+        if (! $result['ok']) {
+            return back()->with('error', $result['message']);
+        }
+
+        $order = $result['order'];
+
+        // Admin boleh langsung mengaktifkan (mis. KPK sudah disetujui HCD).
+        if ($request->boolean('activate_now')) {
+            $activate = app(\App\Services\Aqwa\AqwaRenewalService::class)
+                ->activate($order, null, auth()->user()?->email);
+
+            return back()->with(
+                $activate['ok'] ? 'success' : 'error',
+                $activate['message']
+            );
+        }
+
+        return back()->with('success', $result['message']);
+    }
+
+    /**
+     * Perpanjang membership.
+     *
+     * Aturan:
+     *  - Nomor member SELALU memakai kode permanen milik user (tidak pernah
+     *    membuat kode baru), supaya ID member tidak berubah selamanya.
+     *  - Tanggal tidak boleh beririsan dengan membership lain milik user yang
+     *    sama. Kalau beririsan, perpanjangan ditolak.
+     *  - mode 'stack' = mulai setelah membership terakhir habis.
+     *    mode 'now'   = mulai hari ini (hanya kalau tidak beririsan).
      */
     public function extend(Request $request, int $id)
     {
@@ -130,25 +189,56 @@ class MembershipController extends Controller
         $days = $plan->duration_days;
         $today = $this->attendance->now()->startOfDay();
 
-        if ($data['mode'] === 'stack' && $membership->ends_at->gte($today)) {
-            $start = $membership->ends_at->copy()->addDay();
+        // Titik akhir membership terjauh milik user ini (selain yang dibatalkan).
+        $lastEnd = AqwaMembership::where('user_id', $membership->user_id)
+            ->where('status', '!=', 'cancelled')
+            ->max('ends_at');
+
+        $lastEnd = $lastEnd ? \Carbon\Carbon::parse($lastEnd, 'Asia/Jakarta')->startOfDay() : null;
+
+        if ($data['mode'] === 'stack') {
+            // Selalu menempel setelah membership terjauh, supaya tidak pernah
+            // beririsan walau admin memilih baris yang bukan yang terakhir.
+            $start = $lastEnd && $lastEnd->gte($today)
+                ? $lastEnd->copy()->addDay()
+                : $today->copy();
         } else {
             $start = $today->copy();
         }
 
         $end = $start->copy()->addDays($days - 1);
 
+        // Tolak kalau beririsan dengan membership lain.
+        $bentrok = AqwaMembership::where('user_id', $membership->user_id)
+            ->where('status', '!=', 'cancelled')
+            ->whereDate('starts_at', '<=', $end->toDateString())
+            ->whereDate('ends_at', '>=', $start->toDateString())
+            ->first();
+
+        if ($bentrok) {
+            return back()->with('error', 'Tidak bisa: periode '.$start->format('d M Y')
+                .' – '.$end->format('d M Y').' beririsan dengan membership '
+                .$bentrok->member_code.' ('.$bentrok->starts_at->format('d M Y')
+                .' – '.$bentrok->ends_at->format('d M Y').'). '
+                .'Pakai mode "Setelah membership terakhir" atau ubah tanggalnya.');
+        }
+
+        // Nomor member permanen: jangan pernah membuat kode baru di sini.
+        $memberCode = $membership->user?->permanentMemberCode() ?? $membership->member_code;
+
         AqwaMembership::create([
             'user_id' => $membership->user_id,
             'plan_id' => $plan->id,
-            'member_code' => \App\Support\MemberCode::generate($membership->user?->gender),
+            'member_code' => $memberCode,
             'starts_at' => $start->toDateString(),
             'ends_at' => $end->toDateString(),
             'duration_days' => $days,
             'status' => 'active',
         ]);
 
-        return back()->with('success', 'Membership diperpanjang: '.$plan->name.' ('.$start->format('d M Y').' – '.$end->format('d M Y').').');
+        return back()->with('success', 'Membership diperpanjang: '.$plan->name
+            .' ('.$start->format('d M Y').' – '.$end->format('d M Y').').'
+            .' Nomor member tetap '.$memberCode.'.');
     }
 
     public function updateStatus(Request $request, int $id)

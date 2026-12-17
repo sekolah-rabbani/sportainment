@@ -112,6 +112,28 @@ class EmployeeController extends Controller
             ->orderBy('created_at')
             ->get();
 
+        // Ringkasan perpanjangan: untuk setiap akun yang terhubung ke NIK,
+        // tampilkan membership terakhir supaya admin tahu siapa yang perlu
+        // diperpanjang bulan depan (dan siapa yang tidak).
+        $linkedUserIds = AqwaEmployeeLink::pluck('user_id')->all();
+
+        $membershipByUser = \App\Models\Aqwa\AqwaMembership::query()
+            ->whereIn('user_id', $linkedUserIds)
+            ->where('status', '!=', 'cancelled')
+            ->orderByDesc('ends_at')
+            ->get()
+            ->groupBy('user_id')
+            ->map(fn ($rows) => $rows->first());
+
+        // Pesanan perpanjangan yang belum dibayar (dibuat admin).
+        $renewalPending = AqwaOrder::with('user', 'plan')
+            ->where('status', 'unpaid')
+            ->whereNotNull('employee_nik')
+            ->where('meta->created_by_admin', true)
+            ->orderByDesc('created_at')
+            ->limit(20)
+            ->get();
+
         return view('admin.aqwa.employee.index', [
             'grouped' => $grouped,
             'links' => $links,
@@ -119,6 +141,8 @@ class EmployeeController extends Controller
             'pending' => $pending,
             'blocked' => $blocked,
             'pendingLinks' => $pendingLinks,
+            'membershipByUser' => $membershipByUser,
+            'renewalPending' => $renewalPending,
             'period' => $this->currentPeriod(),
         ]);
     }

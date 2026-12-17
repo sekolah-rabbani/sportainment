@@ -112,6 +112,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('membership', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'index'])->middleware('can.aqwa:aqwa.membership')->name('membership.index');
         Route::get('membership/{id}', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'show'])->name('membership.show');
         Route::post('membership/{id}/perpanjang', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'extend'])->name('membership.extend');
+        Route::post('membership/{id}/perpanjang-kpk', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'renew'])->name('membership.renew');
         Route::put('membership/{id}/status', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'updateStatus'])->name('membership.status');
 
         // Pesanan & pembayaran
