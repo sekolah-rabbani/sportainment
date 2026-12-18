@@ -93,6 +93,17 @@
                     <i class="fa-solid fa-list-check"></i> Akun Terikat NIK
                 </a>
             @endif
+            @if ($can('aqwa.pt'))
+                <a href="{{ route('admin.aqwa.trainer.index') }}" class="{{ request()->routeIs('admin.aqwa.trainer.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-user-tie"></i> Personal Trainer
+                </a>
+                <a href="{{ route('admin.aqwa.pt.index') }}" class="{{ request()->routeIs('admin.aqwa.pt.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-clipboard-list"></i> Paket PT
+                    @if (($navPendingPt ?? 0) > 0)
+                        <span class="badge-count">{{ $navPendingPt }}</span>
+                    @endif
+                </a>
+            @endif
 
             @if ($can('aqwa.plan') || $can('aqwa.voucher'))
                 <span class="adm-nav-label">Penjualan</span>

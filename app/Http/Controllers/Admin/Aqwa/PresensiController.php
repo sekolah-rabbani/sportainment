@@ -52,14 +52,54 @@ class PresensiController extends Controller
             'selesai' => AqwaAttendance::whereDate('date', $today)->whereNotNull('checked_out_at')->count(),
         ];
 
+        // Sesi Personal Trainer hari ini (presensi terpisah dari presensi gym).
+        $ptSessions = \App\Models\Aqwa\AqwaPtSession::with(['user', 'trainer', 'package'])
+            ->whereDate('session_date', $today)
+            ->whereIn('status', [
+                \App\Models\Aqwa\AqwaPtSession::STATUS_SCHEDULED,
+                \App\Models\Aqwa\AqwaPtSession::STATUS_ONGOING,
+                \App\Models\Aqwa\AqwaPtSession::STATUS_DONE,
+            ])
+            ->orderBy('start_time')
+            ->get();
+
         return view('admin.aqwa.presensi.index', compact(
             'now',
             'hasil',
             'status',
             'riwayat',
             'diDalam',
-            'ringkasan'
+            'ringkasan',
+            'ptSessions'
         ));
+    }
+
+    /**
+     * Check-in sesi Personal Trainer.
+     */
+    public function ptCheckIn(int $sessionId)
+    {
+        $session = \App\Models\Aqwa\AqwaPtSession::findOrFail($sessionId);
+
+        $result = app(\App\Services\Aqwa\AqwaPtService::class)
+            ->checkIn($session, auth()->user()?->name);
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    /**
+     * Check-out sesi Personal Trainer (sesi dihitung selesai).
+     */
+    public function ptCheckOut(Request $request, int $sessionId)
+    {
+        $session = \App\Models\Aqwa\AqwaPtSession::findOrFail($sessionId);
+
+        $note = (string) $request->input('trainer_note', '');
+
+        $result = app(\App\Services\Aqwa\AqwaPtService::class)
+            ->checkOut($session, auth()->user()?->name, $note !== '' ? $note : null);
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
     /**

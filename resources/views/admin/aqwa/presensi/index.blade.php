@@ -261,13 +261,77 @@
   </div>
 </div>
 
+{{-- PRESENSI SESI PERSONAL TRAINER --}}
+@if (isset($ptSessions) && $ptSessions->count())
+  <div class="adm-card" style="margin-bottom:16px">
+    <div class="adm-card-head">
+      <h3>Presensi Sesi Personal Trainer</h3>
+      <small>{{ $ptSessions->count() }} sesi hari ini</small>
+    </div>
+
+    <div class="aq-table-wrap">
+      <table class="aq-table">
+        <thead>
+          <tr>
+            <th>Jam</th>
+            <th>Member</th>
+            <th>PT</th>
+            <th>Paket</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach ($ptSessions as $s)
+            <tr>
+              <td class="num">{{ $s->time_range_label }}</td>
+              <td>
+                <div class="strong">{{ $s->user?->name ?? '—' }}</div>
+                <div style="font-size:11px;color:var(--muted)">{{ $s->user?->phone ?? '' }}</div>
+              </td>
+              <td>{{ $s->trainer?->name ?? '—' }}</td>
+              <td style="font-size:11.5px">
+                {{ $s->package?->package_name ?? '—' }}
+                <div style="color:var(--muted)">Sesi #{{ $s->session_no }}</div>
+              </td>
+              <td>
+                <span class="aq-badge aq-badge-{{ $s->status_badge }}">{{ $s->status_label }}</span>
+                @if ($s->checked_in_at)
+                  <div style="font-size:11px;color:var(--muted)">In {{ $s->checked_in_at->format('H:i') }}</div>
+                @endif
+                @if ($s->checked_out_at)
+                  <div style="font-size:11px;color:var(--muted)">Out {{ $s->checked_out_at->format('H:i') }}</div>
+                @endif
+              </td>
+              <td style="white-space:nowrap">
+                @if ($s->status === 'scheduled')
+                  <form method="POST" action="{{ route('admin.aqwa.presensi.pt.checkIn', $s->id) }}" style="display:inline">
+                    @csrf
+                    <button class="adm-btn adm-btn-primary adm-btn-sm" type="submit">Check-in</button>
+                  </form>
+                @elseif ($s->status === 'ongoing')
+                  <form method="POST" action="{{ route('admin.aqwa.presensi.pt.checkOut', $s->id) }}" style="display:inline">
+                    @csrf
+                    <button class="adm-btn adm-btn-primary adm-btn-sm" type="submit">Check-out</button>
+                  </form>
+                @else
+                  <span style="font-size:11.5px;color:var(--muted)">Selesai</span>
+                @endif
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+@endif
+
 {{-- RIWAYAT HARI INI --}}
 <div class="adm-card">
   <div class="adm-card-head">
     <h3>Presensi hari ini</h3>
     <small>{{ $riwayat->count() }} catatan</small>
   </div>
-
   @if ($riwayat->count())
     <div class="aq-table-wrap">
       <table class="aq-table">

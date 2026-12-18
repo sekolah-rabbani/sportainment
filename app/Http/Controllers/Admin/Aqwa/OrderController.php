@@ -240,8 +240,13 @@ class OrderController extends Controller
             $order->update($update);
 
             if ($activateNow) {
-                if ($order->plan && ! $order->plan->is_visit) {
+                if ($order->plan && ! $order->plan->is_visit && ! $order->plan->is_pt) {
                     $this->activateMembership($order, $paymentDate);
+                }
+
+                // Paket Personal Trainer (kalau order menyertakan PT).
+                if ($order->has_pt) {
+                    app(\App\Services\Aqwa\AqwaPtService::class)->createFromOrder($order, $paymentDate);
                 }
 
                 app(\App\Services\Aqwa\AqwaMemberDocumentService::class)->recordForOrder($order, $paymentDate);

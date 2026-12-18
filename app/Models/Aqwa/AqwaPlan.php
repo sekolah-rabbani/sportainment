@@ -19,6 +19,9 @@ class AqwaPlan extends Model
         'type',
         'name',
         'duration_months',
+        'session_count',
+        'validity_months',
+        'session_duration_minutes',
         'price_unit',
         'price',
         'promo_price',
@@ -46,6 +49,9 @@ class AqwaPlan extends Model
             'promo_starts_at' => 'datetime',
             'promo_ends_at' => 'datetime',
             'duration_months' => 'integer',
+            'session_count' => 'integer',
+            'validity_months' => 'integer',
+            'session_duration_minutes' => 'integer',
             'sort_order' => 'integer',
         ];
     }
@@ -65,6 +71,11 @@ class AqwaPlan extends Model
         return $query->where('type', 'visit');
     }
 
+    public function scopePt(Builder $query): Builder
+    {
+        return $query->where('type', 'pt');
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(AqwaOrder::class, 'plan_id');
@@ -80,6 +91,11 @@ class AqwaPlan extends Model
         return $this->type === 'visit';
     }
 
+    public function getIsPtAttribute(): bool
+    {
+        return $this->type === 'pt';
+    }
+
     /**
      * Durasi dalam hari. 1 bulan = 30 hari.
      */
@@ -87,6 +103,10 @@ class AqwaPlan extends Model
     {
         if ($this->is_visit) {
             return 1;
+        }
+
+        if ($this->is_pt) {
+            return max(1, (int) $this->validity_months) * 30;
         }
 
         return max(1, (int) $this->duration_months) * 30;
@@ -98,7 +118,23 @@ class AqwaPlan extends Model
             return '1 kunjungan';
         }
 
+        if ($this->is_pt) {
+            return $this->session_count.' sesi · maks. '.$this->validity_months.' bulan';
+        }
+
         return $this->duration_months.' bulan ('.$this->duration_days.' hari)';
+    }
+
+    /**
+     * Harga per sesi untuk paket PT.
+     */
+    public function getPricePerSessionAttribute(): int
+    {
+        if (! $this->is_pt || ! $this->session_count) {
+            return $this->effective_price;
+        }
+
+        return (int) round($this->effective_price / $this->session_count);
     }
 
     public function getIsPromoActiveAttribute(): bool

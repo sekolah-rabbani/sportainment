@@ -265,6 +265,135 @@ class AqwaAdminNotifier
     }
 
     /* ==================================================================
+     | PERSONAL TRAINER
+     | ================================================================== */
+
+    protected function ptUrl(): string
+    {
+        return $this->baseUrl().'/member/personal-trainer';
+    }
+
+    /**
+     * PT sudah di-assign ke paket member.
+     */
+    public function ptAssigned(\App\Models\Aqwa\AqwaPtPackage $package): bool
+    {
+        $package->loadMissing('user', 'trainer');
+
+        if (! $package->user) {
+            return false;
+        }
+
+        $trainer = $package->trainer;
+
+        $rows = [
+            ['label' => 'Paket', 'value' => (string) $package->package_name],
+            ['label' => 'Sesi', 'value' => $package->total_sessions.' sesi'],
+            ['label' => 'Masa berlaku', 'value' => $package->starts_at?->translatedFormat('d M Y')
+                .' - '.$package->expires_at?->translatedFormat('d M Y')],
+        ];
+
+        if ($trainer) {
+            $rows[] = ['label' => 'Personal Trainer', 'value' => (string) $trainer->name];
+            $rows[] = ['label' => 'Kontak PT', 'value' => (string) ($trainer->whatsapp ?? '-')];
+        }
+
+        return $this->send($package->user, 'pt-assigned', [
+            'title' => 'Personal Trainer kamu sudah ditugaskan',
+            'intro' => 'admin sudah memilih Personal Trainer untuk paket PT kamu. Silakan hubungi PT untuk menyepakati jadwal sesi.',
+            'rows' => $rows,
+            'actionLabel' => 'Lihat Personal Trainer',
+            'actionUrl' => $this->ptUrl(),
+            'tone' => 'success',
+        ]);
+    }
+
+    /**
+     * Sesi PT baru dijadwalkan.
+     */
+    public function ptSessionScheduled(\App\Models\Aqwa\AqwaPtSession $session): bool
+    {
+        $session->loadMissing('user', 'trainer', 'package');
+
+        if (! $session->user) {
+            return false;
+        }
+
+        $rows = [
+            ['label' => 'Paket', 'value' => (string) ($session->package?->package_name ?? '-')],
+            ['label' => 'Sesi', 'value' => '#'.$session->session_no.' dari '.($session->package?->total_sessions ?? '-')],
+            ['label' => 'Tanggal', 'value' => $session->session_date?->translatedFormat('l, d F Y')],
+            ['label' => 'Jam', 'value' => $session->time_range_label],
+        ];
+
+        if ($session->trainer) {
+            $rows[] = ['label' => 'Personal Trainer', 'value' => (string) $session->trainer->name];
+        }
+
+        return $this->send($session->user, 'pt-session-scheduled', [
+            'title' => 'Jadwal sesi Personal Trainer',
+            'intro' => 'sesi Personal Trainer kamu sudah dijadwalkan.',
+            'rows' => $rows,
+            'note' => $session->note,
+            'actionLabel' => 'Lihat jadwal PT',
+            'actionUrl' => $this->ptUrl(),
+            'tone' => 'info',
+        ]);
+    }
+
+    /**
+     * Sesi PT dijadwalkan ulang.
+     */
+    public function ptSessionRescheduled(\App\Models\Aqwa\AqwaPtSession $session): bool
+    {
+        $session->loadMissing('user', 'trainer', 'package');
+
+        if (! $session->user) {
+            return false;
+        }
+
+        return $this->send($session->user, 'pt-session-rescheduled', [
+            'title' => 'Jadwal sesi PT diubah',
+            'intro' => 'jadwal sesi Personal Trainer kamu diubah. Mohon periksa detail terbaru.',
+            'rows' => [
+                ['label' => 'Sesi', 'value' => '#'.$session->session_no],
+                ['label' => 'Tanggal baru', 'value' => $session->session_date?->translatedFormat('l, d F Y')],
+                ['label' => 'Jam baru', 'value' => $session->time_range_label],
+                ['label' => 'Personal Trainer', 'value' => (string) ($session->trainer?->name ?? '-')],
+            ],
+            'actionLabel' => 'Lihat jadwal PT',
+            'actionUrl' => $this->ptUrl(),
+            'tone' => 'info',
+        ]);
+    }
+
+    /**
+     * Sesi PT dibatalkan.
+     */
+    public function ptSessionCancelled(\App\Models\Aqwa\AqwaPtSession $session, ?string $reason = null): bool
+    {
+        $session->loadMissing('user', 'trainer');
+
+        if (! $session->user) {
+            return false;
+        }
+
+        return $this->send($session->user, 'pt-session-cancelled', [
+            'title' => 'Sesi PT dibatalkan',
+            'intro' => 'sesi Personal Trainer berikut dibatalkan.',
+            'rows' => [
+                ['label' => 'Sesi', 'value' => '#'.$session->session_no],
+                ['label' => 'Tanggal', 'value' => $session->session_date?->translatedFormat('l, d F Y')],
+                ['label' => 'Jam', 'value' => $session->time_range_label],
+            ],
+            'note' => $reason,
+            'actionLabel' => 'Lihat jadwal PT',
+            'actionUrl' => $this->ptUrl(),
+            'tone' => 'danger',
+        ]);
+    }
+
+    /* ==================================================================
      | KIRIM ULANG
      | ================================================================== */
 
@@ -299,6 +428,18 @@ class AqwaAdminNotifier
             'admin-membership-status' => $membership ? $this->membershipStatusChanged($membership, (string) $membership->status) : false,
             'admin-relation-approved' => $link ? $this->relationApproved($link, $link->review_note) : false,
             'admin-relation-rejected' => $link ? $this->relationRejected($link, $link->review_note) : false,
+            'admin-pt-assigned' => ($ptPackage = \App\Models\Aqwa\AqwaPtPackage::with('user', 'trainer')
+                ->where('user_id', $user->id)->orderByDesc('id')->first())
+                ? $this->ptAssigned($ptPackage) : false,
+            'admin-pt-session-scheduled' => ($ptSession = \App\Models\Aqwa\AqwaPtSession::with('user', 'trainer', 'package')
+                ->where('user_id', $user->id)->orderByDesc('id')->first())
+                ? $this->ptSessionScheduled($ptSession) : false,
+            'admin-pt-session-rescheduled' => ($ptSession = \App\Models\Aqwa\AqwaPtSession::with('user', 'trainer', 'package')
+                ->where('user_id', $user->id)->orderByDesc('id')->first())
+                ? $this->ptSessionRescheduled($ptSession) : false,
+            'admin-pt-session-cancelled' => ($ptSession = \App\Models\Aqwa\AqwaPtSession::with('user', 'trainer')
+                ->where('user_id', $user->id)->orderByDesc('id')->first())
+                ? $this->ptSessionCancelled($ptSession) : false,
             default => false,
         };
     }
