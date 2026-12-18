@@ -227,6 +227,21 @@ class PtPackageController extends Controller
     }
 
     /**
+     * Koreksi sesi yang sudah selesai / tidak hadir (salah tekan).
+     */
+    public function reopenSession(Request $request, int $id, int $sessionId)
+    {
+        $package = AqwaPtPackage::findOrFail($id);
+        $session = AqwaPtSession::where('pt_package_id', $package->id)->findOrFail($sessionId);
+
+        $reason = (string) $request->input('reason', '');
+
+        $result = $this->pt->reopenSession($session, $reason !== '' ? $reason : null);
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    /**
      * Batalkan paket PT (mis. salah assign / member batal).
      */
     public function cancel(Request $request, int $id)

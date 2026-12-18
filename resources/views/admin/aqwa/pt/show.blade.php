@@ -165,6 +165,17 @@
                     <button class="adm-btn adm-btn-ghost adm-btn-sm" type="submit">Tidak hadir</button>
                   </form>
                 @endif
+
+                @if (in_array($s->status, ['done', 'missed'], true))
+                  <form method="POST" action="{{ route('admin.aqwa.pt.session.reopen', [$package->id, $s->id]) }}"
+                        style="display:inline"
+                        data-confirm="Kembalikan sesi ini ke status terjadwal? Kuota paket akan dihitung ulang.">
+                    @csrf
+                    <button class="adm-btn adm-btn-ghost adm-btn-sm" type="submit" title="Koreksi kalau salah tekan">
+                      Koreksi
+                    </button>
+                  </form>
+                @endif
               </td>
             </tr>
           @endforeach
@@ -223,6 +234,20 @@
             Harus di dalam masa berlaku dan sesuai jadwal
             {{ $package->user?->gender === 'ikhwan' ? 'tanggal ganjil (laki-laki)' : 'tanggal genap (perempuan)' }}.
           </p>
+        </div>
+
+        @php
+          $hoursInfo = app(\App\Services\Aqwa\AqwaOperatingHoursService::class)->forDate(now('Asia/Jakarta'));
+        @endphp
+        <div style="padding:10px 12px;border-radius:10px;background:rgba(39,58,87,.05);font-size:11.5px;line-height:1.6;color:var(--muted)">
+          <strong style="color:var(--ink)">Jam operasional hari ini:</strong>
+          @if ($hoursInfo['is_closed'])
+            <span style="color:var(--danger)">Gym tutup{{ $hoursInfo['note'] ? ' — '.$hoursInfo['note'] : '' }}</span>
+          @else
+            {{ str_replace(':', '.', $hoursInfo['open']) }} – {{ str_replace(':', '.', $hoursInfo['close']) }}
+            ({{ $hoursInfo['label'] }})
+          @endif
+          <br>Jam sesi harus di dalam jam operasional gym.
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
