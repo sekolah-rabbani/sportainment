@@ -150,8 +150,18 @@
               </td>
               <td style="white-space:nowrap">
                 @if (in_array($s->status, ['scheduled', 'ongoing'], true))
-                  <button class="adm-btn adm-btn-ghost adm-btn-sm" type="button"
-                          data-modal-open="modalReschedule{{ $s->id }}">Ubah</button>
+                  @php $canReschedule = app(\App\Services\Aqwa\AqwaPtService::class)->canReschedule($s); @endphp
+
+                  @if ($canReschedule)
+                    <button class="adm-btn adm-btn-ghost adm-btn-sm" type="button"
+                            data-modal-open="modalReschedule{{ $s->id }}">Ubah</button>
+                  @else
+                    <span class="adm-btn adm-btn-ghost adm-btn-sm" style="opacity:.5;cursor:not-allowed"
+                          title="Jadwal terkunci: perubahan hanya bisa paling lambat 24 jam sebelum sesi dimulai">
+                      Terkunci
+                    </span>
+                  @endif
+
                   <form method="POST" action="{{ route('admin.aqwa.pt.session.cancel', [$package->id, $s->id]) }}"
                         style="display:inline" data-confirm="Batalkan sesi ini?">
                     @csrf
