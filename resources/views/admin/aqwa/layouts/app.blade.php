@@ -136,6 +136,9 @@
                 <a href="{{ route('admin.aqwa.recap.attendance') }}" class="{{ request()->routeIs('admin.aqwa.recap.attendance*') ? 'active' : '' }}">
                     <i class="fa-solid fa-calendar-check"></i> Rekap Presensi
                 </a>
+                <a href="{{ route('admin.aqwa.recap.ptAttendance') }}" class="{{ request()->routeIs('admin.aqwa.recap.ptAttendance*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-user-tie"></i> Rekap Presensi PT
+                </a>
                 <a href="{{ route('admin.aqwa.recap.members') }}" class="{{ request()->routeIs('admin.aqwa.recap.members*') ? 'active' : '' }}">
                     <i class="fa-solid fa-users"></i> Rekap Member
                 </a>

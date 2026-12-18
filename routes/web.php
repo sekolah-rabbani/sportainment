@@ -177,6 +177,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('rekap-presensi', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'attendance'])->middleware('can.aqwa:aqwa.report')->name('recap.attendance');
         Route::get('rekap-presensi/unduh', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'attendanceExport'])->middleware('can.aqwa:aqwa.report')->name('recap.attendance.export');
 
+        Route::get('rekap-presensi-pt', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'ptAttendance'])->middleware('can.aqwa:aqwa.report')->name('recap.ptAttendance');
+        Route::get('rekap-presensi-pt/unduh', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'ptAttendanceExport'])->middleware('can.aqwa:aqwa.report')->name('recap.ptAttendance.export');
+
         // Rekap Member
         Route::get('rekap-member', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'members'])->middleware('can.aqwa:aqwa.report')->name('recap.members');
         Route::get('rekap-member/unduh', [\App\Http\Controllers\Admin\Aqwa\RecapDataController::class, 'membersExport'])->middleware('can.aqwa:aqwa.report')->name('recap.members.export');
