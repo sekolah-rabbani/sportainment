@@ -3,16 +3,20 @@
 namespace App\Models\Aqwa;
 
 use Carbon\Carbon;
+use Illuminate\Auth\Passwords\CanResetPassword;
+use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Notifications\Notifiable;
 
 /**
  * Member / pelanggan AQWA Gym.
  * Tabel: aq_users (dipakai bersama oleh project aqwa-stagging).
  */
-class AqwaUser extends Model
+class AqwaUser extends Model implements CanResetPasswordContract
 {
+    use CanResetPassword, Notifiable;
     protected $table = 'aq_users';
 
     protected $fillable = [
@@ -48,6 +52,9 @@ class AqwaUser extends Model
         'email_verified_at',
         'phone_verified_at',
         'profile_completed_at',
+        'password_set_at',
+        'created_by_admin',
+        'invite_sent_at',
     ];
 
     protected $hidden = ['password', 'remember_token', 'otp_code'];
@@ -78,6 +85,8 @@ class AqwaUser extends Model
             'signature_signed_at' => 'datetime',
             'member_photo_at' => 'datetime',
             'documents_completed_at' => 'datetime',
+            'password_set_at' => 'datetime',
+            'invite_sent_at' => 'datetime',
             'health_conditions' => 'array',
             'goals' => 'array',
             'preferred_times' => 'array',
@@ -211,6 +220,19 @@ class AqwaUser extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(AqwaAttendance::class, 'user_id');
+    }
+
+    public function ptPackages(): HasMany
+    {
+        return $this->hasMany(AqwaPtPackage::class, 'user_id');
+    }
+
+    /**
+     * Akun yang dibuatkan admin dan password-nya belum di-set user.
+     */
+    public function getNeedsPasswordSetupAttribute(): bool
+    {
+        return $this->password_set_at === null;
     }
 
     public function activeMembership(): HasOne

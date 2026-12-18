@@ -81,6 +81,12 @@
                 <a href="{{ route('admin.aqwa.member.index') }}" class="{{ request()->routeIs('admin.aqwa.member.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-users"></i> Member
                 </a>
+                <a href="{{ route('admin.aqwa.user.index') }}" class="{{ request()->routeIs('admin.aqwa.user.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-address-book"></i> Semua Akun
+                    @if (($navPendingPassword ?? 0) > 0)
+                        <span class="badge-count">{{ $navPendingPassword }}</span>
+                    @endif
+                </a>
             @endif
             @if ($can('aqwa.employee'))
                 <a href="{{ route('admin.aqwa.employee.index') }}" class="{{ request()->routeIs('admin.aqwa.employee.index') || request()->routeIs('admin.aqwa.employee.recap') ? 'active' : '' }}">
