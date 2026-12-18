@@ -18,18 +18,46 @@
 
   <div>
     <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Tipe</label>
-    <select name="type" required
+    <select name="type" required id="planType{{ $isEdit ? $plan->id : 'New' }}"
             style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
-      <option value="membership" @selected(($plan->type ?? 'membership') === 'membership')>Membership</option>
+      <option value="membership" @selected(($plan->type ?? 'membership') === 'membership')>Membership Gym</option>
       <option value="visit" @selected(($plan->type ?? '') === 'visit')>Per Visit</option>
+      <option value="pt" @selected(($plan->type ?? '') === 'pt')>Personal Trainer (PT)</option>
     </select>
+    <p style="font-size:11px;color:var(--muted);margin-top:4px">
+      Membership = akses gym. PT = pendampingan trainer (dijual terpisah).
+    </p>
   </div>
 
   <div>
     <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Durasi (bulan)</label>
     <input type="number" name="duration_months" min="0" max="60" value="{{ old('duration_months', $plan->duration_months ?? 1) }}" required
            style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
-    <p style="font-size:11px;color:var(--muted);margin-top:4px">1 bulan = 30 hari. Isi 0 untuk paket visit.</p>
+    <p style="font-size:11px;color:var(--muted);margin-top:4px">1 bulan = 30 hari. Isi 0 untuk paket visit &amp; PT.</p>
+  </div>
+
+  {{-- Field khusus paket PT --}}
+  <div style="grid-column:1/-1;display:none" id="planPtFields{{ $isEdit ? $plan->id : 'New' }}">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:12px;border-radius:10px;background:#f4f0fd;border:1px solid rgba(91,63,168,.2)">
+      <div>
+        <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5b3fa8;margin-bottom:6px">Jumlah sesi</label>
+        <input type="number" name="session_count" min="1" max="200"
+               value="{{ old('session_count', $plan->session_count ?? '') }}" placeholder="6"
+               style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+      </div>
+      <div>
+        <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5b3fa8;margin-bottom:6px">Masa berlaku (bulan)</label>
+        <input type="number" name="validity_months" min="1" max="60"
+               value="{{ old('validity_months', $plan->validity_months ?? '') }}" placeholder="3"
+               style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+      </div>
+      <div>
+        <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5b3fa8;margin-bottom:6px">Durasi 1 sesi (menit)</label>
+        <input type="number" name="session_duration_minutes" min="15" max="240"
+               value="{{ old('session_duration_minutes', $plan->session_duration_minutes ?? 60) }}"
+               style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+      </div>
+    </div>
   </div>
 
   <div>
@@ -116,3 +144,20 @@
   </button>
   <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" data-modal-close>Batal</button>
 </div>
+
+<script>
+(function () {
+  var key = '{{ $isEdit ? $plan->id : 'New' }}';
+  var type = document.getElementById('planType' + key);
+  var ptFields = document.getElementById('planPtFields' + key);
+
+  if (!type || !ptFields) return;
+
+  function sync() {
+    ptFields.style.display = type.value === 'pt' ? '' : 'none';
+  }
+
+  type.addEventListener('change', sync);
+  sync();
+})();
+</script>

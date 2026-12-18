@@ -6,6 +6,21 @@
 
 @section('content')
 
+<div class="aq-stats">
+  <div class="aq-stat is-dark">
+    <div class="aq-stat-label">Membership Gym</div>
+    <div class="aq-stat-value">{{ $stats['membership'] }}</div>
+  </div>
+  <div class="aq-stat">
+    <div class="aq-stat-label">Per Visit</div>
+    <div class="aq-stat-value">{{ $stats['visit'] }}</div>
+  </div>
+  <div class="aq-stat is-yellow">
+    <div class="aq-stat-label">Personal Trainer</div>
+    <div class="aq-stat-value">{{ $stats['pt'] }}</div>
+  </div>
+</div>
+
 <div class="adm-card" style="margin-bottom:16px">
   <div class="adm-card-head">
     <h3>Daftar Paket</h3>
@@ -13,6 +28,16 @@
       <i class="fa-solid fa-plus"></i> Paket baru
     </button>
   </div>
+
+  <form method="GET" action="{{ route('admin.aqwa.plan.index') }}" class="aq-filters">
+    <select name="tipe" onchange="this.form.submit()">
+      <option value="">Semua tipe</option>
+      <option value="membership" @selected($type === 'membership')>Membership Gym</option>
+      <option value="visit" @selected($type === 'visit')>Per Visit</option>
+      <option value="pt" @selected($type === 'pt')>Personal Trainer</option>
+    </select>
+    <noscript><button type="submit" class="adm-btn adm-btn-primary adm-btn-sm">Terapkan</button></noscript>
+  </form>
 
   @if ($plans->count())
     <div class="aq-table-wrap">
@@ -36,11 +61,23 @@
                 <div style="font-size:11px;color:var(--muted);font-weight:500">{{ $plan->code }}</div>
               </td>
               <td>
-                <span class="aq-badge {{ $plan->is_visit ? 'aq-badge-yellow' : 'aq-badge-navy' }}">
-                  {{ $plan->is_visit ? 'Visit' : 'Membership' }}
-                </span>
+                @php
+                  $typeBadge = match ($plan->type) {
+                      'pt' => ['label' => 'Personal Trainer', 'class' => 'aq-badge-purple'],
+                      'visit' => ['label' => 'Per Visit', 'class' => 'aq-badge-yellow'],
+                      default => ['label' => 'Membership', 'class' => 'aq-badge-navy'],
+                  };
+                @endphp
+                <span class="aq-badge {{ $typeBadge['class'] }}">{{ $typeBadge['label'] }}</span>
               </td>
-              <td>{{ $plan->duration_label }}</td>
+              <td>
+                @if ($plan->is_pt)
+                  {{ $plan->session_count }} sesi
+                  <div style="font-size:11px;color:var(--muted)">maks. {{ $plan->validity_months }} bulan</div>
+                @else
+                  {{ $plan->duration_label }}
+                @endif
+              </td>
               <td class="num">
                 Rp {{ number_format($plan->effective_price, 0, ',', '.') }}
                 @if ($plan->is_promo_active)

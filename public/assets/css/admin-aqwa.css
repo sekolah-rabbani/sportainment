@@ -190,6 +190,7 @@
 .aq-badge-muted { background: rgba(100, 113, 132, .14); color: #4a5666; }
 .aq-badge-navy { background: rgba(17, 16, 48, .1); color: var(--aq-navy); }
 .aq-badge-yellow { background: var(--aq-yellow-soft); color: #7a5f00; }
+.aq-badge-purple { background: rgba(91, 63, 168, .14); color: #5b3fa8; }
 
 /* ---------- Panel presensi ---------- */
 .aq-scan-panel {
