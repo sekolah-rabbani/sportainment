@@ -236,8 +236,8 @@ class AqwaPtService
     /**
      * Ubah jadwal sesi (tanggal / jam / durasi).
      *
-     * Aturan: jadwal hanya boleh diubah paling lambat 24 jam sebelum sesi
-     * dimulai. Lewat dari itu sesi terkunci dan harus ditandai tidak hadir.
+     * Tidak ada batas waktu: admin yang memutuskan apakah sesi masih bisa
+     * dipindah, dianggap telat datang, atau dihanguskan.
      */
     public function rescheduleSession(
         AqwaPtSession $session,
@@ -256,18 +256,6 @@ class AqwaPtService
         if (in_array($session->status, [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_CANCELLED], true)) {
             throw ValidationException::withMessages([
                 'session_date' => 'Sesi yang sudah selesai atau dibatalkan tidak bisa dijadwalkan ulang.',
-            ]);
-        }
-
-        // Batas 24 jam sebelum sesi dimulai.
-        $deadline = $this->rescheduleDeadline($session);
-
-        if ($this->now()->gte($deadline)) {
-            throw ValidationException::withMessages([
-                'session_date' => 'Jadwal sesi ini sudah terkunci. Perubahan hanya bisa dilakukan '
-                    .'paling lambat 24 jam sebelum sesi dimulai (batas: '
-                    .$deadline->translatedFormat('d M Y, H:i').' WIB). '
-                    .'Kalau member tidak hadir, tandai sesi sebagai tidak hadir.',
             ]);
         }
 
@@ -378,37 +366,69 @@ class AqwaPtService
         return ['ok' => true, 'message' => 'Check-in sesi PT berhasil pukul '.$now->format('H:i').'.', 'session' => $session->refresh()];
     }
 
-    public function checkOut(AqwaPtSession $session, ?string $by = null, ?string $trainerNote = null): array
+    /**
+     * Check-out sesi PT: sesi dianggap selesai dan kuota berkurang.
+     *
+     * $sessionsUsed memungkinkan satu presensi memakai lebih dari satu sesi
+     * (mis. dijadwalkan 07.00–08.00 tapi latihan sampai 09.00 = 2 sesi).
+     */
+    public function checkOut(AqwaPtSession $session, ?string $by = null, ?string $trainerNote = null, int $sessionsUsed = 1): array
     {
         if ($session->status !== AqwaPtSession::STATUS_ONGOING) {
             return ['ok' => false, 'message' => 'Sesi ini belum check-in.'];
         }
 
+        $package = $session->package;
+
+        if (! $package) {
+            return ['ok' => false, 'message' => 'Paket PT untuk sesi ini tidak ditemukan.'];
+        }
+
+        $sessionsUsed = max(1, $sessionsUsed);
+
+        $alreadyUsed = (int) $package->sessions()
+            ->whereIn('status', [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_MISSED])
+            ->sum('sessions_used');
+
+        $remaining = max(0, (int) $package->total_sessions - $alreadyUsed);
+
+        if ($sessionsUsed > $remaining) {
+            return [
+                'ok' => false,
+                'message' => 'Sisa kuota hanya '.$remaining.' sesi. Tidak bisa memakai '.$sessionsUsed.' sesi untuk presensi ini.',
+            ];
+        }
+
         $now = $this->now();
 
-        DB::transaction(function () use ($session, $now, $by, $trainerNote) {
+        DB::transaction(function () use ($session, $now, $by, $trainerNote, $sessionsUsed, $package) {
             $session->update([
                 'status' => AqwaPtSession::STATUS_DONE,
                 'checked_out_at' => $now,
                 'checked_out_by' => $by,
                 'trainer_note' => $trainerNote ?? $session->trainer_note,
+                'sessions_used' => $sessionsUsed,
             ]);
 
-            $package = $session->package;
+            $used = (int) $package->sessions()
+                ->whereIn('status', [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_MISSED])
+                ->sum('sessions_used');
 
-            if ($package) {
-                $used = $package->sessions()->where('status', AqwaPtSession::STATUS_DONE)->count();
-
-                $package->update([
-                    'used_sessions' => $used,
-                    'status' => $used >= $package->total_sessions
-                        ? AqwaPtPackage::STATUS_COMPLETED
-                        : $package->status,
-                ]);
-            }
+            $package->update([
+                'used_sessions' => $used,
+                'status' => $used >= $package->total_sessions
+                    ? AqwaPtPackage::STATUS_COMPLETED
+                    : $package->status,
+            ]);
         });
 
-        return ['ok' => true, 'message' => 'Check-out sesi PT berhasil. Sesi dihitung selesai.', 'session' => $session->refresh()];
+        $message = 'Check-out sesi PT berhasil. Sesi dihitung selesai';
+
+        if ($sessionsUsed > 1) {
+            $message .= ' dan memakai '.$sessionsUsed.' sesi sekaligus';
+        }
+
+        return ['ok' => true, 'message' => $message.'.', 'session' => $session->refresh()];
     }
 
     public function markMissed(AqwaPtSession $session, ?string $by = null): array
@@ -421,14 +441,15 @@ class AqwaPtService
             $session->update([
                 'status' => AqwaPtSession::STATUS_MISSED,
                 'checked_out_by' => $by,
+                'sessions_used' => 1,
             ]);
 
             $package = $session->package;
 
             if ($package) {
-                $used = $package->sessions()
+                $used = (int) $package->sessions()
                     ->whereIn('status', [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_MISSED])
-                    ->count();
+                    ->sum('sessions_used');
 
                 $package->update([
                     'used_sessions' => $used,
@@ -445,36 +466,6 @@ class AqwaPtService
     /* ==================================================================
      | HELPER
      | ================================================================== */
-
-    /**
-     * Batas waktu perubahan jadwal: 24 jam sebelum sesi dimulai.
-     */
-    public function rescheduleDeadline(AqwaPtSession $session): Carbon
-    {
-        $start = $session->session_date->copy()->startOfDay();
-
-        if ($session->start_time) {
-            $normalized = $this->normalizeTime($session->start_time);
-
-            if ($normalized) {
-                $start->setTimeFromTimeString($normalized.':00');
-            }
-        }
-
-        return $start->subHours(24);
-    }
-
-    /**
-     * Apakah jadwal sesi ini masih boleh diubah.
-     */
-    public function canReschedule(AqwaPtSession $session): bool
-    {
-        if (in_array($session->status, [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_CANCELLED], true)) {
-            return false;
-        }
-
-        return $this->now()->lt($this->rescheduleDeadline($session));
-    }
 
     public function normalizeTime(?string $time): ?string
     {

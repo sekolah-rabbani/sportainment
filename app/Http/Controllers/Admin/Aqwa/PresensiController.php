@@ -89,15 +89,27 @@ class PresensiController extends Controller
 
     /**
      * Check-out sesi Personal Trainer (sesi dihitung selesai).
+     *
+     * Admin bisa menentukan berapa sesi yang terpakai — mis. jadwal 07.00–08.00
+     * tapi latihan sampai 09.00 berarti 2 sesi dalam 1 presensi.
      */
     public function ptCheckOut(Request $request, int $sessionId)
     {
         $session = \App\Models\Aqwa\AqwaPtSession::findOrFail($sessionId);
 
-        $note = (string) $request->input('trainer_note', '');
+        $data = $request->validate([
+            'trainer_note' => ['nullable', 'string', 'max:500'],
+            'sessions_used' => ['nullable', 'integer', 'min:1', 'max:10'],
+        ], [
+            'sessions_used.min' => 'Minimal 1 sesi.',
+            'sessions_used.max' => 'Maksimal 10 sesi per presensi.',
+        ]);
+
+        $note = (string) ($data['trainer_note'] ?? '');
+        $sessionsUsed = (int) ($data['sessions_used'] ?? 1);
 
         $result = app(\App\Services\Aqwa\AqwaPtService::class)
-            ->checkOut($session, auth()->user()?->name, $note !== '' ? $note : null);
+            ->checkOut($session, auth()->user()?->name, $note !== '' ? $note : null, $sessionsUsed);
 
         return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
     }

@@ -30,6 +30,7 @@ class AqwaPtSession extends Model
         'start_time',
         'end_time',
         'duration_minutes',
+        'sessions_used',
         'status',
         'checked_in_at',
         'checked_out_at',
@@ -48,6 +49,7 @@ class AqwaPtSession extends Model
             'checked_out_at' => 'datetime',
             'session_no' => 'integer',
             'duration_minutes' => 'integer',
+            'sessions_used' => 'integer',
         ];
     }
 

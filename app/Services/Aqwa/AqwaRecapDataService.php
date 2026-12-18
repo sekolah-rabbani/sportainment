@@ -476,6 +476,7 @@ class AqwaRecapDataService
                 'checked_out' => $s->checked_out_at?->format('H:i') ?? '-',
                 'duration_minutes' => $minutes,
                 'duration_label' => $minutes === null ? '-' : $this->durationLabel($minutes),
+                'sessions_used' => (int) ($s->sessions_used ?? 1),
                 'status' => $s->status,
                 'status_label' => $s->status_label,
             ];
@@ -494,6 +495,7 @@ class AqwaRecapDataService
 
         return [
             'total' => $rows->count(),
+            'sessions_used' => (int) $rows->sum('sessions_used'),
             'done' => $rows->where('status', 'done')->count(),
             'ongoing' => $rows->where('status', 'ongoing')->count(),
             'scheduled' => $rows->where('status', 'scheduled')->count(),
@@ -525,6 +527,7 @@ class AqwaRecapDataService
                 'trainer' => $group->pluck('trainer')->reject(fn ($t) => $t === '-')->unique()->implode(', ') ?: '-',
                 'package' => $group->pluck('package')->unique()->implode(', '),
                 'sessions' => $group->count(),
+                'sessions_used' => (int) $group->sum('sessions_used'),
                 'done' => $group->where('status', 'done')->count(),
                 'missed' => $group->where('status', 'missed')->count(),
                 'first_session' => $group->min('date'),
@@ -550,6 +553,7 @@ class AqwaRecapDataService
             return [
                 'trainer' => $trainer,
                 'sessions' => $group->count(),
+                'sessions_used' => (int) $group->sum('sessions_used'),
                 'done' => $group->where('status', 'done')->count(),
                 'missed' => $group->where('status', 'missed')->count(),
                 'members' => $group->pluck('name')->unique()->count(),

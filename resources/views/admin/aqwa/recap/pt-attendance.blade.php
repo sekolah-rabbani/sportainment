@@ -36,7 +36,7 @@
   <div class="aq-stat is-dark">
     <div class="aq-stat-label">Total sesi</div>
     <div class="aq-stat-value">{{ $summary['total'] }}</div>
-    <div class="aq-stat-sub">{{ $summary['members'] }} member &middot; {{ $summary['trainers'] }} PT</div>
+    <div class="aq-stat-sub">{{ $summary['sessions_used'] }} sesi terpakai &middot; {{ $summary['members'] }} member</div>
   </div>
   <div class="aq-stat">
     <div class="aq-stat-label">Selesai</div>
@@ -70,7 +70,8 @@
             <th>Member</th>
             <th>PT</th>
             <th>Paket</th>
-            <th>Sesi</th>
+            <th>Presensi</th>
+            <th>Sesi terpakai</th>
             <th>Selesai</th>
             <th>Tidak hadir</th>
             <th>Total durasi</th>
@@ -88,6 +89,7 @@
               <td>{{ $m['trainer'] }}</td>
               <td style="font-size:11.5px">{{ $m['package'] }}</td>
               <td class="num">{{ $m['sessions'] }}</td>
+              <td class="num">{{ $m['sessions_used'] }}</td>
               <td class="num" style="color:var(--ok)">{{ $m['done'] }}</td>
               <td class="num" style="color:var(--danger)">{{ $m['missed'] }}</td>
               <td class="num">{{ $m['total_label'] }}</td>
@@ -118,7 +120,8 @@
         <thead>
           <tr>
             <th>Personal Trainer</th>
-            <th>Sesi</th>
+            <th>Presensi</th>
+            <th>Sesi terpakai</th>
             <th>Selesai</th>
             <th>Tidak hadir</th>
             <th>Member</th>
@@ -130,6 +133,7 @@
             <tr>
               <td class="strong">{{ $t['trainer'] }}</td>
               <td class="num">{{ $t['sessions'] }}</td>
+              <td class="num">{{ $t['sessions_used'] }}</td>
               <td class="num" style="color:var(--ok)">{{ $t['done'] }}</td>
               <td class="num" style="color:var(--danger)">{{ $t['missed'] }}</td>
               <td class="num">{{ $t['members'] }}</td>
@@ -163,6 +167,7 @@
             <th>Masuk</th>
             <th>Keluar</th>
             <th>Durasi</th>
+            <th>Sesi</th>
             <th>Status</th>
           </tr>
         </thead>
@@ -186,6 +191,13 @@
               <td class="num">{{ $r['checked_in'] }}</td>
               <td class="num">{{ $r['checked_out'] }}</td>
               <td class="num">{{ $r['duration_label'] }}</td>
+              <td class="num">
+                @if ($r['sessions_used'] > 1)
+                  <span class="aq-badge aq-badge-warn">{{ $r['sessions_used'] }} sesi</span>
+                @else
+                  {{ $r['sessions_used'] }}
+                @endif
+              </td>
               <td>
                 <span class="aq-badge aq-badge-{{ match($r['status']) {
                   'done' => 'ok',
