@@ -261,13 +261,77 @@
   </div>
 </div>
 
+{{-- PRESENSI SESI PERSONAL TRAINER --}}
+@if (isset($ptSessions) && $ptSessions->count())
+  <div class="adm-card" style="margin-bottom:16px">
+    <div class="adm-card-head">
+      <h3>Presensi Sesi Personal Trainer</h3>
+      <small>{{ $ptSessions->count() }} sesi hari ini</small>
+    </div>
+
+    <div class="aq-table-wrap">
+      <table class="aq-table">
+        <thead>
+          <tr>
+            <th>Jam</th>
+            <th>Member</th>
+            <th>PT</th>
+            <th>Paket</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach ($ptSessions as $s)
+            <tr>
+              <td class="num">{{ $s->time_range_label }}</td>
+              <td>
+                <div class="strong">{{ $s->user?->name ?? '—' }}</div>
+                <div style="font-size:11px;color:var(--muted)">{{ $s->user?->phone ?? '' }}</div>
+              </td>
+              <td>{{ $s->trainer?->name ?? '—' }}</td>
+              <td style="font-size:11.5px">
+                {{ $s->package?->package_name ?? '—' }}
+                <div style="color:var(--muted)">Sesi #{{ $s->session_no }}</div>
+              </td>
+              <td>
+                <span class="aq-badge aq-badge-{{ $s->status_badge }}">{{ $s->status_label }}</span>
+                @if ($s->checked_in_at)
+                  <div style="font-size:11px;color:var(--muted)">In {{ $s->checked_in_at->format('H:i') }}</div>
+                @endif
+                @if ($s->checked_out_at)
+                  <div style="font-size:11px;color:var(--muted)">Out {{ $s->checked_out_at->format('H:i') }}</div>
+                @endif
+              </td>
+              <td style="white-space:nowrap">
+                @if ($s->status === 'scheduled')
+                  <form method="POST" action="{{ route('admin.aqwa.presensi.pt.checkIn', $s->id) }}" style="display:inline">
+                    @csrf
+                    <button class="adm-btn adm-btn-primary adm-btn-sm" type="submit">Check-in</button>
+                  </form>
+                @elseif ($s->status === 'ongoing')
+                  <button class="adm-btn adm-btn-primary adm-btn-sm" type="button"
+                          data-modal-open="modalPtOut{{ $s->id }}">Check-out</button>
+                @else
+                  <span style="font-size:11.5px;color:var(--muted)">
+                    Selesai{{ $s->sessions_used > 1 ? ' ('.$s->sessions_used.' sesi)' : '' }}
+                  </span>
+                @endif
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+@endif
+
 {{-- RIWAYAT HARI INI --}}
 <div class="adm-card">
   <div class="adm-card-head">
     <h3>Presensi hari ini</h3>
     <small>{{ $riwayat->count() }} catatan</small>
   </div>
-
   @if ($riwayat->count())
     <div class="aq-table-wrap">
       <table class="aq-table">
@@ -311,6 +375,65 @@
     </div>
   @endif
 </div>
+
+{{-- MODAL CHECK-OUT SESI PT (pilih jumlah sesi terpakai) --}}
+@if (isset($ptSessions))
+  @foreach ($ptSessions as $s)
+    @if ($s->status === 'ongoing')
+      <div class="adm-modal" id="modalPtOut{{ $s->id }}">
+        <div class="adm-modal-backdrop" data-modal-close></div>
+        <div class="adm-modal-panel">
+          <button class="adm-modal-close" type="button" data-modal-close>&times;</button>
+          <h3>Check-out sesi PT</h3>
+
+          <p style="margin:0 0 14px;font-size:12.5px;line-height:1.6;color:var(--muted)">
+            <strong>{{ $s->user?->name }}</strong> &middot; {{ $s->time_range_label }}
+            &middot; {{ $s->package?->package_name }}
+          </p>
+
+          <form method="POST" action="{{ route('admin.aqwa.presensi.pt.checkOut', $s->id) }}">
+            @csrf
+
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+                  Jumlah sesi terpakai
+                </label>
+                <select name="sessions_used"
+                        style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+                  @for ($i = 1; $i <= 5; $i++)
+                    <option value="{{ $i }}" @selected($i === 1)>
+                      {{ $i }} sesi{{ $i > 1 ? ' (latihan lebih lama)' : '' }}
+                    </option>
+                  @endfor
+                </select>
+                <p style="margin:6px 0 0;font-size:11.5px;line-height:1.6;color:var(--muted)">
+                  Pilih lebih dari 1 kalau latihan berjalan melebihi durasi 1 sesi.
+                  Contoh: jadwal 07.00–08.00 tapi latihan sampai 09.00 = 2 sesi.
+                </p>
+              </div>
+
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">
+                  Catatan PT (opsional)
+                </label>
+                <input type="text" name="trainer_note" placeholder="Mis. fokus latihan kaki"
+                       style="width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px">
+              </div>
+            </div>
+
+            <div style="margin-top:16px;display:flex;gap:8px">
+              <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm">
+                <i class="fa-solid fa-check"></i> Check-out
+              </button>
+              <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" data-modal-close>Batal</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    @endif
+  @endforeach
+@endif
 
 @endsection
 

@@ -3,16 +3,21 @@
 namespace App\Models\Aqwa;
 
 use Carbon\Carbon;
+use Illuminate\Auth\Passwords\CanResetPassword;
+use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Notifications\Notifiable;
 
 /**
  * Member / pelanggan AQWA Gym.
  * Tabel: aq_users (dipakai bersama oleh project aqwa-stagging).
  */
-class AqwaUser extends Model
+class AqwaUser extends Model implements CanResetPasswordContract
 {
+    use CanResetPassword, Notifiable;
     protected $table = 'aq_users';
 
     protected $fillable = [
@@ -45,9 +50,13 @@ class AqwaUser extends Model
         'member_photo_at',
         'documents_completed_at',
         'is_admin',
+        'is_demo',
         'email_verified_at',
         'phone_verified_at',
         'profile_completed_at',
+        'password_set_at',
+        'created_by_admin',
+        'invite_sent_at',
     ];
 
     protected $hidden = ['password', 'remember_token', 'otp_code'];
@@ -78,11 +87,14 @@ class AqwaUser extends Model
             'signature_signed_at' => 'datetime',
             'member_photo_at' => 'datetime',
             'documents_completed_at' => 'datetime',
+            'password_set_at' => 'datetime',
+            'invite_sent_at' => 'datetime',
             'health_conditions' => 'array',
             'goals' => 'array',
             'preferred_times' => 'array',
             'on_medication' => 'boolean',
             'is_admin' => 'boolean',
+            'is_demo' => 'boolean',
             'weight_kg' => 'float',
             'height_cm' => 'float',
         ];
@@ -203,6 +215,16 @@ class AqwaUser extends Model
         return $missing;
     }
 
+    /**
+     * Hanya akun asli (bukan akun demo).
+     *
+     * Dipakai di rekap & laporan supaya data demo tidak mengotori angka.
+     */
+    public function scopeReal(Builder $query): Builder
+    {
+        return $query->where('is_demo', false);
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(AqwaOrder::class, 'user_id');
@@ -211,6 +233,19 @@ class AqwaUser extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(AqwaAttendance::class, 'user_id');
+    }
+
+    public function ptPackages(): HasMany
+    {
+        return $this->hasMany(AqwaPtPackage::class, 'user_id');
+    }
+
+    /**
+     * Akun yang dibuatkan admin dan password-nya belum di-set user.
+     */
+    public function getNeedsPasswordSetupAttribute(): bool
+    {
+        return $this->password_set_at === null;
     }
 
     public function activeMembership(): HasOne

@@ -9,11 +9,25 @@ use Illuminate\Support\Str;
 
 class PlanController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $plans = AqwaPlan::orderBy('sort_order')->orderBy('id')->get();
+        $type = (string) $request->query('tipe', '');
 
-        return view('admin.aqwa.plan.index', compact('plans'));
+        $query = AqwaPlan::orderBy('sort_order')->orderBy('id');
+
+        if (in_array($type, ['membership', 'visit', 'pt'], true)) {
+            $query->where('type', $type);
+        }
+
+        $plans = $query->get();
+
+        $stats = [
+            'membership' => AqwaPlan::where('type', 'membership')->count(),
+            'visit' => AqwaPlan::where('type', 'visit')->count(),
+            'pt' => AqwaPlan::where('type', 'pt')->count(),
+        ];
+
+        return view('admin.aqwa.plan.index', compact('plans', 'type', 'stats'));
     }
 
     public function store(Request $request)
@@ -72,9 +86,12 @@ class PlanController extends Controller
     {
         $data = $request->validate([
             'code' => ['nullable', 'string', 'max:40'],
-            'type' => ['required', 'in:membership,visit'],
+            'type' => ['required', 'in:membership,visit,pt'],
             'name' => ['required', 'string', 'max:255'],
             'duration_months' => ['required', 'integer', 'min:0', 'max:60'],
+            'session_count' => ['nullable', 'integer', 'min:1', 'max:200'],
+            'validity_months' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'session_duration_minutes' => ['nullable', 'integer', 'min:15', 'max:240'],
             'price_unit' => ['required', 'string', 'max:30'],
             'price' => ['required', 'integer', 'min:0'],
             'promo_price' => ['nullable', 'integer', 'min:0'],
@@ -94,6 +111,8 @@ class PlanController extends Controller
             'price.required' => 'Harga normal wajib diisi.',
             'promo_price.integer' => 'Harga promo harus berupa angka.',
             'promo_ends_at.after_or_equal' => 'Tanggal akhir promo tidak boleh sebelum tanggal mulai.',
+            'session_count.required_if' => 'Jumlah sesi wajib diisi untuk paket PT.',
+            'validity_months.required_if' => 'Masa berlaku wajib diisi untuk paket PT.',
         ]);
 
         // Fitur: satu per baris
@@ -117,6 +136,27 @@ class PlanController extends Controller
 
         if ($data['type'] === 'visit') {
             $data['duration_months'] = 0;
+            $data['session_count'] = null;
+            $data['validity_months'] = null;
+        }
+
+        if ($data['type'] === 'pt') {
+            // Paket PT tidak memakai durasi bulanan; pakai jumlah sesi +
+            // masa berlaku (bulan) supaya jelas di halaman publik.
+            $data['duration_months'] = 0;
+            $data['session_count'] = (int) ($data['session_count'] ?? 0) ?: null;
+            $data['validity_months'] = (int) ($data['validity_months'] ?? 0) ?: null;
+            $data['session_duration_minutes'] = (int) ($data['session_duration_minutes'] ?? 60) ?: 60;
+
+            if (! $data['session_count'] || ! $data['validity_months']) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'session_count' => 'Paket PT wajib punya jumlah sesi dan masa berlaku.',
+                ]);
+            }
+        } else {
+            $data['session_count'] = null;
+            $data['validity_months'] = null;
+            $data['session_duration_minutes'] = 60;
         }
 
         return $data;

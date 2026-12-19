@@ -81,6 +81,12 @@
                 <a href="{{ route('admin.aqwa.member.index') }}" class="{{ request()->routeIs('admin.aqwa.member.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-users"></i> Member
                 </a>
+                <a href="{{ route('admin.aqwa.user.index') }}" class="{{ request()->routeIs('admin.aqwa.user.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-address-book"></i> Semua Akun
+                    @if (($navPendingPassword ?? 0) > 0)
+                        <span class="badge-count">{{ $navPendingPassword }}</span>
+                    @endif
+                </a>
             @endif
             @if ($can('aqwa.employee'))
                 <a href="{{ route('admin.aqwa.employee.index') }}" class="{{ request()->routeIs('admin.aqwa.employee.index') || request()->routeIs('admin.aqwa.employee.recap') ? 'active' : '' }}">
@@ -91,6 +97,17 @@
                 </a>
                 <a href="{{ route('admin.aqwa.employee.linked') }}" class="{{ request()->routeIs('admin.aqwa.employee.linked') ? 'active' : '' }}">
                     <i class="fa-solid fa-list-check"></i> Akun Terikat NIK
+                </a>
+            @endif
+            @if ($can('aqwa.pt'))
+                <a href="{{ route('admin.aqwa.trainer.index') }}" class="{{ request()->routeIs('admin.aqwa.trainer.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-user-tie"></i> Personal Trainer
+                </a>
+                <a href="{{ route('admin.aqwa.pt.index') }}" class="{{ request()->routeIs('admin.aqwa.pt.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-clipboard-list"></i> Paket PT
+                    @if (($navPendingPt ?? 0) > 0)
+                        <span class="badge-count">{{ $navPendingPt }}</span>
+                    @endif
                 </a>
             @endif
 
@@ -118,6 +135,9 @@
                 </a>
                 <a href="{{ route('admin.aqwa.recap.attendance') }}" class="{{ request()->routeIs('admin.aqwa.recap.attendance*') ? 'active' : '' }}">
                     <i class="fa-solid fa-calendar-check"></i> Rekap Presensi
+                </a>
+                <a href="{{ route('admin.aqwa.recap.ptAttendance') }}" class="{{ request()->routeIs('admin.aqwa.recap.ptAttendance*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-user-tie"></i> Rekap Presensi PT
                 </a>
                 <a href="{{ route('admin.aqwa.recap.members') }}" class="{{ request()->routeIs('admin.aqwa.recap.members*') ? 'active' : '' }}">
                     <i class="fa-solid fa-users"></i> Rekap Member

@@ -31,6 +31,7 @@ class AqwaRecapDataService
     {
         $rows = AqwaAttendance::with('user')
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('date')
             ->orderBy('checked_in_at')
             ->get();
@@ -117,7 +118,7 @@ class AqwaRecapDataService
      */
     public function memberRows(): Collection
     {
-        $users = AqwaUser::orderBy('name')->get();
+        $users = AqwaUser::where('is_demo', false)->orderBy('name')->get();
 
         $memberships = AqwaMembership::whereIn('user_id', $users->pluck('id'))
             ->where('status', '!=', 'cancelled')
@@ -190,6 +191,7 @@ class AqwaRecapDataService
         $orders = AqwaOrder::with(['user', 'plan'])
             ->whereNotNull('employee_nik')
             ->where('kpk_period', $period)
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('employee_nik')
             ->orderBy('id')
             ->get();
@@ -241,6 +243,7 @@ class AqwaRecapDataService
             ->whereNotNull('voucher_id')
             ->where('status', 'paid')
             ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('paid_at')
             ->get();
 
@@ -344,6 +347,7 @@ class AqwaRecapDataService
         $orders = AqwaOrder::with('plan')
             ->where('status', 'paid')
             ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->get();
 
         return $orders->groupBy(fn ($o) => $o->payment_method_label)->map(function (Collection $group, string $label) {
@@ -390,6 +394,7 @@ class AqwaRecapDataService
         $rows = AqwaMembership::with(['user', 'plan'])
             ->where('status', '!=', 'cancelled')
             ->whereBetween('ends_at', [$from->toDateString(), $to->toDateString()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('ends_at')
             ->get();
 
@@ -427,6 +432,141 @@ class AqwaRecapDataService
             'this_week' => $rows->filter(fn ($r) => $r['days_left'] >= 0 && $r['days_left'] <= 7)->count(),
             'already_expired' => $rows->filter(fn ($r) => $r['days_left'] < 0)->count(),
         ];
+    }
+
+    /* ==================================================================
+     | PRESENSI SESI PERSONAL TRAINER
+     | ================================================================== */
+
+    /**
+     * Rekap presensi sesi PT dalam rentang tanggal.
+     *
+     * Satu baris = satu sesi PT. Sesi yang belum check-in tetap muncul
+     * supaya admin bisa melihat sesi yang terlewat.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function ptAttendanceRows(Carbon $from, Carbon $to): Collection
+    {
+        $sessions = \App\Models\Aqwa\AqwaPtSession::with(['user', 'trainer', 'package'])
+            ->whereBetween('session_date', [$from->toDateString(), $to->toDateString()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
+            ->orderBy('session_date')
+            ->orderBy('start_time')
+            ->get();
+
+        return $sessions->values()->map(function ($s, int $i) {
+            $minutes = null;
+
+            if ($s->checked_in_at && $s->checked_out_at) {
+                $minutes = (int) $s->checked_in_at->diffInMinutes($s->checked_out_at);
+            }
+
+            return [
+                'no' => $i + 1,
+                'session_id' => $s->id,
+                'date' => $s->session_date,
+                'session_no' => $s->session_no,
+                'name' => $s->user?->name ?? '-',
+                'member_code' => $s->user?->member_code ?? '-',
+                'gender_label' => match ($s->user?->gender) {
+                    'ikhwan' => 'Ikhwan',
+                    'akhwat' => 'Akhwat',
+                    default => '-',
+                },
+                'phone' => $s->user?->phone ?? '-',
+                'trainer' => $s->trainer?->name ?? '-',
+                'package' => $s->package?->package_name ?? '-',
+                'time_range' => $s->time_range_label,
+                'checked_in' => $s->checked_in_at?->format('H:i') ?? '-',
+                'checked_out' => $s->checked_out_at?->format('H:i') ?? '-',
+                'duration_minutes' => $minutes,
+                'duration_label' => $minutes === null ? '-' : $this->durationLabel($minutes),
+                'sessions_used' => (int) ($s->sessions_used ?? 1),
+                'status' => $s->status,
+                'status_label' => $s->status_label,
+            ];
+        });
+    }
+
+    /**
+     * Ringkasan presensi sesi PT.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array{total: int, done: int, ongoing: int, scheduled: int, missed: int, cancelled: int, members: int, trainers: int, avg_minutes: int}
+     */
+    public function ptAttendanceSummary(Collection $rows): array
+    {
+        $durations = $rows->pluck('duration_minutes')->filter(fn ($m) => $m !== null);
+
+        return [
+            'total' => $rows->count(),
+            'sessions_used' => (int) $rows->sum('sessions_used'),
+            'done' => $rows->where('status', 'done')->count(),
+            'ongoing' => $rows->where('status', 'ongoing')->count(),
+            'scheduled' => $rows->where('status', 'scheduled')->count(),
+            'missed' => $rows->where('status', 'missed')->count(),
+            'cancelled' => $rows->where('status', 'cancelled')->count(),
+            'members' => $rows->pluck('name')->unique()->count(),
+            'trainers' => $rows->pluck('trainer')->reject(fn ($t) => $t === '-')->unique()->count(),
+            'avg_minutes' => $durations->isEmpty() ? 0 : (int) round($durations->avg()),
+        ];
+    }
+
+    /**
+     * Rekap sesi PT per member (bukan per baris sesi).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function ptAttendanceByMember(Carbon $from, Carbon $to): Collection
+    {
+        $rows = $this->ptAttendanceRows($from, $to);
+
+        return $rows->groupBy('name')->map(function (Collection $group, string $name) {
+            $durations = $group->pluck('duration_minutes')->filter(fn ($m) => $m !== null);
+
+            return [
+                'name' => $name,
+                'member_code' => $group->first()['member_code'],
+                'gender_label' => $group->first()['gender_label'],
+                'phone' => $group->first()['phone'],
+                'trainer' => $group->pluck('trainer')->reject(fn ($t) => $t === '-')->unique()->implode(', ') ?: '-',
+                'package' => $group->pluck('package')->unique()->implode(', '),
+                'sessions' => $group->count(),
+                'sessions_used' => (int) $group->sum('sessions_used'),
+                'done' => $group->where('status', 'done')->count(),
+                'missed' => $group->where('status', 'missed')->count(),
+                'first_session' => $group->min('date'),
+                'last_session' => $group->max('date'),
+                'total_minutes' => (int) $durations->sum(),
+                'total_label' => $this->durationLabel((int) $durations->sum()),
+            ];
+        })->sortByDesc('sessions')->values();
+    }
+
+    /**
+     * Rekap sesi PT per trainer.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function ptAttendanceByTrainer(Carbon $from, Carbon $to): Collection
+    {
+        $rows = $this->ptAttendanceRows($from, $to);
+
+        return $rows->groupBy('trainer')->map(function (Collection $group, string $trainer) {
+            $durations = $group->pluck('duration_minutes')->filter(fn ($m) => $m !== null);
+
+            return [
+                'trainer' => $trainer,
+                'sessions' => $group->count(),
+                'sessions_used' => (int) $group->sum('sessions_used'),
+                'done' => $group->where('status', 'done')->count(),
+                'missed' => $group->where('status', 'missed')->count(),
+                'members' => $group->pluck('name')->unique()->count(),
+                'total_minutes' => (int) $durations->sum(),
+                'total_label' => $this->durationLabel((int) $durations->sum()),
+            ];
+        })->sortByDesc('sessions')->values();
     }
 
     /* ==================================================================

@@ -82,9 +82,153 @@ class RecapDataController extends Controller
     }
 
     /* ==================================================================
-     | MEMBER
+     | PRESENSI SESI PERSONAL TRAINER
      | ================================================================== */
 
+    public function ptAttendance(Request $request)
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->ptAttendanceRows($from, $to);
+
+        return view('admin.aqwa.recap.pt-attendance', [
+            'rows' => $rows,
+            'byMember' => $this->data->ptAttendanceByMember($from, $to),
+            'byTrainer' => $this->data->ptAttendanceByTrainer($from, $to),
+            'summary' => $this->data->ptAttendanceSummary($rows),
+            'from' => $from,
+            'to' => $to,
+            'periodLabel' => $this->data->periodLabel($from, $to),
+        ]);
+    }
+
+    public function ptAttendanceExport(Request $request): StreamedResponse
+    {
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->data->ptAttendanceRows($from, $to);
+        $byMember = $this->data->ptAttendanceByMember($from, $to);
+        $byTrainer = $this->data->ptAttendanceByTrainer($from, $to);
+        $summary = $this->data->ptAttendanceSummary($rows);
+        $periodLabel = $this->data->periodLabel($from, $to);
+
+        $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $book->removeSheetByIndex(0);
+
+        // ---------- SHEET 1: DETAIL SESI ----------
+        $detail = new AqwaRecapExcel(
+            titles: ['REKAP PRESENSI SESI PERSONAL TRAINER', 'AQWA GYM', 'SPORTAINMENT RABBANI'],
+            headers: ['No', 'Tanggal', 'Jam', 'Nama Lengkap', 'Kode Member', 'Ikhwan / Akhwat', 'Nomor HP', 'Personal Trainer', 'Paket PT', 'Masuk', 'Keluar', 'Durasi', 'Sesi', 'Status'],
+            widths: [4, 12, 14, 24, 15, 15, 16, 20, 18, 9, 9, 11, 8, 12],
+            sheetTitle: 'Detail Sesi',
+            book: $book,
+        );
+
+        $detail->period($periodLabel)->header();
+
+        foreach ($rows as $row) {
+            $detail->row([
+                $row['no'],
+                $row['date']?->format('d/m/Y'),
+                str_replace('–', '-', $row['time_range']),
+                $row['name'],
+                $row['member_code'],
+                $row['gender_label'],
+                $row['phone'],
+                $row['trainer'],
+                $row['package'],
+                $row['checked_in'],
+                $row['checked_out'],
+                $row['duration_label'],
+                $row['sessions_used'],
+                $row['status_label'],
+            ], align: ['center', 'center', 'center', 'left', 'center', 'center', 'left', 'left', 'left', 'center', 'center', 'center', 'center', 'center']);
+        }
+
+        $detail->total([
+            'TOTAL', $summary['total'].' presensi', '', $summary['members'].' member', '', '', '',
+            $summary['trainers'].' PT', '', '', '', $this->data->durationLabel($summary['avg_minutes']).' rata-rata',
+            $summary['sessions_used'].' sesi', '',
+        ]);
+
+        $detail->build();
+
+        // ---------- SHEET 2: PER MEMBER ----------
+        $perMember = new AqwaRecapExcel(
+            titles: ['REKAP SESI PT PER MEMBER', 'AQWA GYM', 'SPORTAINMENT RABBANI'],
+            headers: ['No', 'Nama Lengkap', 'Kode Member', 'Ikhwan / Akhwat', 'Nomor HP', 'Personal Trainer', 'Paket PT', 'Presensi', 'Sesi Terpakai', 'Selesai', 'Tidak Hadir', 'Sesi Pertama', 'Sesi Terakhir', 'Total Durasi'],
+            widths: [4, 24, 15, 15, 16, 20, 18, 9, 12, 9, 11, 13, 13, 13],
+            sheetTitle: 'Per Member',
+            book: $book,
+        );
+
+        $perMember->period($periodLabel)->header();
+
+        foreach ($byMember as $i => $row) {
+            $perMember->row([
+                $i + 1,
+                $row['name'],
+                $row['member_code'],
+                $row['gender_label'],
+                $row['phone'],
+                $row['trainer'],
+                $row['package'],
+                $row['sessions'],
+                $row['sessions_used'],
+                $row['done'],
+                $row['missed'],
+                $row['first_session']?->format('d/m/Y'),
+                $row['last_session']?->format('d/m/Y'),
+                $row['total_label'],
+            ], align: ['center', 'left', 'center', 'center', 'left', 'left', 'left', 'center', 'center', 'center', 'center', 'center', 'center', 'center']);
+        }
+
+        $perMember->total([
+            'TOTAL', $byMember->count().' member', '', '', '', '', '',
+            $byMember->sum('sessions'), $byMember->sum('sessions_used'), $byMember->sum('done'), $byMember->sum('missed'), '', '', '',
+        ]);
+
+        $perMember->build();
+
+        // ---------- SHEET 3: PER TRAINER ----------
+        $perTrainer = new AqwaRecapExcel(
+            titles: ['REKAP SESI PT PER TRAINER', 'AQWA GYM', 'SPORTAINMENT RABBANI'],
+            headers: ['No', 'Personal Trainer', 'Presensi', 'Sesi Terpakai', 'Selesai', 'Tidak Hadir', 'Member', 'Total Durasi'],
+            widths: [4, 26, 10, 12, 10, 12, 10, 14],
+            sheetTitle: 'Per Trainer',
+            book: $book,
+        );
+
+        $perTrainer->period($periodLabel)->header();
+
+        foreach ($byTrainer as $i => $row) {
+            $perTrainer->row([
+                $i + 1,
+                $row['trainer'],
+                $row['sessions'],
+                $row['sessions_used'],
+                $row['done'],
+                $row['missed'],
+                $row['members'],
+                $row['total_label'],
+            ], align: ['center', 'left', 'center', 'center', 'center', 'center', 'center', 'center']);
+        }
+
+        $perTrainer->total([
+            'TOTAL', $byTrainer->count().' PT', $byTrainer->sum('sessions'), $byTrainer->sum('sessions_used'),
+            $byTrainer->sum('done'), $byTrainer->sum('missed'), '', '',
+        ]);
+
+        $perTrainer->build();
+
+        $book->setActiveSheetIndex(0);
+
+        return $this->download($book, 'Rekap-Presensi-PT-'.$from->format('Ymd').'-'.$to->format('Ymd').'.xlsx');
+    }
+
+    /* ==================================================================
+     | MEMBER
+     | ================================================================== */
     public function members(Request $request)
     {
         $rows = $this->data->memberRows();

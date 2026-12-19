@@ -28,35 +28,45 @@ class DashboardController extends Controller
             ->where('status', 'active')
             ->whereDate('starts_at', '<=', $today)
             ->whereDate('ends_at', '>=', $today)
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->distinct('user_id')
             ->count('user_id');
 
-        $memberBaru = AqwaUser::where('created_at', '>=', $bulanIni)->count();
-        $totalMember = AqwaUser::count();
+        $memberBaru = AqwaUser::where('is_demo', false)->where('created_at', '>=', $bulanIni)->count();
+        $totalMember = AqwaUser::where('is_demo', false)->count();
 
         // Presensi
-        $checkinHariIni = AqwaAttendance::whereDate('date', $today)->count();
-        $diDalam = AqwaAttendance::whereDate('date', $today)->whereNull('checked_out_at')->count();
-        $checkinBulanIni = AqwaAttendance::whereDate('date', '>=', $bulanIni->toDateString())->count();
+        $checkinHariIni = AqwaAttendance::whereDate('date', $today)
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count();
+        $diDalam = AqwaAttendance::whereDate('date', $today)->whereNull('checked_out_at')
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count();
+        $checkinBulanIni = AqwaAttendance::whereDate('date', '>=', $bulanIni->toDateString())
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count();
 
         // Pesanan
-        $orderBulanIni = AqwaOrder::where('created_at', '>=', $bulanIni)->count();
-        $orderBulanLalu = AqwaOrder::whereBetween('created_at', [$bulanLalu, $bulanIni])->count();
+        $orderBulanIni = AqwaOrder::where('created_at', '>=', $bulanIni)
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count();
+        $orderBulanLalu = AqwaOrder::whereBetween('created_at', [$bulanLalu, $bulanIni])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count();
 
         $pendapatanBulanIni = (int) AqwaOrder::where('status', 'paid')
             ->where('paid_at', '>=', $bulanIni)
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->sum('total');
 
         $pendapatanBulanLalu = (int) AqwaOrder::where('status', 'paid')
             ->whereBetween('paid_at', [$bulanLalu, $bulanIni])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->sum('total');
 
         $menungguVerifikasi = AqwaOrder::where('status', 'unpaid')
             ->whereIn('payment_type', ['cash', 'manual'])
             ->whereNotNull('claimed_paid_at')
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->count();
 
-        $belumBayar = AqwaOrder::where('status', 'unpaid')->count();
+        $belumBayar = AqwaOrder::where('status', 'unpaid')
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count();
 
         // Tren 14 hari
         $tren = [];
@@ -65,9 +75,12 @@ class DashboardController extends Controller
             $tren[] = [
                 'tanggal' => $tgl,
                 'label' => Carbon::parse($tgl)->locale('id')->isoFormat('D MMM'),
-                'checkin' => AqwaAttendance::whereDate('date', $tgl)->count(),
-                'order' => AqwaOrder::whereDate('created_at', $tgl)->count(),
-                'nilai' => (int) AqwaOrder::where('status', 'paid')->whereDate('paid_at', $tgl)->sum('total'),
+                'checkin' => AqwaAttendance::whereDate('date', $tgl)
+                    ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count(),
+                'order' => AqwaOrder::whereDate('created_at', $tgl)
+                    ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count(),
+                'nilai' => (int) AqwaOrder::where('status', 'paid')->whereDate('paid_at', $tgl)
+                    ->whereHas('user', fn ($q) => $q->where('is_demo', false))->sum('total'),
             ];
         }
 
@@ -77,12 +90,14 @@ class DashboardController extends Controller
         $sedangDiDalam = AqwaAttendance::with('user')
             ->whereDate('date', $today)
             ->whereNull('checked_out_at')
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderByDesc('checked_in_at')
             ->limit(8)
             ->get();
 
         // Order terbaru
         $orderTerbaru = AqwaOrder::with('user', 'plan')
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->latest('created_at')
             ->limit(6)
             ->get();
@@ -92,6 +107,7 @@ class DashboardController extends Controller
             ->where('status', 'active')
             ->whereDate('ends_at', '>=', $today)
             ->whereDate('ends_at', '<=', $now->copy()->addDays(7)->toDateString())
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('ends_at')
             ->limit(6)
             ->get();
@@ -101,6 +117,7 @@ class DashboardController extends Controller
             ->select('plan_id', DB::raw('count(*) as jumlah'))
             ->where('status', 'active')
             ->whereDate('ends_at', '>=', $today)
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->groupBy('plan_id')
             ->with('plan')
             ->get();

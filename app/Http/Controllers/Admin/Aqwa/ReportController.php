@@ -34,15 +34,19 @@ class ReportController extends Controller
 
         // Ringkasan presensi
         $presensi = [
-            'total' => AqwaAttendance::whereBetween('date', [$dari->toDateString(), $sampai->toDateString()])->count(),
+            'total' => AqwaAttendance::whereBetween('date', [$dari->toDateString(), $sampai->toDateString()])
+                ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count(),
             'selesai' => AqwaAttendance::whereBetween('date', [$dari->toDateString(), $sampai->toDateString()])
+                ->whereHas('user', fn ($q) => $q->where('is_demo', false))
                 ->whereNotNull('checked_out_at')->count(),
             'unik' => AqwaAttendance::whereBetween('date', [$dari->toDateString(), $sampai->toDateString()])
+                ->whereHas('user', fn ($q) => $q->where('is_demo', false))
                 ->distinct('user_id')->count('user_id'),
         ];
 
         $rataMenit = (int) round(
             AqwaAttendance::whereBetween('date', [$dari->toDateString(), $sampai->toDateString()])
+                ->whereHas('user', fn ($q) => $q->where('is_demo', false))
                 ->whereNotNull('checked_out_at')
                 ->get()
                 ->avg(fn ($a) => $a->duration_minutes) ?: 0
@@ -50,10 +54,14 @@ class ReportController extends Controller
 
         // Ringkasan penjualan
         $penjualan = [
-            'order' => AqwaOrder::whereBetween('created_at', [$dari, $sampai])->count(),
-            'lunas' => AqwaOrder::where('status', 'paid')->whereBetween('paid_at', [$dari, $sampai])->count(),
-            'pendapatan' => (int) AqwaOrder::where('status', 'paid')->whereBetween('paid_at', [$dari, $sampai])->sum('total'),
-            'diskon' => (int) AqwaOrder::where('status', 'paid')->whereBetween('paid_at', [$dari, $sampai])->sum('discount'),
+            'order' => AqwaOrder::whereBetween('created_at', [$dari, $sampai])
+                ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count(),
+            'lunas' => AqwaOrder::where('status', 'paid')->whereBetween('paid_at', [$dari, $sampai])
+                ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count(),
+            'pendapatan' => (int) AqwaOrder::where('status', 'paid')->whereBetween('paid_at', [$dari, $sampai])
+                ->whereHas('user', fn ($q) => $q->where('is_demo', false))->sum('total'),
+            'diskon' => (int) AqwaOrder::where('status', 'paid')->whereBetween('paid_at', [$dari, $sampai])
+                ->whereHas('user', fn ($q) => $q->where('is_demo', false))->sum('discount'),
         ];
 
         // Per hari
@@ -66,9 +74,12 @@ class ReportController extends Controller
             $harian[] = [
                 'tanggal' => $tgl,
                 'label' => $cursor->locale('id')->isoFormat('D MMM'),
-                'checkin' => AqwaAttendance::whereDate('date', $tgl)->count(),
-                'order' => AqwaOrder::whereDate('created_at', $tgl)->count(),
-                'nilai' => (int) AqwaOrder::where('status', 'paid')->whereDate('paid_at', $tgl)->sum('total'),
+                'checkin' => AqwaAttendance::whereDate('date', $tgl)
+                    ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count(),
+                'order' => AqwaOrder::whereDate('created_at', $tgl)
+                    ->whereHas('user', fn ($q) => $q->where('is_demo', false))->count(),
+                'nilai' => (int) AqwaOrder::where('status', 'paid')->whereDate('paid_at', $tgl)
+                    ->whereHas('user', fn ($q) => $q->where('is_demo', false))->sum('total'),
             ];
             $cursor->addDay();
             $guard++;
@@ -81,6 +92,7 @@ class ReportController extends Controller
             ->select('plan_id', DB::raw('count(*) as jumlah'), DB::raw('sum(total) as nilai'))
             ->where('status', 'paid')
             ->whereBetween('paid_at', [$dari, $sampai])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->groupBy('plan_id')
             ->with('plan')
             ->orderByDesc('nilai')
@@ -91,6 +103,7 @@ class ReportController extends Controller
             ->select('payment_type', DB::raw('count(*) as jumlah'), DB::raw('sum(total) as nilai'))
             ->where('status', 'paid')
             ->whereBetween('paid_at', [$dari, $sampai])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->groupBy('payment_type')
             ->get();
 
@@ -98,6 +111,7 @@ class ReportController extends Controller
         $memberTeraktif = AqwaAttendance::query()
             ->select('user_id', DB::raw('count(*) as jumlah'))
             ->whereBetween('date', [$dari->toDateString(), $sampai->toDateString()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->groupBy('user_id')
             ->orderByDesc('jumlah')
             ->limit(10)
@@ -107,6 +121,7 @@ class ReportController extends Controller
         // Distribusi gender
         $gender = AqwaUser::query()
             ->select('gender', DB::raw('count(*) as jumlah'))
+            ->where('is_demo', false)
             ->groupBy('gender')
             ->get();
 

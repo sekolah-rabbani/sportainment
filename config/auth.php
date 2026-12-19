@@ -67,6 +67,12 @@ return [
             'model' => User::class,
         ],
 
+        // Provider untuk akun member AQWA (tabel aq_users).
+        'aq_users' => [
+            'driver' => 'eloquent',
+            'model' => \App\Models\Aqwa\AqwaUser::class,
+        ],
+
         // 'users' => [
         //     'driver' => 'database',
         //     'table' => 'users',
@@ -92,6 +98,15 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_resets'),
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+
+        // Broker untuk akun member AQWA (tabel aq_users).
+        // Dipakai saat admin membuatkan akun & mengirim tautan atur password.
+        'aq_users' => [
+            'provider' => 'aq_users',
+            'table' => 'aq_password_reset_tokens',
             'expire' => 60,
             'throttle' => 60,
         ],

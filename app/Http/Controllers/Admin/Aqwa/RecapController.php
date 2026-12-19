@@ -31,6 +31,8 @@ class RecapController extends Controller
 
         return view('admin.aqwa.recap.index', [
             'rows' => $rows,
+            'gymRows' => $this->recap->gymRows($rows),
+            'ptRows' => $this->recap->ptRows($rows),
             'summary' => $this->recap->summary($rows),
             'from' => $from,
             'to' => $to,
@@ -39,7 +41,7 @@ class RecapController extends Controller
     }
 
     /**
-     * Export Excel dengan layout persis seperti file contoh.
+     * Export Excel: sheet Gym dan sheet PT terpisah.
      */
     public function export(Request $request): StreamedResponse
     {
@@ -50,9 +52,50 @@ class RecapController extends Controller
         $periodLabel = $this->recap->periodLabel($from, $to);
 
         $book = new Spreadsheet();
-        $sheet = $book->getActiveSheet();
-        $sheet->setTitle('Member Aqwa');
+        $book->removeSheetByIndex(0);
 
+        // ---------- SHEET 1: GYM ----------
+        $gymSheet = $book->createSheet();
+        $gymSheet->setTitle('Gym');
+
+        $this->writeGymSheet(
+            $gymSheet,
+            $this->recap->gymRows($rows),
+            $summary,
+            $periodLabel,
+        );
+
+        // ---------- SHEET 2: PERSONAL TRAINER ----------
+        $ptSheet = $book->createSheet();
+        $ptSheet->setTitle('Personal Trainer');
+
+        $this->writePtSheet(
+            $ptSheet,
+            $this->recap->ptRows($rows),
+            $summary,
+            $periodLabel,
+        );
+
+        $book->setActiveSheetIndex(0);
+
+        $filename = 'Rekap-Penerimaan-AQWA-'
+            .$from->format('Ymd').'-'.$to->format('Ymd').'.xlsx';
+
+        return response()->streamDownload(function () use ($book) {
+            (new Xlsx($book))->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    /**
+     * Tulis sheet rekap Gym (format asli HCD).
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @param  array<string, mixed>  $summary
+     */
+    protected function writeGymSheet($sheet, $rows, array $summary, string $periodLabel): void
+    {
         // ---------- JUDUL ----------
         $titles = [
             1 => 'REKAP PENERIMAAN',
@@ -114,16 +157,17 @@ class RecapController extends Controller
 
         // ---------- ISI ----------
         $row = $headerRow + 1;
+        $no = 1;
 
         foreach ($rows as $item) {
-            $sheet->setCellValue("A{$row}", $item['no']);
+            $sheet->setCellValue("A{$row}", $no++);
             $sheet->setCellValue("B{$row}", $item['registered_at']?->format('d/m/Y') ?? '-');
             $sheet->setCellValue("C{$row}", $item['joined_at']?->format('d/m/Y') ?? '-');
             $sheet->setCellValue("D{$row}", $item['name']);
             $sheet->setCellValue("E{$row}", $item['gender_label']);
             $sheet->setCellValue("F{$row}", $item['phone']);
             $sheet->setCellValue("G{$row}", $item['plan']);
-            $sheet->setCellValue("H{$row}", $item['amount']);
+            $sheet->setCellValue("H{$row}", $item['gym_amount']);
             $sheet->setCellValue("I{$row}", $item['training_time']);
 
             $sheet->getStyle("A{$row}:I{$row}")->applyFromArray([
@@ -145,8 +189,8 @@ class RecapController extends Controller
         $totalRow = $row;
 
         $sheet->mergeCells("A{$totalRow}:G{$totalRow}");
-        $sheet->setCellValue("A{$totalRow}", 'TOTAL ('.$summary['count'].' member)');
-        $sheet->setCellValue("H{$totalRow}", $summary['total']);
+        $sheet->setCellValue("A{$totalRow}", 'TOTAL GYM ('.$rows->count().' transaksi)');
+        $sheet->setCellValue("H{$totalRow}", $summary['gym']);
         $sheet->setCellValue("I{$totalRow}", '');
 
         $sheet->getStyle("A{$totalRow}:I{$totalRow}")->applyFromArray([
@@ -179,15 +223,133 @@ class RecapController extends Controller
         foreach ($widths as $col => $width) {
             $sheet->getColumnDimension($col)->setWidth($width);
         }
+    }
 
-        $filename = 'Rekap-Penerimaan-AQWA-'
-            .$from->format('Ymd').'-'.$to->format('Ymd').'.xlsx';
+    /**
+     * Tulis sheet rekap Personal Trainer.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @param  array<string, mixed>  $summary
+     */
+    protected function writePtSheet($sheet, $rows, array $summary, string $periodLabel): void
+    {
+        $titles = [
+            1 => 'REKAP PENERIMAAN',
+            2 => 'PERSONAL TRAINER AQWA GYM',
+            3 => 'SPORTAINMENT RABBANI',
+        ];
 
-        return response()->streamDownload(function () use ($book) {
-            (new Xlsx($book))->save('php://output');
-        }, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        foreach ($titles as $row => $text) {
+            $sheet->mergeCells("A{$row}:H{$row}");
+            $sheet->setCellValue("A{$row}", $text);
+            $sheet->getStyle("A{$row}")->applyFromArray([
+                'font' => ['name' => 'Cambria', 'size' => 14, 'bold' => true],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+            ]);
+            $sheet->getRowDimension($row)->setRowHeight(18);
+        }
+
+        $sheet->setCellValue('A4', 'Periode : '.$periodLabel);
+        $sheet->getStyle('A4')->applyFromArray([
+            'font' => ['name' => 'Cambria', 'size' => 11],
         ]);
+
+        $headers = [
+            'A' => 'No',
+            'B' => 'Tanggal Daftar',
+            'C' => 'Tanggal Lunas',
+            'D' => 'Nama Lengkap',
+            'E' => 'Ikhwan / Akhwat',
+            'F' => 'Nomor HP',
+            'G' => 'Paket PT',
+            'H' => 'Nominal',
+        ];
+
+        $headerRow = 6;
+
+        foreach ($headers as $col => $label) {
+            $sheet->setCellValue("{$col}{$headerRow}", $label);
+        }
+
+        $sheet->getStyle("A{$headerRow}:H{$headerRow}")->applyFromArray([
+            'font' => ['name' => 'Cambria', 'size' => 11, 'bold' => true],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => 'E4DCF5'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+            'borders' => [
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']],
+            ],
+        ]);
+
+        $sheet->getRowDimension($headerRow)->setRowHeight(29.45);
+
+        $row = $headerRow + 1;
+        $no = 1;
+
+        foreach ($rows as $item) {
+            $sheet->setCellValue("A{$row}", $no++);
+            $sheet->setCellValue("B{$row}", $item['registered_at']?->format('d/m/Y') ?? '-');
+            $sheet->setCellValue("C{$row}", $item['paid_at']?->format('d/m/Y') ?? '-');
+            $sheet->setCellValue("D{$row}", $item['name']);
+            $sheet->setCellValue("E{$row}", $item['gender_label']);
+            $sheet->setCellValue("F{$row}", $item['phone']);
+            $sheet->setCellValue("G{$row}", $item['pt_plan']);
+            $sheet->setCellValue("H{$row}", $item['pt_amount']);
+
+            $sheet->getStyle("A{$row}:H{$row}")->applyFromArray([
+                'font' => ['name' => 'Cambria', 'size' => 11],
+                'borders' => [
+                    'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']],
+                ],
+            ]);
+
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("B{$row}:C{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("E{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("H{$row}")->getNumberFormat()->setFormatCode('#,##0');
+
+            $row++;
+        }
+
+        $totalRow = $row;
+
+        $sheet->mergeCells("A{$totalRow}:G{$totalRow}");
+        $sheet->setCellValue("A{$totalRow}", 'TOTAL PT ('.$rows->count().' transaksi)');
+        $sheet->setCellValue("H{$totalRow}", $summary['pt']);
+
+        $sheet->getStyle("A{$totalRow}:H{$totalRow}")->applyFromArray([
+            'font' => ['name' => 'Cambria', 'size' => 11, 'bold' => true],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => 'F2F2F2'],
+            ],
+            'borders' => [
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']],
+            ],
+        ]);
+
+        $sheet->getStyle("A{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $sheet->getStyle("H{$totalRow}")->getNumberFormat()->setFormatCode('#,##0');
+
+        $widths = [
+            'A' => 4.0,
+            'B' => 17.14,
+            'C' => 17.14,
+            'D' => 24.0,
+            'E' => 15.0,
+            'F' => 16.0,
+            'G' => 20.0,
+            'H' => 14.0,
+        ];
+
+        foreach ($widths as $col => $width) {
+            $sheet->getColumnDimension($col)->setWidth($width);
+        }
     }
 
     /**

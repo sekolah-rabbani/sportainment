@@ -52,14 +52,65 @@ class PresensiController extends Controller
             'selesai' => AqwaAttendance::whereDate('date', $today)->whereNotNull('checked_out_at')->count(),
         ];
 
+        // Sesi Personal Trainer hari ini (presensi terpisah dari presensi gym).
+        $ptSessions = \App\Models\Aqwa\AqwaPtSession::with(['user', 'trainer', 'package'])
+            ->whereDate('session_date', $today)
+            ->whereIn('status', [
+                \App\Models\Aqwa\AqwaPtSession::STATUS_SCHEDULED,
+                \App\Models\Aqwa\AqwaPtSession::STATUS_ONGOING,
+                \App\Models\Aqwa\AqwaPtSession::STATUS_DONE,
+            ])
+            ->orderBy('start_time')
+            ->get();
+
         return view('admin.aqwa.presensi.index', compact(
             'now',
             'hasil',
             'status',
             'riwayat',
             'diDalam',
-            'ringkasan'
+            'ringkasan',
+            'ptSessions'
         ));
+    }
+
+    /**
+     * Check-in sesi Personal Trainer.
+     */
+    public function ptCheckIn(int $sessionId)    {
+        $session = \App\Models\Aqwa\AqwaPtSession::findOrFail($sessionId);
+
+        $result = app(\App\Services\Aqwa\AqwaPtService::class)
+            ->checkIn($session, auth()->user()?->name);
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    /**
+     * Check-out sesi Personal Trainer (sesi dihitung selesai).
+     *
+     * Admin bisa menentukan berapa sesi yang terpakai — mis. jadwal 07.00–08.00
+     * tapi latihan sampai 09.00 berarti 2 sesi dalam 1 presensi.
+     */
+    public function ptCheckOut(Request $request, int $sessionId)
+    {
+        $session = \App\Models\Aqwa\AqwaPtSession::findOrFail($sessionId);
+
+        $data = $request->validate([
+            'trainer_note' => ['nullable', 'string', 'max:500'],
+            'sessions_used' => ['nullable', 'integer', 'min:1', 'max:10'],
+        ], [
+            'sessions_used.min' => 'Minimal 1 sesi.',
+            'sessions_used.max' => 'Maksimal 10 sesi per presensi.',
+        ]);
+
+        $note = (string) ($data['trainer_note'] ?? '');
+        $sessionsUsed = (int) ($data['sessions_used'] ?? 1);
+
+        $result = app(\App\Services\Aqwa\AqwaPtService::class)
+            ->checkOut($session, auth()->user()?->name, $note !== '' ? $note : null, $sessionsUsed);
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
     /**
@@ -192,5 +243,72 @@ class PresensiController extends Controller
             ->get();
 
         return view('admin.aqwa.presensi.history', compact('user', 'riwayat', 'bulan'));
+    }
+
+    /**
+     * Hapus satu baris presensi yang salah.
+     *
+     * Dipakai untuk membersihkan baris "check-in lalu langsung check-out"
+     * akibat scan QR ganda. Hanya baris dengan durasi 0 (belum pernah
+     * benar-benar dipakai) yang boleh dihapus, supaya riwayat kunjungan
+     * yang sah tidak hilang.
+     */
+    public function destroyAttendance(Request $request, int $id)
+    {
+        $row = AqwaAttendance::findOrFail($id);
+
+        $minutes = null;
+
+        if ($row->checked_in_at && $row->checked_out_at) {
+            $minutes = (int) $row->checked_in_at->diffInMinutes($row->checked_out_at);
+        }
+
+        $force = $request->boolean('force');
+
+        if ($minutes !== null && $minutes > 0 && ! $force) {
+            return back()->with('error', 'Presensi ini punya durasi '.$minutes.' menit, tidak bisa dihapus langsung. '
+                .'Centang "hapus paksa" kalau memang data ini salah.');
+        }
+
+        $userId = $row->user_id;
+        $row->delete();
+
+        return redirect()
+            ->route('admin.aqwa.presensi.history', $userId)
+            ->with('success', 'Baris presensi dihapus.');
+    }
+
+    /**
+     * Perbaiki jam check-out presensi yang salah.
+     */
+    public function updateAttendance(Request $request, int $id)
+    {
+        $row = AqwaAttendance::findOrFail($id);
+
+        $data = $request->validate([
+            'checked_in_at' => ['nullable', 'date_format:H:i'],
+            'checked_out_at' => ['nullable', 'date_format:H:i'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ], [
+            'checked_in_at.date_format' => 'Format jam masuk harus HH:MM.',
+            'checked_out_at.date_format' => 'Format jam keluar harus HH:MM.',
+        ]);
+
+        $date = $row->date->toDateString();
+
+        $in = $data['checked_in_at'] ?? null;
+        $out = $data['checked_out_at'] ?? null;
+
+        if ($in !== null && $out !== null && $out <= $in) {
+            return back()->with('error', 'Jam keluar harus setelah jam masuk.');
+        }
+
+        $row->update([
+            'checked_in_at' => $in !== null ? $date.' '.$in.':00' : null,
+            'checked_out_at' => $out !== null ? $date.' '.$out.':00' : null,
+            'note' => $data['note'] ?? $row->note,
+        ]);
+
+        return back()->with('success', 'Presensi diperbarui.');
     }
 }

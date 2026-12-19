@@ -33,18 +33,27 @@ class AqwaRecapExcel
      * @param  array<int, string>  $titles  Baris judul (1-3 baris)
      * @param  array<int, string>  $headers  Header tabel
      * @param  array<int, float>  $widths  Lebar kolom, index 0 = kolom A
+     * @param  Spreadsheet|null  $book  Workbook yang sudah ada (untuk multi-sheet)
      */
     public function __construct(
         array $titles,
         protected array $headers,
         protected array $widths = [],
         protected string $sheetTitle = 'Rekap',
+        ?Spreadsheet $book = null,
     ) {
         $this->lastColumn = count($headers);
 
-        $this->book = new Spreadsheet();
-        $this->sheet = $this->book->getActiveSheet();
-        $this->sheet->setTitle(mb_substr($sheetTitle, 0, 31));
+        if ($book !== null) {
+            // Tambahkan sheet baru ke workbook yang sudah ada.
+            $this->book = $book;
+            $this->sheet = $book->createSheet();
+            $this->sheet->setTitle(mb_substr($sheetTitle, 0, 31));
+        } else {
+            $this->book = new Spreadsheet();
+            $this->sheet = $this->book->getActiveSheet();
+            $this->sheet->setTitle(mb_substr($sheetTitle, 0, 31));
+        }
 
         $this->writeTitles($titles);
     }

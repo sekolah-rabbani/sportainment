@@ -59,6 +59,12 @@ class AppServiceProvider extends ServiceProvider
 
             // Email notifikasi yang gagal terkirim (perlu perhatian admin).
             $view->with('navFailedEmail', \App\Models\Aqwa\AqwaEmailLog::where('status', 'failed')->count());
+
+            // Paket PT yang belum di-assign ke Personal Trainer.
+            $view->with('navPendingPt', \App\Models\Aqwa\AqwaPtPackage::where('status', 'pending')->count());
+
+            // Akun yang dibuatkan admin tapi password-nya belum di-set user.
+            $view->with('navPendingPassword', \App\Models\Aqwa\AqwaUser::whereNull('password_set_at')->count());
         });
     }
 
