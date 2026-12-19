@@ -102,6 +102,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::post('presensi/check-in', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'checkIn'])->name('presensi.checkIn');
         Route::post('presensi/check-out', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'checkOut'])->name('presensi.checkOut');
         Route::get('presensi/{userId}/riwayat', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'history'])->name('presensi.history');
+        Route::put('presensi/baris/{id}', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'updateAttendance'])->name('presensi.attendance.update');
+        Route::delete('presensi/baris/{id}', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'destroyAttendance'])->name('presensi.attendance.destroy');
 
         // QR lokasi gym (poster statis)
         Route::get('qr-lokasi', [\App\Http\Controllers\Admin\Aqwa\GymQrController::class, 'index'])->middleware('can.aqwa:aqwa.qr')->name('qr.index');
