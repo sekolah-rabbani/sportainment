@@ -53,6 +53,7 @@ class UserController extends Controller
             'belum_password' => $query->whereNull('password_set_at'),
             'pt' => $query->whereHas('ptPackages', fn ($p) => $p
                 ->whereIn('status', [AqwaPtPackage::STATUS_PENDING, AqwaPtPackage::STATUS_ACTIVE])),
+            'demo' => $query->where('is_demo', true),
             default => $query,
         };
 

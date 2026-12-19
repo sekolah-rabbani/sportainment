@@ -41,6 +41,7 @@
       <option value="tanpa_member" @selected($filter === 'tanpa_member')>Tanpa membership</option>
       <option value="belum_password" @selected($filter === 'belum_password')>Belum set password</option>
       <option value="pt" @selected($filter === 'pt')>Punya paket PT</option>
+      <option value="demo" @selected($filter === 'demo')>Akun demo</option>
     </select>
     <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm">Cari</button>
     <a class="adm-btn adm-btn-ghost adm-btn-sm" href="{{ route('admin.aqwa.user.index') }}">Reset</a>
@@ -92,6 +93,9 @@
                   <span class="aq-badge aq-badge-warn">Belum set password</span>
                 @else
                   <span class="aq-badge aq-badge-ok">Aktif</span>
+                @endif
+                @if ($u->is_demo)
+                  <span class="aq-badge aq-badge-purple">Demo</span>
                 @endif
                 @if ($u->created_by_admin)
                   <div style="font-size:10.5px;color:var(--muted);margin-top:3px">

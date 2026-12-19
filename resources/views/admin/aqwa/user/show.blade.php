@@ -30,6 +30,9 @@
         @else
           <span class="aq-badge aq-badge-ok">Password aktif</span>
         @endif
+        @if ($user->is_demo)
+          <span class="aq-badge aq-badge-purple">Akun Demo</span>
+        @endif
         @if ($user->member_code)
           <span class="aq-badge aq-badge-muted">{{ $user->member_code }}</span>
         @endif

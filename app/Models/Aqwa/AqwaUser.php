@@ -5,6 +5,7 @@ namespace App\Models\Aqwa;
 use Carbon\Carbon;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -49,6 +50,7 @@ class AqwaUser extends Model implements CanResetPasswordContract
         'member_photo_at',
         'documents_completed_at',
         'is_admin',
+        'is_demo',
         'email_verified_at',
         'phone_verified_at',
         'profile_completed_at',
@@ -92,6 +94,7 @@ class AqwaUser extends Model implements CanResetPasswordContract
             'preferred_times' => 'array',
             'on_medication' => 'boolean',
             'is_admin' => 'boolean',
+            'is_demo' => 'boolean',
             'weight_kg' => 'float',
             'height_cm' => 'float',
         ];
@@ -210,6 +213,16 @@ class AqwaUser extends Model implements CanResetPasswordContract
         }
 
         return $missing;
+    }
+
+    /**
+     * Hanya akun asli (bukan akun demo).
+     *
+     * Dipakai di rekap & laporan supaya data demo tidak mengotori angka.
+     */
+    public function scopeReal(Builder $query): Builder
+    {
+        return $query->where('is_demo', false);
     }
 
     public function orders(): HasMany

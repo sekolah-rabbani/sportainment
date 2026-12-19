@@ -35,6 +35,7 @@ class AqwaRecapService
         $orders = AqwaOrder::with(['user', 'plan', 'ptPlan'])
             ->where('status', 'paid')
             ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('paid_at')
             ->orderBy('id')
             ->get();

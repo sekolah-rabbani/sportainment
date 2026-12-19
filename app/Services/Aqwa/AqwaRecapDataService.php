@@ -31,6 +31,7 @@ class AqwaRecapDataService
     {
         $rows = AqwaAttendance::with('user')
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('date')
             ->orderBy('checked_in_at')
             ->get();
@@ -117,7 +118,7 @@ class AqwaRecapDataService
      */
     public function memberRows(): Collection
     {
-        $users = AqwaUser::orderBy('name')->get();
+        $users = AqwaUser::where('is_demo', false)->orderBy('name')->get();
 
         $memberships = AqwaMembership::whereIn('user_id', $users->pluck('id'))
             ->where('status', '!=', 'cancelled')
@@ -190,6 +191,7 @@ class AqwaRecapDataService
         $orders = AqwaOrder::with(['user', 'plan'])
             ->whereNotNull('employee_nik')
             ->where('kpk_period', $period)
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('employee_nik')
             ->orderBy('id')
             ->get();
@@ -241,6 +243,7 @@ class AqwaRecapDataService
             ->whereNotNull('voucher_id')
             ->where('status', 'paid')
             ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('paid_at')
             ->get();
 
@@ -344,6 +347,7 @@ class AqwaRecapDataService
         $orders = AqwaOrder::with('plan')
             ->where('status', 'paid')
             ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->get();
 
         return $orders->groupBy(fn ($o) => $o->payment_method_label)->map(function (Collection $group, string $label) {
@@ -390,6 +394,7 @@ class AqwaRecapDataService
         $rows = AqwaMembership::with(['user', 'plan'])
             ->where('status', '!=', 'cancelled')
             ->whereBetween('ends_at', [$from->toDateString(), $to->toDateString()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('ends_at')
             ->get();
 
@@ -445,6 +450,7 @@ class AqwaRecapDataService
     {
         $sessions = \App\Models\Aqwa\AqwaPtSession::with(['user', 'trainer', 'package'])
             ->whereBetween('session_date', [$from->toDateString(), $to->toDateString()])
+            ->whereHas('user', fn ($q) => $q->where('is_demo', false))
             ->orderBy('session_date')
             ->orderBy('start_time')
             ->get();
