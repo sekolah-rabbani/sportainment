@@ -23,6 +23,8 @@ class AqwaMembership extends Model
         'ends_at',
         'duration_days',
         'status',
+        'source',
+        'created_by',
     ];
 
     protected function casts(): array

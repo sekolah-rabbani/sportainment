@@ -99,6 +99,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         // Presensi & resepsionis
         Route::get('presensi', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'index'])->middleware('can.aqwa:aqwa.presensi')->name('presensi.index');
         Route::post('presensi/lookup', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'lookup'])->name('presensi.lookup');
+
+        // Pencarian member untuk form admin (paket PT, perpanjangan, dll).
+        Route::get('cari-member', \App\Http\Controllers\Admin\Aqwa\MemberLookupController::class)->name('member.lookup');
         Route::post('presensi/check-in', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'checkIn'])->name('presensi.checkIn');
         Route::post('presensi/check-out', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'checkOut'])->name('presensi.checkOut');
         Route::get('presensi/{userId}/riwayat', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'history'])->name('presensi.history');
@@ -112,6 +115,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
         // Membership
         Route::get('membership', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'index'])->middleware('can.aqwa:aqwa.membership')->name('membership.index');
+        Route::post('membership', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'store'])->middleware('can.aqwa:aqwa.membership')->name('membership.store');
         Route::get('membership/{id}', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'show'])->name('membership.show');
         Route::post('membership/{id}/perpanjang', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'extend'])->name('membership.extend');
         Route::post('membership/{id}/perpanjang-kpk', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'renew'])->name('membership.renew');

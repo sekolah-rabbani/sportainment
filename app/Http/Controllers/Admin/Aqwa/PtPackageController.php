@@ -68,7 +68,14 @@ class PtPackageController extends Controller
             'search' => $search,
             'plans' => AqwaPlan::where('type', 'pt')->where('is_active', true)->orderBy('sort_order')->get(),
             'trainers' => AqwaPtTrainer::query()->active()->get(),
-            'methods' => \App\Models\Aqwa\AqwaPaymentMethod::query()->orderBy('sort_order')->get(),
+            // KPK hanya untuk paket membership 1 bulan dan tidak bisa digabung
+            // dengan paket PT, jadi tidak boleh muncul di form paket PT.
+            // Metode yang tidak tersedia (is_available = 0) juga disembunyikan.
+            'methods' => \App\Models\Aqwa\AqwaPaymentMethod::query()
+                ->where('code', '!=', 'kpk')
+                ->where('is_available', true)
+                ->orderBy('sort_order')
+                ->get(),
         ]);
     }
 
@@ -296,6 +303,26 @@ class PtPackageController extends Controller
         $user = AqwaUser::findOrFail($data['user_id']);
         $plan = AqwaPlan::where('type', 'pt')->findOrFail($data['plan_id']);
 
+        // KPK hanya untuk paket membership 1 bulan dan tidak bisa digabung
+        // dengan paket PT. Tolak juga metode yang tidak terdaftar.
+        $methodCode = ($data['payment_method'] ?? null) ?: 'cash';
+        $method = \App\Models\Aqwa\AqwaPaymentMethod::where('code', $methodCode)->first();
+
+        if (! $method) {
+            return back()->withInput()->with('error',
+                'Metode pembayaran "'.$methodCode.'" tidak dikenal.');
+        }
+
+        if ($method->code === 'kpk') {
+            return back()->withInput()->with('error',
+                'KPK tidak bisa dipakai untuk paket PT. KPK hanya untuk paket membership 1 bulan.');
+        }
+
+        if (! $method->is_available) {
+            return back()->withInput()->with('error',
+                'Metode pembayaran "'.$method->name.'" sedang tidak tersedia.');
+        }
+
         // Cegah paket ganda: satu member hanya boleh punya satu paket aktif.
         $existing = AqwaPtPackage::where('user_id', $user->id)
             ->whereIn('status', [AqwaPtPackage::STATUS_PENDING, AqwaPtPackage::STATUS_ACTIVE])
@@ -307,7 +334,7 @@ class PtPackageController extends Controller
                 .'" yang belum selesai. Selesaikan atau batalkan dulu.');
         }
 
-        $trainer = $data['trainer_id'] ? AqwaPtTrainer::find($data['trainer_id']) : null;
+        $trainer = ($data['trainer_id'] ?? null) ? AqwaPtTrainer::find($data['trainer_id']) : null;
 
         // PT harus sesuai gender member.
         if ($trainer && $trainer->gender !== $user->gender) {
@@ -319,7 +346,6 @@ class PtPackageController extends Controller
         $adminName = auth()->user()->name ?? 'Admin';
         $paidAt = Carbon::parse($data['paid_date'], 'Asia/Jakarta')->startOfDay();
         $amount = (int) $plan->effective_price;
-        $methodCode = $data['payment_method'] ?: 'cash';
 
         $package = DB::transaction(function () use ($user, $plan, $paidAt, $amount, $methodCode, $trainer, $adminName, $data) {
             $order = AqwaOrder::create([
