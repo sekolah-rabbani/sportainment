@@ -254,6 +254,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::delete('personal-trainer/{id}', [\App\Http\Controllers\Admin\Aqwa\TrainerController::class, 'destroy'])->middleware('can.aqwa:aqwa.pt')->name('trainer.destroy');
 
         Route::get('paket-pt', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'index'])->middleware('can.aqwa:aqwa.pt')->name('pt.index');
+Route::post('paket-pt', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'store'])->middleware('can.aqwa:aqwa.pt')->name('pt.store');
         Route::get('paket-pt/{id}', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'show'])->middleware('can.aqwa:aqwa.pt')->name('pt.show');        Route::post('paket-pt/{id}/assign', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'assign'])->middleware('can.aqwa:aqwa.pt')->name('pt.assign');
         Route::post('paket-pt/{id}/jadwal', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'schedule'])->middleware('can.aqwa:aqwa.pt')->name('pt.schedule');
         Route::put('paket-pt/{id}/jadwal/{sessionId}', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'reschedule'])->middleware('can.aqwa:aqwa.pt')->name('pt.session.reschedule');
