@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Admin\Aqwa;
 
 use App\Http\Controllers\Controller;
+use App\Models\Aqwa\AqwaOrder;
+use App\Models\Aqwa\AqwaPlan;
 use App\Models\Aqwa\AqwaPtPackage;
 use App\Models\Aqwa\AqwaPtSession;
 use App\Models\Aqwa\AqwaPtTrainer;
+use App\Models\Aqwa\AqwaUser;
 use App\Services\Aqwa\AqwaPtService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Pengelolaan paket Personal Trainer milik member.
@@ -61,6 +66,9 @@ class PtPackageController extends Controller
             'stats' => $stats,
             'status' => $status,
             'search' => $search,
+            'plans' => AqwaPlan::where('type', 'pt')->where('is_active', true)->orderBy('sort_order')->get(),
+            'trainers' => AqwaPtTrainer::query()->active()->get(),
+            'methods' => \App\Models\Aqwa\AqwaPaymentMethod::query()->orderBy('sort_order')->get(),
         ]);
     }
 
@@ -258,5 +266,105 @@ class PtPackageController extends Controller
         ]);
 
         return back()->with('success', 'Paket PT dibatalkan.');
+    }
+
+    /**
+     * Buat paket PT manual untuk member yang sudah ada.
+     *
+     * Dipakai kalau member membayar tunai/offline atau paketnya berasal dari
+     * jalur lama sehingga tidak punya order online. Order PT lunas dibuat
+     * otomatis supaya paket tetap punya jejak transaksi dan masuk rekap.
+     */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:aq_users,id'],
+            'plan_id' => ['required', 'integer', 'exists:aq_mst_plans,id'],
+            'paid_date' => ['required', 'date'],
+            'trainer_id' => ['nullable', 'integer', 'exists:aq_pt_trainers,id'],
+            'payment_method' => ['nullable', 'string', 'max:40'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [
+            'user_id.required' => 'Pilih member dulu.',
+            'user_id.exists' => 'Member tidak ditemukan.',
+            'plan_id.required' => 'Pilih paket PT.',
+            'plan_id.exists' => 'Paket PT tidak ditemukan.',
+            'paid_date.required' => 'Tanggal pembayaran wajib diisi.',
+            'trainer_id.exists' => 'Personal Trainer tidak ditemukan.',
+        ]);
+
+        $user = AqwaUser::findOrFail($data['user_id']);
+        $plan = AqwaPlan::where('type', 'pt')->findOrFail($data['plan_id']);
+
+        // Cegah paket ganda: satu member hanya boleh punya satu paket aktif.
+        $existing = AqwaPtPackage::where('user_id', $user->id)
+            ->whereIn('status', [AqwaPtPackage::STATUS_PENDING, AqwaPtPackage::STATUS_ACTIVE])
+            ->first();
+
+        if ($existing) {
+            return back()->withInput()->with('error',
+                $user->name.' masih punya paket PT "'.$existing->package_name
+                .'" yang belum selesai. Selesaikan atau batalkan dulu.');
+        }
+
+        $trainer = $data['trainer_id'] ? AqwaPtTrainer::find($data['trainer_id']) : null;
+
+        // PT harus sesuai gender member.
+        if ($trainer && $trainer->gender !== $user->gender) {
+            return back()->withInput()->with('error',
+                'Personal Trainer '.$trainer->name.' tidak sesuai kategori member ('
+                .$user->gender_label.').');
+        }
+
+        $adminName = auth()->user()->name ?? 'Admin';
+        $paidAt = Carbon::parse($data['paid_date'], 'Asia/Jakarta')->startOfDay();
+        $amount = (int) $plan->effective_price;
+        $methodCode = $data['payment_method'] ?: 'cash';
+
+        $package = DB::transaction(function () use ($user, $plan, $paidAt, $amount, $methodCode, $trainer, $adminName, $data) {
+            $order = AqwaOrder::create([
+                'reference' => 'AQW-PT-'.$paidAt->format('ymd').'-'.strtoupper(Str::random(6)),
+                'user_id' => $user->id,
+                'plan_id' => $plan->id,
+                'pt_plan_id' => $plan->id,
+                'pt_amount' => $amount,
+                'amount' => $amount,
+                'base_amount' => $amount,
+                'discount' => 0,
+                'unique_code' => null,
+                'fee' => 0,
+                'total' => $amount,
+                'paid_total' => $amount,
+                'payment_status' => 'paid',
+                'status' => 'paid',
+                'payment_type' => 'manual',
+                'payment_method' => $methodCode,
+                'paid_at' => $paidAt,
+                'verified_at' => now('Asia/Jakarta'),
+                'verified_by_name' => $adminName,
+                'admin_note' => $data['note'] ?? 'Paket PT dibuat manual oleh admin',
+            ]);
+
+            return AqwaPtPackage::create([
+                'user_id' => $user->id,
+                'order_id' => $order->id,
+                'plan_id' => $plan->id,
+                'trainer_id' => $trainer?->id,
+                'package_name' => $plan->name,
+                'total_sessions' => max(1, (int) $plan->session_count),
+                'used_sessions' => 0,
+                'session_duration_minutes' => max(1, (int) ($plan->session_duration_minutes ?: 60)),
+                'starts_at' => $paidAt->toDateString(),
+                'expires_at' => $paidAt->copy()->addMonthsNoOverflow(max(1, (int) $plan->validity_months))->toDateString(),
+                'status' => $trainer ? AqwaPtPackage::STATUS_ACTIVE : AqwaPtPackage::STATUS_PENDING,
+                'assigned_at' => $trainer ? now('Asia/Jakarta') : null,
+                'assigned_by' => $trainer ? $adminName : null,
+                'note' => $data['note'] ?? 'Paket dibuat manual oleh admin (tanpa checkout online)',
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.aqwa.pt.show', $package->id)
+            ->with('success', 'Paket PT '.$plan->name.' untuk '.$user->name.' berhasil dibuat.');
     }
 }
