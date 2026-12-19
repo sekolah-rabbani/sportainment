@@ -697,3 +697,26 @@
   .aq-chart-col { flex: 0 0 18px; }
   .aq-chart-bar { max-width: 14px; }
 }
+
+/* ---------- PAGINATION (tema AQWA) ---------- */
+.aq-sidebar ~ .adm-main .adm-pager-btn.is-active,
+.adm-main .adm-pager-btn.is-active {
+  background: linear-gradient(135deg, var(--aq-navy), var(--aq-navy-soft));
+  color: var(--aq-yellow);
+  border-color: rgba(253, 207, 10, .45);
+}
+
+.adm-main .adm-pager-btn:hover:not(.is-disabled):not(.is-active) {
+  background: var(--aq-yellow-soft);
+  color: var(--aq-navy);
+  border-color: rgba(253, 207, 10, .55);
+}
+
+.adm-main .adm-pager {
+  border-top-color: rgba(17, 16, 48, .12);
+}
+
+.adm-main .adm-pager-info {
+  color: rgba(17, 16, 48, .55);
+  font-weight: 600;
+}
