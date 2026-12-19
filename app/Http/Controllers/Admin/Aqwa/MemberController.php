@@ -386,7 +386,10 @@ class MemberController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
-        $user->update(['password' => Hash::make($data['password'])]);
+        $user->update([
+            'password' => Hash::make($data['password']),
+            'password_set_at' => now(),
+        ]);
 
         return back()->with('success', 'Password member berhasil direset.');
     }
