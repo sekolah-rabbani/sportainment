@@ -26,6 +26,12 @@ class AppServiceProvider extends ServiceProvider
         // Batasi panjang string index agar kompatibel dengan MySQL lama (utf8mb4).
         Schema::defaultStringLength(191);
 
+        // Admin tidak memakai Tailwind, jadi view pagination bawaan Laravel
+        // (class Tailwind) tampil rusak: SVG panah raksasa tanpa style.
+        // Semua ->links() memakai view bertema admin ini.
+        \Illuminate\Pagination\Paginator::defaultView('pagination.admin');
+        \Illuminate\Pagination\Paginator::defaultSimpleView('pagination.admin');
+
         $this->configureRateLimiting();
 
         // Badge jumlah pada sidebar admin.

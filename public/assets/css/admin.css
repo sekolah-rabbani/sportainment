@@ -808,6 +808,12 @@ a.adm-pager-btn:hover { transform: translateY(-2px); background: #fff; }
   .adm-stat .value { font-size: 24px; }
   .adm-user span { display: none; }
   .adm-photo-grid { grid-template-columns: 1fr; }
+
+  /* Pagination: info di atas, tombol penuh di bawah. */
+  .adm-pager { flex-direction: column; align-items: stretch; gap: 10px; }
+  .adm-pager-info { text-align: center; }
+  .adm-pager-links { justify-content: center; }
+  .adm-pager-btn { min-width: 30px; height: 30px; padding: 0 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

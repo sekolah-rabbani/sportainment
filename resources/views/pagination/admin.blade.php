@@ -1,8 +1,12 @@
 @if ($paginator->hasPages())
     <nav class="adm-pager" role="navigation" aria-label="Navigasi halaman">
         <div class="adm-pager-info">
-            Menampilkan {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }}
-            dari {{ $paginator->total() }} data
+            @if (method_exists($paginator, 'total'))
+                Menampilkan {{ $paginator->firstItem() }}-{{ $paginator->lastItem() }}
+                dari {{ $paginator->total() }} data
+            @else
+                Halaman {{ $paginator->currentPage() }}
+            @endif
         </div>
 
         <div class="adm-pager-links">
@@ -16,7 +20,7 @@
                 </a>
             @endif
 
-            @foreach ($elements as $element)
+            @foreach ($elements ?? [] as $element)
                 @if (is_string($element))
                     <span class="adm-pager-btn is-disabled">{{ $element }}</span>
                 @endif
