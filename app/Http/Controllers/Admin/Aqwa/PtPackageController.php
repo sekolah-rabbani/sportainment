@@ -83,7 +83,9 @@ class PtPackageController extends Controller
     {
         $package = AqwaPtPackage::with(['user', 'trainer', 'plan', 'order'])->findOrFail($id);
 
-        $sessions = $package->sessions()->with('trainer')->get();
+        $sessions = $package->sessions()
+            ->with(['trainer', 'participants.user'])
+            ->get();
 
         // Trainer yang sesuai gender member.
         $trainers = $package->user
@@ -95,6 +97,43 @@ class PtPackageController extends Controller
             'sessions' => $sessions,
             'trainers' => $trainers,
         ]);
+    }
+
+    /**
+     * Tambah peserta ke sesi (sesi berbarengan / grup).
+     */
+    public function addParticipant(Request $request, int $id, int $sessionId)
+    {
+        $package = AqwaPtPackage::findOrFail($id);
+
+        $session = $package->sessions()->with('trainer')->findOrFail($sessionId);
+
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:aq_users,id'],
+        ], [
+            'user_id.required' => 'Pilih member yang ikut sesi ini.',
+            'user_id.exists' => 'Member tidak ditemukan.',
+        ]);
+
+        $user = AqwaUser::findOrFail($data['user_id']);
+
+        $result = $this->pt->addParticipant($session, $user, auth()->user()?->name);
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    /**
+     * Keluarkan peserta dari sesi.
+     */
+    public function removeParticipant(int $id, int $sessionId, int $participantId)
+    {
+        $package = AqwaPtPackage::findOrFail($id);
+
+        $session = $package->sessions()->findOrFail($sessionId);
+
+        $result = $this->pt->removeParticipant($session, $participantId);
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
     /**

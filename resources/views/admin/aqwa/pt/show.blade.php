@@ -147,6 +147,36 @@
                 @if ($s->trainer_note)
                   <div><strong>PT:</strong> {{ $s->trainer_note }}</div>
                 @endif
+
+                {{-- Peserta sesi berbarengan --}}
+                @php $parts = $s->participants; @endphp
+                @if ($parts->count() > 1)
+                  <div style="margin-top:6px">
+                    <strong style="font-size:11px">Peserta ({{ $parts->count() }}):</strong>
+                    <ul style="margin:4px 0 0;padding-left:16px;font-size:11px">
+                      @foreach ($parts as $p)
+                        <li>
+                          {{ $p->user?->name ?? 'Member #'.$p->user_id }}
+                          <span style="color:var(--muted)">· {{ $p->status_label }}</span>
+                          @if ((int) $p->user_id !== (int) $s->user_id && in_array($s->status, ['scheduled', 'ongoing'], true))
+                            <form method="POST"
+                                  action="{{ route('admin.aqwa.pt.session.participant.remove', [$package->id, $s->id, $p->id]) }}"
+                                  style="display:inline" data-confirm="Keluarkan peserta ini dari sesi?">
+                              @csrf
+                              @method('DELETE')
+                              <button type="submit" style="border:0;background:none;color:var(--danger);cursor:pointer;font-size:11px;padding:0 4px">keluarkan</button>
+                            </form>
+                          @endif
+                        </li>
+                      @endforeach
+                    </ul>
+                  </div>
+                @endif
+
+                @if (in_array($s->status, ['scheduled', 'ongoing'], true))
+                  <button class="adm-btn adm-btn-ghost adm-btn-sm" type="button" style="margin-top:6px"
+                          data-modal-open="modalPeserta{{ $s->id }}">+ Peserta</button>
+                @endif
               </td>
               <td style="white-space:nowrap">
                 @if (in_array($s->status, ['scheduled', 'ongoing'], true))
@@ -329,4 +359,152 @@
   @endif
 @endforeach
 
+{{-- MODAL TAMBAH PESERTA (SESI BERBARENGAN) --}}
+@foreach ($sessions as $s)
+  @if (in_array($s->status, ['scheduled', 'ongoing'], true))
+    <div class="adm-modal" id="modalPeserta{{ $s->id }}">
+      <div class="adm-modal-backdrop" data-modal-close></div>
+      <div class="adm-modal-panel">
+        <button class="adm-modal-close" type="button" data-modal-close>&times;</button>
+        <h3>Tambah peserta sesi #{{ $s->session_no }}</h3>
+
+        <p style="margin:0 0 12px;font-size:12px;color:var(--muted)">
+          {{ $s->session_date?->translatedFormat('l, d F Y') }} · {{ $s->time_range_label }}
+          @if ($s->trainer)
+            · Coach {{ $s->trainer->name }} ({{ $s->trainer->gender_label }})
+          @endif
+        </p>
+
+        <form method="POST" action="{{ route('admin.aqwa.pt.session.participant.add', [$package->id, $s->id]) }}">
+          @csrf
+
+          <label style="{{ $labelStyle }}">Member</label>
+          <input type="hidden" name="user_id" id="ptPartUser{{ $s->id }}" required>
+          <div id="ptPartPicked{{ $s->id }}" style="display:none;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;margin-bottom:8px">
+            <span id="ptPartPickedText{{ $s->id }}" style="flex:1;font-size:13px;font-weight:600"></span>
+            <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" data-part-clear="{{ $s->id }}">Ganti</button>
+          </div>
+          <div id="ptPartSearchWrap{{ $s->id }}">
+            <input type="search" id="ptPartSearch{{ $s->id }}" autocomplete="off"
+                   placeholder="Cari nama / email / nomor HP / kode member..."
+                   style="{{ $inputStyle }}">
+            <div id="ptPartResults{{ $s->id }}"
+                 style="display:none;margin-top:6px;max-height:240px;overflow:auto;border:1px solid var(--line-strong);border-radius:10px;background:#fff"></div>
+          </div>
+
+          <p style="margin:10px 0 0;font-size:11px;color:var(--muted)">
+            Peserta harus punya paket PT aktif dengan coach yang sama, gender sesuai coach,
+            dan tanggalnya sesuai jadwal ganjil/genap. Kuota diambil dari paket masing-masing.
+          </p>
+
+          <div style="margin-top:16px;display:flex;gap:8px">
+            <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm">
+              <i class="fa-solid fa-user-plus"></i> Tambahkan
+            </button>
+            <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" data-modal-close>Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  @endif
+@endforeach
+
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+  var lookupUrl = @json(route('admin.aqwa.member.lookup'));
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  document.querySelectorAll('[id^="ptPartSearch"]').forEach(function (input) {
+    var sid = input.id.replace('ptPartSearch', '');
+    var results = document.getElementById('ptPartResults' + sid);
+    var hidden = document.getElementById('ptPartUser' + sid);
+    var picked = document.getElementById('ptPartPicked' + sid);
+    var pickedText = document.getElementById('ptPartPickedText' + sid);
+    var wrap = document.getElementById('ptPartSearchWrap' + sid);
+    var timer = null;
+    var last = '';
+
+    function pick(item) {
+      hidden.value = item.id;
+      pickedText.textContent = item.name
+        + (item.member_code ? ' · ' + item.member_code : '')
+        + (item.gender_label ? ' · ' + item.gender_label : '');
+      picked.style.display = 'flex';
+      wrap.style.display = 'none';
+      results.style.display = 'none';
+      results.innerHTML = '';
+      input.value = '';
+      last = '';
+    }
+
+    function render(items) {
+      if (! items.length) {
+        results.innerHTML = '<div style="padding:12px;font-size:12px;color:var(--muted)">Member tidak ditemukan.</div>';
+        results.style.display = 'block';
+        return;
+      }
+
+      results.innerHTML = items.map(function (it, i) {
+        var meta = [];
+        if (it.member_code) meta.push(it.member_code);
+        if (it.phone) meta.push(it.phone);
+        meta.push(it.pt ? 'PT ' + it.pt.remaining + '/' + it.pt.total + ' sisa' : 'Tanpa paket PT aktif');
+
+        return '<button type="button" data-idx="' + i + '" style="display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:#fff;cursor:pointer">'
+          + '<div style="font-size:13px;font-weight:700;color:var(--ink)">' + esc(it.name)
+          + ' <span style="font-weight:500;color:var(--muted)">· ' + esc(it.gender_label) + '</span></div>'
+          + '<div style="font-size:11px;color:var(--muted);margin-top:2px">' + esc(meta.join(' · ')) + '</div>'
+          + '</button>';
+      }).join('');
+
+      results.style.display = 'block';
+
+      results.querySelectorAll('button[data-idx]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          pick(items[parseInt(btn.getAttribute('data-idx'), 10)]);
+        });
+      });
+    }
+
+    input.addEventListener('input', function () {
+      var q = input.value.trim();
+      if (q === last) return;
+      last = q;
+      clearTimeout(timer);
+
+      if (q.length < 2) { results.style.display = 'none'; return; }
+
+      timer = setTimeout(function () {
+        fetch(lookupUrl + '?q=' + encodeURIComponent(q), {
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) { render(json.items || []); })
+          .catch(function () {
+            results.innerHTML = '<div style="padding:12px;font-size:12px;color:#b42318">Gagal mencari member.</div>';
+            results.style.display = 'block';
+          });
+      }, 250);
+    });
+
+    var clearBtn = document.querySelector('[data-part-clear="' + sid + '"]');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        hidden.value = '';
+        picked.style.display = 'none';
+        wrap.style.display = 'block';
+        input.focus();
+      });
+    }
+  });
+})();
+</script>
+@endpush

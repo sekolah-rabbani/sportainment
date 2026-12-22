@@ -7,6 +7,7 @@ use App\Models\Aqwa\AqwaOrder;
 use App\Models\Aqwa\AqwaPlan;
 use App\Models\Aqwa\AqwaPtPackage;
 use App\Models\Aqwa\AqwaPtSession;
+use App\Models\Aqwa\AqwaPtSessionParticipant;
 use App\Models\Aqwa\AqwaPtTrainer;
 use App\Models\Aqwa\AqwaUser;
 use Carbon\Carbon;
@@ -208,12 +209,17 @@ class AqwaPtService
             throw ValidationException::withMessages(['start_time' => $range['message']]);
         }
 
+        // Bentrok dengan sesi lain di hari yang sama.
+        //
+        // Sesi berbarengan (grup) sengaja TIDAK dianggap bentrok: beberapa
+        // member boleh berbagi satu coach di jam yang sama. Yang dicegah
+        // hanya member yang sudah punya sesi lain di jam itu.
         $clash = AqwaPtSession::query()
             ->whereDate('session_date', $date->toDateString())
             ->whereIn('status', [AqwaPtSession::STATUS_SCHEDULED, AqwaPtSession::STATUS_ONGOING])
             ->where(function ($q) use ($package) {
                 $q->where('user_id', $package->user_id)
-                    ->orWhere('trainer_id', $package->trainer_id);
+                    ->orWhereHas('participants', fn ($p) => $p->where('user_id', $package->user_id));
             })
             ->get()
             ->first(fn (AqwaPtSession $s) => $this->overlaps($s->start_time, $s->end_time, $start, $end));
@@ -226,7 +232,7 @@ class AqwaPtService
 
         $nextNo = (int) $package->sessions()->max('session_no') + 1;
 
-        return AqwaPtSession::create([
+        $session = AqwaPtSession::create([
             'pt_package_id' => $package->id,
             'user_id' => $package->user_id,
             'trainer_id' => $package->trainer_id,
@@ -239,6 +245,12 @@ class AqwaPtService
             'note' => $note,
             'created_by' => $by,
         ]);
+
+        // Pemilik sesi selalu tercatat sebagai peserta, supaya daftar peserta
+        // lengkap dan kuotanya ikut terhitung saat sesi grup.
+        $this->ensureOwnerParticipant($session);
+
+        return $session;
     }
 
     /**
@@ -315,7 +327,7 @@ class AqwaPtService
             ->where('id', '!=', $session->id)
             ->where(function ($q) use ($session) {
                 $q->where('user_id', $session->user_id)
-                    ->orWhere('trainer_id', $session->trainer_id);
+                    ->orWhereHas('participants', fn ($p) => $p->where('user_id', $session->user_id));
             })
             ->get()
             ->first(fn (AqwaPtSession $s) => $this->overlaps($s->start_time, $s->end_time, $start, $end));
@@ -383,16 +395,25 @@ class AqwaPtService
                 'note' => $reason ?? $session->note,
             ]);
 
-            $used = (int) $package->sessions()
-                ->whereIn('status', [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_MISSED])
-                ->sum('sessions_used');
-
-            $package->update([
-                'used_sessions' => $used,
-                'status' => $used >= $package->total_sessions
-                    ? AqwaPtPackage::STATUS_COMPLETED
-                    : AqwaPtPackage::STATUS_ACTIVE,
+            // Peserta sesi grup juga dikembalikan ke terjadwal.
+            $session->participants()->update([
+                'status' => AqwaPtSessionParticipant::STATUS_SCHEDULED,
+                'checked_in_at' => null,
+                'checked_out_at' => null,
+                'checked_in_by' => null,
+                'checked_out_by' => null,
+                'sessions_used' => 1,
             ]);
+
+            $this->recalculatePackage($package);
+
+            $session->participants()
+                ->where('pt_package_id', '!=', $package->id)
+                ->with('package')
+                ->get()
+                ->each(fn (AqwaPtSessionParticipant $p) => $p->package
+                    ? $this->recalculatePackage($p->package)
+                    : null);
         });
 
         return [
@@ -427,6 +448,17 @@ class AqwaPtService
             'checked_in_at' => $now,
             'checked_in_by' => $by,
         ]);
+
+        // Peserta yang belum check-in ikut tercatat berlangsung.
+        $this->ensureOwnerParticipant($session);
+
+        $session->participants()
+            ->where('status', AqwaPtSessionParticipant::STATUS_SCHEDULED)
+            ->update([
+                'status' => AqwaPtSessionParticipant::STATUS_ONGOING,
+                'checked_in_at' => $now,
+                'checked_in_by' => $by,
+            ]);
 
         return ['ok' => true, 'message' => 'Check-in sesi PT berhasil pukul '.$now->format('H:i').'.', 'session' => $session->refresh()];
     }
@@ -475,16 +507,29 @@ class AqwaPtService
                 'sessions_used' => $sessionsUsed,
             ]);
 
-            $used = (int) $package->sessions()
-                ->whereIn('status', [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_MISSED])
-                ->sum('sessions_used');
+            // Peserta sesi grup: kuota masing-masing ikut terpotong.
+            $session->participants()
+                ->whereIn('status', [
+                    AqwaPtSessionParticipant::STATUS_SCHEDULED,
+                    AqwaPtSessionParticipant::STATUS_ONGOING,
+                ])
+                ->update([
+                    'status' => AqwaPtSessionParticipant::STATUS_DONE,
+                    'checked_out_at' => $now,
+                    'checked_out_by' => $by,
+                    'sessions_used' => $sessionsUsed,
+                ]);
 
-            $package->update([
-                'used_sessions' => $used,
-                'status' => $used >= $package->total_sessions
-                    ? AqwaPtPackage::STATUS_COMPLETED
-                    : $package->status,
-            ]);
+            $this->recalculatePackage($package);
+
+            // Paket peserta lain juga dihitung ulang.
+            $session->participants()
+                ->where('pt_package_id', '!=', $package->id)
+                ->with('package')
+                ->get()
+                ->each(fn (AqwaPtSessionParticipant $p) => $p->package
+                    ? $this->recalculatePackage($p->package)
+                    : null);
         });
 
         $message = 'Check-out sesi PT berhasil. Sesi dihitung selesai';
@@ -509,23 +554,212 @@ class AqwaPtService
                 'sessions_used' => 1,
             ]);
 
+            // Peserta sesi grup yang belum selesai ikut dianggap tidak hadir.
+            $session->participants()
+                ->whereIn('status', [
+                    AqwaPtSessionParticipant::STATUS_SCHEDULED,
+                    AqwaPtSessionParticipant::STATUS_ONGOING,
+                ])
+                ->update([
+                    'status' => AqwaPtSessionParticipant::STATUS_MISSED,
+                    'checked_out_by' => $by,
+                    'sessions_used' => 1,
+                ]);
+
             $package = $session->package;
 
             if ($package) {
-                $used = (int) $package->sessions()
-                    ->whereIn('status', [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_MISSED])
-                    ->sum('sessions_used');
-
-                $package->update([
-                    'used_sessions' => $used,
-                    'status' => $used >= $package->total_sessions
-                        ? AqwaPtPackage::STATUS_COMPLETED
-                        : $package->status,
-                ]);
+                $this->recalculatePackage($package);
             }
+
+            $session->participants()
+                ->where('pt_package_id', '!=', $package?->id)
+                ->with('package')
+                ->get()
+                ->each(fn (AqwaPtSessionParticipant $p) => $p->package
+                    ? $this->recalculatePackage($p->package)
+                    : null);
         });
 
         return ['ok' => true, 'message' => 'Sesi ditandai tidak hadir. Kuota tetap terpakai.', 'session' => $session->refresh()];
+    }
+
+    /**
+     * Hitung ulang kuota terpakai sebuah paket.
+     *
+     * Sesi grup membuat satu sesi dipakai beberapa paket, jadi perhitungan
+     * diambil dari tabel peserta. Sesi lama yang belum punya baris peserta
+     * tetap dihitung dari tabel sesi supaya angka tidak hilang.
+     */
+    public function recalculatePackage(AqwaPtPackage $package): AqwaPtPackage
+    {
+        $fromParticipants = (int) AqwaPtSessionParticipant::query()
+            ->where('pt_package_id', $package->id)
+            ->whereIn('status', [AqwaPtSessionParticipant::STATUS_DONE, AqwaPtSessionParticipant::STATUS_MISSED])
+            ->sum('sessions_used');
+
+        $legacy = (int) $package->sessions()
+            ->whereIn('status', [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_MISSED])
+            ->whereDoesntHave('participants')
+            ->sum('sessions_used');
+
+        $used = $fromParticipants + $legacy;
+
+        $package->update([
+            'used_sessions' => $used,
+            'status' => $used >= $package->total_sessions
+                ? AqwaPtPackage::STATUS_COMPLETED
+                : $package->status,
+        ]);
+
+        return $package->refresh();
+    }
+
+    /* ==================================================================
+     | PESERTA SESI (SESI BERBARENGAN / GRUP)
+     | ================================================================== */
+
+    /**
+     * Daftarkan pemilik sesi sebagai peserta.
+     */
+    public function ensureOwnerParticipant(AqwaPtSession $session): AqwaPtSessionParticipant
+    {
+        return AqwaPtSessionParticipant::firstOrCreate(
+            [
+                'pt_session_id' => $session->id,
+                'user_id' => $session->user_id,
+            ],
+            [
+                'pt_package_id' => $session->pt_package_id,
+                'status' => $session->status === AqwaPtSession::STATUS_ONGOING
+                    ? AqwaPtSessionParticipant::STATUS_ONGOING
+                    : AqwaPtSessionParticipant::STATUS_SCHEDULED,
+                'sessions_used' => 1,
+                'checked_in_at' => $session->checked_in_at,
+                'checked_in_by' => $session->checked_in_by,
+            ]
+        );
+    }
+
+    /**
+     * Tambah member lain ke sesi yang sudah ada (sesi berbarengan).
+     */
+    public function addParticipant(AqwaPtSession $session, AqwaUser $user, ?string $by = null): array
+    {
+        if (in_array($session->status, [AqwaPtSession::STATUS_DONE, AqwaPtSession::STATUS_CANCELLED], true)) {
+            return ['ok' => false, 'message' => 'Sesi ini sudah selesai atau dibatalkan.'];
+        }
+
+        if ((int) $user->id === (int) $session->user_id) {
+            return ['ok' => false, 'message' => 'Member ini sudah menjadi pemilik sesi.'];
+        }
+
+        $exists = AqwaPtSessionParticipant::where('pt_session_id', $session->id)
+            ->where('user_id', $user->id)
+            ->exists();
+
+        if ($exists) {
+            return ['ok' => false, 'message' => $user->name.' sudah terdaftar di sesi ini.'];
+        }
+
+        $package = AqwaPtPackage::query()
+            ->where('user_id', $user->id)
+            ->whereIn('status', [AqwaPtPackage::STATUS_PENDING, AqwaPtPackage::STATUS_ACTIVE])
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $package) {
+            return ['ok' => false, 'message' => $user->name.' belum punya paket PT aktif.'];
+        }
+
+        if (! $package->is_usable) {
+            return ['ok' => false, 'message' => 'Paket PT '.$user->name.' sudah tidak bisa dipakai (kadaluwarsa atau kuota habis).'];
+        }
+
+        if ($package->trainer_id && $session->trainer_id && (int) $package->trainer_id !== (int) $session->trainer_id) {
+            return [
+                'ok' => false,
+                'message' => $user->name.' di-assign ke coach lain. Sesi berbarengan harus memakai coach yang sama.',
+            ];
+        }
+
+        if ($session->trainer && $session->trainer->gender !== $user->gender) {
+            return [
+                'ok' => false,
+                'message' => 'Coach '.$session->trainer->name.' ('.$session->trainer->gender_label
+                    .') tidak sesuai kategori '.$user->name.' ('.$user->gender_label.').',
+            ];
+        }
+
+        if (! $user->canAttendOn($session->session_date)) {
+            $label = $user->gender === 'ikhwan' ? 'ganjil (laki-laki)' : 'genap (perempuan)';
+
+            return [
+                'ok' => false,
+                'message' => 'Tanggal '.$session->session_date->day.' tidak sesuai jadwal '.$label
+                    .' untuk '.$user->name.'.',
+            ];
+        }
+
+        $clash = AqwaPtSession::query()
+            ->where('user_id', $user->id)
+            ->whereDate('session_date', $session->session_date->toDateString())
+            ->whereIn('status', [AqwaPtSession::STATUS_SCHEDULED, AqwaPtSession::STATUS_ONGOING])
+            ->where('id', '!=', $session->id)
+            ->get()
+            ->first(fn (AqwaPtSession $s) => $this->overlaps(
+                $s->start_time, $s->end_time, $session->start_time, $session->end_time
+            ));
+
+        if ($clash) {
+            return [
+                'ok' => false,
+                'message' => $user->name.' sudah punya sesi lain di jam yang sama ('.$clash->time_range_label.').',
+            ];
+        }
+
+        $participant = AqwaPtSessionParticipant::create([
+            'pt_session_id' => $session->id,
+            'user_id' => $user->id,
+            'pt_package_id' => $package->id,
+            'status' => $session->status === AqwaPtSession::STATUS_ONGOING
+                ? AqwaPtSessionParticipant::STATUS_ONGOING
+                : AqwaPtSessionParticipant::STATUS_SCHEDULED,
+            'sessions_used' => 1,
+            'added_by' => $by,
+        ]);
+
+        return [
+            'ok' => true,
+            'message' => $user->name.' ditambahkan ke sesi '.$session->time_range_label.'.',
+            'participant' => $participant,
+        ];
+    }
+
+    /**
+     * Keluarkan peserta dari sesi (bukan pemilik sesi).
+     */
+    public function removeParticipant(AqwaPtSession $session, int $participantId): array
+    {
+        $participant = AqwaPtSessionParticipant::where('pt_session_id', $session->id)
+            ->find($participantId);
+
+        if (! $participant) {
+            return ['ok' => false, 'message' => 'Peserta tidak ditemukan di sesi ini.'];
+        }
+
+        if ((int) $participant->user_id === (int) $session->user_id) {
+            return ['ok' => false, 'message' => 'Pemilik sesi tidak bisa dikeluarkan. Batalkan sesinya kalau perlu.'];
+        }
+
+        if (in_array($participant->status, [AqwaPtSessionParticipant::STATUS_DONE, AqwaPtSessionParticipant::STATUS_MISSED], true)) {
+            return ['ok' => false, 'message' => 'Peserta ini sudah menyelesaikan sesi, tidak bisa dikeluarkan.'];
+        }
+
+        $name = $participant->user?->name ?? 'Peserta';
+        $participant->delete();
+
+        return ['ok' => true, 'message' => $name.' dikeluarkan dari sesi ini.'];
     }
 
     /* ==================================================================
