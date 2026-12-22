@@ -99,6 +99,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         // Presensi & resepsionis
         Route::get('presensi', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'index'])->middleware('can.aqwa:aqwa.presensi')->name('presensi.index');
         Route::post('presensi/lookup', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'lookup'])->name('presensi.lookup');
+
+        // Pencarian member untuk form admin (paket PT, perpanjangan, dll).
+        Route::get('cari-member', \App\Http\Controllers\Admin\Aqwa\MemberLookupController::class)->name('member.lookup');
         Route::post('presensi/check-in', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'checkIn'])->name('presensi.checkIn');
         Route::post('presensi/check-out', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'checkOut'])->name('presensi.checkOut');
         Route::get('presensi/{userId}/riwayat', [\App\Http\Controllers\Admin\Aqwa\PresensiController::class, 'history'])->name('presensi.history');
@@ -112,6 +115,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
         // Membership
         Route::get('membership', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'index'])->middleware('can.aqwa:aqwa.membership')->name('membership.index');
+        Route::post('membership', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'store'])->middleware('can.aqwa:aqwa.membership')->name('membership.store');
         Route::get('membership/{id}', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'show'])->name('membership.show');
         Route::post('membership/{id}/perpanjang', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'extend'])->name('membership.extend');
         Route::post('membership/{id}/perpanjang-kpk', [\App\Http\Controllers\Admin\Aqwa\MembershipController::class, 'renew'])->name('membership.renew');
@@ -261,6 +265,8 @@ Route::post('paket-pt', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::c
         Route::post('paket-pt/{id}/jadwal/{sessionId}/batal', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'cancelSession'])->middleware('can.aqwa:aqwa.pt')->name('pt.session.cancel');
         Route::post('paket-pt/{id}/jadwal/{sessionId}/tidak-hadir', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'markMissed'])->middleware('can.aqwa:aqwa.pt')->name('pt.session.missed');
         Route::post('paket-pt/{id}/jadwal/{sessionId}/koreksi', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'reopenSession'])->middleware('can.aqwa:aqwa.pt')->name('pt.session.reopen');
+        Route::post('paket-pt/{id}/jadwal/{sessionId}/peserta', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'addParticipant'])->middleware('can.aqwa:aqwa.pt')->name('pt.session.participant.add');
+        Route::delete('paket-pt/{id}/jadwal/{sessionId}/peserta/{participantId}', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'removeParticipant'])->middleware('can.aqwa:aqwa.pt')->name('pt.session.participant.remove');
         Route::post('paket-pt/{id}/batal', [\App\Http\Controllers\Admin\Aqwa\PtPackageController::class, 'cancel'])->middleware('can.aqwa:aqwa.pt')->name('pt.cancel');
 
         // Semua akun AQWA (bukan hanya member)

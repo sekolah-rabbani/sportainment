@@ -36,11 +36,22 @@
   <form method="POST" action="{{ route('admin.aqwa.pt.store') }}" id="ptNewForm" style="display:none;padding:14px;border-radius:12px;background:rgba(39,58,87,.04);margin-bottom:14px">
     @csrf
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
-      <label style="display:block">
-        <span style="font-size:11px;font-weight:700;color:var(--muted)">ID / Email Member</span>
-        <input type="number" name="user_id" required placeholder="mis. 11"
-               value="{{ old('user_id') }}"
-               style="width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;font-size:13px">
+      <label style="display:block;grid-column:1/-1">
+        <span style="font-size:11px;font-weight:700;color:var(--muted)">Member</span>
+        <input type="hidden" name="user_id" id="ptUserId" value="{{ old('user_id') }}" required>
+        <div id="ptUserPicked" style="display:none;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line-strong);border-radius:9px;background:#fff">
+          <span id="ptUserPickedText" style="flex:1;font-size:13px;font-weight:600"></span>
+          <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" data-pt-user-clear>Ganti</button>
+        </div>
+        <div id="ptUserSearchWrap">
+          <input type="search" id="ptUserSearch" autocomplete="off"
+                 placeholder="Cari nama / email / nomor HP / kode member..."
+                 style="width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;font-size:13px">
+          <div id="ptUserResults" style="display:none;margin-top:6px;max-height:260px;overflow:auto;border:1px solid var(--line-strong);border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(17,16,48,.10)"></div>
+          <p id="ptUserHint" style="margin:6px 0 0;font-size:11px;color:var(--muted)">
+            Ketik minimal 2 karakter. Pilih member dari daftar hasil pencarian.
+          </p>
+        </div>
       </label>
       <label style="display:block">
         <span style="font-size:11px;font-weight:700;color:var(--muted)">Paket PT</span>
@@ -59,14 +70,15 @@
       </label>
       <label style="display:block">
         <span style="font-size:11px;font-weight:700;color:var(--muted)">Personal Trainer</span>
-        <select name="trainer_id" style="width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;font-size:13px">
+        <select name="trainer_id" id="ptTrainer" style="width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;font-size:13px">
           <option value="">— Belum di-assign —</option>
           @foreach ($trainers as $t)
-            <option value="{{ $t->id }}" @selected(old('trainer_id') == $t->id)>
+            <option value="{{ $t->id }}" data-gender="{{ $t->gender }}" @selected(old('trainer_id') == $t->id)>
               {{ $t->name }} ({{ $t->gender_label }})
             </option>
           @endforeach
         </select>
+        <span id="ptTrainerHint" style="display:none;margin-top:4px;font-size:11px;color:var(--muted)"></span>
       </label>
       <label style="display:block">
         <span style="font-size:11px;font-weight:700;color:var(--muted)">Metode Bayar</span>
@@ -186,6 +198,141 @@
 
   // Buka otomatis kalau ada error validasi.
   if (form.querySelector('.is-invalid') || {{ $errors->any() ? 'true' : 'false' }}) show();
+
+  // ---- Pencarian member ----
+  var search = document.getElementById('ptUserSearch');
+  var results = document.getElementById('ptUserResults');
+  var hidden = document.getElementById('ptUserId');
+  var picked = document.getElementById('ptUserPicked');
+  var pickedText = document.getElementById('ptUserPickedText');
+  var searchWrap = document.getElementById('ptUserSearchWrap');
+  var hint = document.getElementById('ptUserHint');
+  var timer = null;
+  var lastQuery = '';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function pick(item) {
+    hidden.value = item.id;
+    pickedText.textContent = item.name
+      + (item.member_code ? ' · ' + item.member_code : '')
+      + (item.gender_label ? ' · ' + item.gender_label : '');
+    picked.style.display = 'flex';
+    searchWrap.style.display = 'none';
+    results.style.display = 'none';
+    results.innerHTML = '';
+    search.value = '';
+    lastQuery = '';
+
+    filterTrainers(item.gender);
+  }
+
+  // Coach harus sesuai gender member. Sembunyikan yang tidak cocok supaya
+  // admin tidak salah pilih (server tetap memvalidasi).
+  function filterTrainers(gender) {
+    var sel = document.getElementById('ptTrainer');
+    var hint = document.getElementById('ptTrainerHint');
+    if (! sel) return;
+
+    var shown = 0;
+
+    Array.prototype.forEach.call(sel.options, function (opt) {
+      if (! opt.value) return;
+      var ok = ! gender || opt.getAttribute('data-gender') === gender;
+      opt.hidden = ! ok;
+      opt.disabled = ! ok;
+      if (ok) shown++;
+    });
+
+    if (sel.value && sel.selectedOptions[0] && sel.selectedOptions[0].disabled) {
+      sel.value = '';
+    }
+
+    if (hint) {
+      if (gender && shown === 0) {
+        hint.textContent = 'Belum ada coach untuk kategori ini. Paket akan dibuat tanpa coach.';
+        hint.style.display = 'block';
+      } else {
+        hint.style.display = 'none';
+      }
+    }
+  }
+
+  function clearPick() {
+    hidden.value = '';
+    picked.style.display = 'none';
+    searchWrap.style.display = 'block';
+    search.focus();
+  }
+
+  function render(items) {
+    if (! items.length) {
+      results.innerHTML = '<div style="padding:12px;font-size:12px;color:var(--muted)">Member tidak ditemukan.</div>';
+      results.style.display = 'block';
+      return;
+    }
+
+    results.innerHTML = items.map(function (it, i) {
+      var meta = [];
+      if (it.member_code) meta.push(it.member_code);
+      if (it.phone) meta.push(it.phone);
+      if (it.membership) meta.push('Member s/d ' + it.membership.ends_at);
+      else meta.push('Tanpa membership aktif');
+      if (it.pt) meta.push('PT ' + it.pt.remaining + '/' + it.pt.total + ' sisa');
+
+      return '<button type="button" data-idx="' + i + '" style="display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:#fff;cursor:pointer">'
+        + '<div style="font-size:13px;font-weight:700;color:var(--ink)">' + esc(it.name)
+        + ' <span style="font-weight:500;color:var(--muted)">· ' + esc(it.gender_label) + '</span></div>'
+        + '<div style="font-size:11px;color:var(--muted);margin-top:2px">' + esc(meta.join(' · ')) + '</div>'
+        + '</button>';
+    }).join('');
+
+    results.style.display = 'block';
+
+    results.querySelectorAll('button[data-idx]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        pick(items[parseInt(btn.getAttribute('data-idx'), 10)]);
+      });
+    });
+  }
+
+  function doSearch(q) {
+    if (q.length < 2) { results.style.display = 'none'; return; }
+
+    fetch('{{ route('admin.aqwa.member.lookup') }}?q=' + encodeURIComponent(q), {
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (json) { render(json.items || []); })
+      .catch(function () {
+        results.innerHTML = '<div style="padding:12px;font-size:12px;color:#b42318">Gagal mencari member.</div>';
+        results.style.display = 'block';
+      });
+  }
+
+  if (search) {
+    search.addEventListener('input', function () {
+      var q = search.value.trim();
+      if (q === lastQuery) return;
+      lastQuery = q;
+      clearTimeout(timer);
+      timer = setTimeout(function () { doSearch(q); }, 250);
+    });
+  }
+
+  var clearBtn = document.querySelector('[data-pt-user-clear]');
+  if (clearBtn) clearBtn.addEventListener('click', clearPick);
+
+  // Kalau ada old() value (validasi gagal), tampilkan sebagai terpilih.
+  if (hidden && hidden.value) {
+    pickedText.textContent = 'Member #' + hidden.value + ' (dipilih sebelumnya)';
+    picked.style.display = 'flex';
+    searchWrap.style.display = 'none';
+  }
 })();
 </script>
 @endpush

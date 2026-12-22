@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Satu sesi Personal Trainer (jadwal + presensi).
@@ -66,6 +67,19 @@ class AqwaPtSession extends Model
     public function trainer(): BelongsTo
     {
         return $this->belongsTo(AqwaPtTrainer::class, 'trainer_id');
+    }
+
+    /**
+     * Peserta sesi (termasuk pemilik sesi). Sesi bisa berbarengan / grup.
+     */
+    public function participants(): HasMany
+    {
+        return $this->hasMany(AqwaPtSessionParticipant::class, 'pt_session_id');
+    }
+
+    public function getIsGroupAttribute(): bool
+    {
+        return $this->participants->count() > 1;
     }
 
     public function scopeUpcoming(Builder $query): Builder
